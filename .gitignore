@@ -16,6 +16,8 @@ dist/
 build/
 out/
 coverage/
+*.tsbuildinfo
+next-env.d.ts
 
 # 本地数据库与临时文件
 *.db

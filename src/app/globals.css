@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f7f9fb;
+  --bg-hover: #f2f5f9;
+  --line: #e8ecf1;
+  --line-soft: #f0f2f5;
+  --line-strong: #d5dce4;
+  --ink: #16202c;
+  --ink-2: #424d5c;
+  --muted: #647080;
+  --faint: #8c96a4;
+  --blue-deep: #003f88;
+  --blue-deep-hover: #00326d;
+  --blue: #0b5cad;
+  --blue-50: #eef5fd;
+  --blue-100: #d6e6f8;
+  --amber: #c97a00;
+  --amber-bar: #f2a20c;
+  --amber-soft: #fef6e6;
+  --amber-line: #f5dfb0;
+  --mint: #168a5c;
+  --mint-soft: #e8f6ef;
+  --orange: #d96b16;
+  --orange-soft: #fdf1e6;
+  --coral: #d13d38;
+  --coral-soft: #fceceb;
+  --rail-width: 228px;
+  --topbar-height: 58px;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}

@@ -13,7 +13,9 @@
    - 平台定位与 4 条业务红线、公共课程池与学院-年份培养方案树架构、全 8 个 v2 核心界面截图与交互说明、投稿与审核规范、统一身份认证安全方案及基础设施预算。
 2. **[02-网站组开发分工方案](./docs/02-网站组开发分工方案.md)**
    - 「组长兜底底座与后台 + 核心开发 / 前端包 A / 前端包 B」四人梯度分工表、目录物理隔离与防冲突铁律、`12.5 – 12.23` 开发时间线（含 `12.18` 真实环境预检与二审发布交接）及 4 步极简 Git 协作指南。
-3. **[交互式网页原型 v2 (`prototype/index.html`)](./prototype/index.html)**
+3. **[03-问卷—投稿页—导入工具字段对照表](./docs/03-问卷-投稿页-导入工具字段对照表.md)**
+   - 基于 3 份正式问卷星 PDF 冻结的字段映射、矩阵多选清洗规则、单维度 `<4` 样本隐藏口径、“实名+仅交链接+未填学号”样稿验收规则及二期 `/articles` 字段预留。
+4. **[交互式网页原型 v2 (`prototype/index.html`)](./prototype/index.html)**
    - 本地双击打开 `prototype/index.html`，通过左侧导航或顶部切换栏体验全部 8 个新版界面（支持一键切换「纯净视图」）。采用纯白画布、无 Logo 细线侧栏、浙大求是蓝 `#003F88` 主操作与摘星琥珀评分 + 语义压力标签的极简学院风设计。原型使用示例数据，投稿、审核及附件保存在当前浏览器。
 
 ---
@@ -42,12 +44,24 @@
 
 ---
 
-## 四、快速克隆与开发准备
+## 四、快速克隆与本地一键启动
 
 ```bash
 git clone https://github.com/LilPolaris/zju-zhaixing.git
 cd zju-zhaixing
+
+# 1. 复制本地环境变量（默认开启 DEV_AUTH_MOCK=true 与零配置 SQLite 本地库）
+cp .env.example .env
+
+# 2. 安装依赖
+npm install
+
+# 3. 一键生成 Prisma Client、建表并注入演示 Seed 假数据
+npm run setup
+
+# 4. 启动本地开发服务器（http://localhost:3000）
+npm run dev
 ```
 
-- **当前阶段**：总体设计方案、v2 八页交互原型与四人梯度分工已定稿，即将初始化 Next.js + Mantine + Prisma 工程骨架与 Seed 假数据（`DEV_AUTH_MOCK=true` 本地免登录，克隆后按骨架说明安装依赖即可并行开发）。
+- **当前阶段**：Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + Prisma 工程骨架、字段对照表、纯白 v2 左侧导航外壳、四大只读查询封装（`getHomeData` / `getCourses` / `getCurriculum` / `getTeacherCourses`）、投稿与投票写入接口契约以及一键 Seed 假数据均已就绪。
 - **分支规范**：前端包 A 使用 `feat/home-courses`，前端包 B 使用 `feat/curriculum-pages`，核心开发使用 `feat/core-detail-submit`（详见 [02-网站组开发分工方案](./docs/02-网站组开发分工方案.md#六极简-git-协同操作指南4-步上手)）。

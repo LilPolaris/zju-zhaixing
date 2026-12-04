@@ -1,0 +1,708 @@
+import { prisma } from '@/lib/prisma';
+import {
+  computeCourseMetrics,
+  normalizeSignatureMode,
+  parseJsonArray,
+  sanitizePublicAuthor,
+} from '@/lib/metrics';
+import type {
+  CourseCardItem,
+  CourseDetailResult,
+  CoursesFilterParams,
+  CoursesResult,
+  CurriculumResult,
+  EnrollmentRole,
+  HomeData,
+  PublicResourceItem,
+  PublicReviewItem,
+  ResourceCategory,
+  SourceType,
+  SubmissionMode,
+  TeacherCoursesResult,
+} from '@/types/domain';
+
+function toPublicReview(
+  r: {
+    id: string;
+    manuscriptCode: string;
+    term: string;
+    teacherNamesText: string;
+    teachingClass: string | null;
+    campusesJson: string;
+    campusOther: string | null;
+    enrollmentRole: string | null;
+    finalGrade: string | null;
+    signatureMode: string;
+    displayAuthor: string | null;
+    sourceType: string;
+    sourceUrlOrCitation: string | null;
+    sourceAttributionNote: string | null;
+    ratingRecommend: number | null;
+    ratingDifficulty: number | null;
+    ratingWorkload: number | null;
+    ratingExam: number | null;
+    ratingGain: number | null;
+    submissionMode: string;
+    contentMarkdown: string | null;
+    documentFileName: string | null;
+    documentFileUrl: string | null;
+    externalContentUrl: string | null;
+    externalAccessNote: string | null;
+    recommendedResources: string | null;
+    publishedAt: Date | null;
+    course: { code: string; name: string };
+    votes: Array<{ userId: string; value: number }>;
+  },
+  currentUserId?: string,
+): PublicReviewItem {
+  let upvotes = 0;
+  let downvotes = 0;
+  let myVote: 1 | -1 | 0 = 0;
+
+  for (const v of r.votes) {
+    if (v.value > 0) upvotes += 1;
+    else if (v.value < 0) downvotes += 1;
+    if (currentUserId && v.userId === currentUserId) {
+      myVote = v.value > 0 ? 1 : -1;
+    }
+  }
+
+  return {
+    id: r.id,
+    manuscriptCode: r.manuscriptCode,
+    courseCode: r.course.code,
+    courseName: r.course.name,
+    term: r.term,
+    teacherNamesText: r.teacherNamesText,
+    teachingClass: r.teachingClass,
+    campuses: parseJsonArray(r.campusesJson),
+    campusOther: r.campusOther,
+    enrollmentRole: (r.enrollmentRole as EnrollmentRole | null) ?? null,
+    finalGrade: r.finalGrade,
+    signatureMode: normalizeSignatureMode(r.signatureMode),
+    displayAuthor: sanitizePublicAuthor(r.signatureMode, r.displayAuthor),
+    sourceType: (r.sourceType as SourceType) || 'ORIGINAL',
+    sourceUrlOrCitation: r.sourceUrlOrCitation,
+    sourceAttributionNote: r.sourceAttributionNote,
+    ratingRecommend: r.ratingRecommend,
+    ratingDifficulty: r.ratingDifficulty,
+    ratingWorkload: r.ratingWorkload,
+    ratingExam: r.ratingExam,
+    ratingGain: r.ratingGain,
+    submissionMode: (r.submissionMode as SubmissionMode) || 'INLINE_TEXT',
+    contentMarkdown: r.contentMarkdown,
+    documentFileName: r.documentFileName,
+    documentFileUrl: r.documentFileUrl,
+    externalContentUrl: r.externalContentUrl,
+    externalAccessNote: r.externalAccessNote,
+    recommendedResources: r.recommendedResources,
+    upvotes,
+    downvotes,
+    netVotes: upvotes - downvotes,
+    myVote,
+    publishedAt: r.publishedAt ? r.publishedAt.toISOString() : null,
+  };
+}
+
+function toPublicResource(res: {
+  id: string;
+  manuscriptCode: string | null;
+  title: string;
+  category: string;
+  resourceKind: string;
+  fileName: string | null;
+  fileSizeBytes: number | null;
+  storageKey: string | null;
+  externalUrl: string | null;
+  accessNote: string | null;
+  term: string | null;
+  signatureMode: string;
+  displayAuthor: string | null;
+  downloadCount: number;
+  publishedAt: Date | null;
+  course: { code: string; name: string };
+}): PublicResourceItem {
+  return {
+    id: res.id,
+    manuscriptCode: res.manuscriptCode,
+    courseCode: res.course.code,
+    courseName: res.course.name,
+    title: res.title,
+    category: (res.category as ResourceCategory) || 'OTHER',
+    resourceKind: res.resourceKind === 'EXTERNAL_LINK' ? 'EXTERNAL_LINK' : 'FILE',
+    fileName: res.fileName,
+    fileSizeBytes: res.fileSizeBytes,
+    storageKey: res.storageKey,
+    externalUrl: res.externalUrl,
+    accessNote: res.accessNote,
+    term: res.term,
+    displayAuthor: sanitizePublicAuthor(res.signatureMode, res.displayAuthor),
+    downloadCount: res.downloadCount,
+    publishedAt: res.publishedAt ? res.publishedAt.toISOString() : null,
+  };
+}
+
+/** 左侧导航栏徽标只读统计 */
+export async function getShellMeta(): Promise<{
+  totalCourses: number;
+  pendingReviews: number;
+}> {
+  const [totalCourses, pendingReviews] = await Promise.all([
+    prisma.course.count(),
+    prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
+  ]);
+  return { totalCourses, pendingReviews };
+}
+
+/**
+ * 1. 首页总览只读查询（前端包 A 直接调用）
+ */
+export async function getHomeData(currentUserId?: string): Promise<HomeData> {
+  const [
+    totalCourses,
+    totalReviews,
+    totalResources,
+    pendingReviews,
+    latestReviewsRaw,
+    latestResourcesRaw,
+    coursesRaw,
+    primaryCollege,
+  ] = await Promise.all([
+    prisma.course.count(),
+    prisma.review.count({ where: { status: 'PUBLISHED' } }),
+    prisma.courseResource.count({ where: { status: 'PUBLISHED' } }),
+    prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
+    prisma.review.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 6,
+      include: {
+        course: { select: { code: true, name: true } },
+        votes: { select: { userId: true, value: true } },
+      },
+    }),
+    prisma.courseResource.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 6,
+      include: {
+        course: { select: { code: true, name: true } },
+      },
+    }),
+    prisma.course.findMany({
+      include: {
+        teachers: { include: { teacher: { select: { id: true, name: true } } } },
+        reviews: {
+          where: { status: 'PUBLISHED' },
+          select: {
+            ratingRecommend: true,
+            ratingDifficulty: true,
+            ratingWorkload: true,
+            ratingExam: true,
+            ratingGain: true,
+          },
+        },
+        resources: {
+          where: { status: 'PUBLISHED' },
+          select: { id: true },
+        },
+      },
+    }),
+    prisma.college.findFirst({
+      where: { isPrimary: true },
+      include: {
+        curriculumPlans: {
+          orderBy: { entryYear: 'desc' },
+          include: {
+            modules: {
+              orderBy: { sortOrder: 'asc' },
+              include: {
+                courses: {
+                  orderBy: { sortOrder: 'asc' },
+                  include: {
+                    course: {
+                      include: {
+                        teachers: {
+                          include: { teacher: { select: { id: true, name: true } } },
+                        },
+                        reviews: {
+                          where: { status: 'PUBLISHED' },
+                          select: {
+                            ratingRecommend: true,
+                            ratingDifficulty: true,
+                            ratingWorkload: true,
+                            ratingExam: true,
+                            ratingGain: true,
+                          },
+                        },
+                        resources: {
+                          where: { status: 'PUBLISHED' },
+                          select: { id: true },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const hotCourses: CourseCardItem[] = coursesRaw
+    .map((c) => {
+      const metrics = computeCourseMetrics(c.reviews);
+      return {
+        id: c.id,
+        code: c.code,
+        name: c.name,
+        departmentName: c.departmentName,
+        credits: c.credits,
+        campuses: parseJsonArray(c.campusesJson),
+        teachers: c.teachers.map((t) => t.teacher),
+        recommendAverage: metrics.recommendAverage,
+        recommendValidCount: metrics.recommendValidCount,
+        reviewCount: c.reviews.length,
+        resourceCount: c.resources.length,
+      };
+    })
+    .sort((a, b) => b.reviewCount - a.reviewCount || (b.recommendAverage ?? 0) - (a.recommendAverage ?? 0))
+    .slice(0, 8);
+
+  const defaultPlan = primaryCollege?.curriculumPlans[0] ?? null;
+  const availableYears = primaryCollege?.curriculumPlans.map((p) => p.entryYear) ?? [];
+
+  const curriculumPreview =
+    defaultPlan?.modules.map((mod) => ({
+      moduleId: mod.id,
+      moduleName: mod.name,
+      courseCount: mod.courses.length,
+      courses: mod.courses.slice(0, 4).map((mapping) => {
+        const c = mapping.course;
+        const metrics = computeCourseMetrics(c.reviews);
+        return {
+          id: c.id,
+          code: c.code,
+          name: c.name,
+          departmentName: c.departmentName,
+          credits: c.credits,
+          campuses: parseJsonArray(c.campusesJson),
+          teachers: c.teachers.map((t) => t.teacher),
+          recommendAverage: metrics.recommendAverage,
+          recommendValidCount: metrics.recommendValidCount,
+          reviewCount: c.reviews.length,
+          resourceCount: c.resources.length,
+          recommendedTerm: mapping.recommendedTerm,
+          changeBadge: mapping.changeBadge,
+        };
+      }),
+    })) ?? [];
+
+  return {
+    stats: {
+      totalCourses,
+      totalReviews,
+      totalResources,
+      pendingReviews,
+    },
+    defaultCollegeCode: primaryCollege?.code ?? 'CBEIS',
+    defaultEntryYear: defaultPlan?.entryYear ?? 2025,
+    availableYears,
+    curriculumPreview,
+    latestReviews: latestReviewsRaw.map((r) => toPublicReview(r, currentUserId)),
+    latestResources: latestResourcesRaw.map(toPublicResource),
+    hotCourses,
+  };
+}
+
+/**
+ * 2. 全校公共课程池只读查询（前端包 A 直接调用）
+ */
+export async function getCourses(params: CoursesFilterParams = {}): Promise<CoursesResult> {
+  const coursesRaw = await prisma.course.findMany({
+    include: {
+      teachers: { include: { teacher: { select: { id: true, name: true } } } },
+      reviews: {
+        where: { status: 'PUBLISHED' },
+        select: {
+          ratingRecommend: true,
+          ratingDifficulty: true,
+          ratingWorkload: true,
+          ratingExam: true,
+          ratingGain: true,
+        },
+      },
+      resources: {
+        where: { status: 'PUBLISHED' },
+        select: { id: true },
+      },
+    },
+    orderBy: { code: 'asc' },
+  });
+
+  const departmentSet = new Set<string>();
+  const campusSet = new Set<string>();
+  const creditSet = new Set<number>();
+
+  const allItems: CourseCardItem[] = coursesRaw.map((c) => {
+    const campuses = parseJsonArray(c.campusesJson);
+    departmentSet.add(c.departmentName);
+    campuses.forEach((site) => campusSet.add(site));
+    creditSet.add(c.credits);
+    const metrics = computeCourseMetrics(c.reviews);
+
+    return {
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      departmentName: c.departmentName,
+      credits: c.credits,
+      campuses,
+      teachers: c.teachers.map((t) => t.teacher),
+      recommendAverage: metrics.recommendAverage,
+      recommendValidCount: metrics.recommendValidCount,
+      reviewCount: c.reviews.length,
+      resourceCount: c.resources.length,
+    };
+  });
+
+  const q = params.q?.trim().toLowerCase();
+  let filtered = allItems.filter((item) => {
+    if (q) {
+      const hit =
+        item.code.toLowerCase().includes(q) ||
+        item.name.toLowerCase().includes(q) ||
+        item.departmentName.toLowerCase().includes(q) ||
+        item.teachers.some((t) => t.name.toLowerCase().includes(q));
+      if (!hit) return false;
+    }
+    if (params.department && item.departmentName !== params.department) {
+      return false;
+    }
+    if (params.campus && !item.campuses.includes(params.campus)) {
+      return false;
+    }
+    if (typeof params.credits === 'number' && item.credits !== params.credits) {
+      return false;
+    }
+    if (params.hasReviews && item.reviewCount === 0) {
+      return false;
+    }
+    if (params.hasResources && item.resourceCount === 0) {
+      return false;
+    }
+    return true;
+  });
+
+  if (params.sort === 'rating') {
+    filtered = filtered.sort(
+      (a, b) => (b.recommendAverage ?? -1) - (a.recommendAverage ?? -1) || b.reviewCount - a.reviewCount,
+    );
+  } else if (params.sort === 'hot') {
+    filtered = filtered.sort(
+      (a, b) => b.reviewCount - a.reviewCount || b.resourceCount - a.resourceCount,
+    );
+  }
+
+  return {
+    items: filtered,
+    total: filtered.length,
+    facets: {
+      departments: Array.from(departmentSet).sort(),
+      campuses: Array.from(campusSet),
+      credits: Array.from(creditSet).sort((a, b) => a - b),
+    },
+  };
+}
+
+/**
+ * 3. 培养方案「学院 - 年份」动态模块树只读查询（前端包 B 直接调用）
+ */
+export async function getCurriculum(params?: {
+  collegeCode?: string;
+  entryYear?: number;
+}): Promise<CurriculumResult> {
+  const colleges = await prisma.college.findMany({
+    orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      shortName: true,
+      isPrimary: true,
+    },
+  });
+
+  const selectedCollege =
+    colleges.find((c) => c.code === params?.collegeCode) ??
+    colleges.find((c) => c.isPrimary) ??
+    colleges[0] ??
+    null;
+
+  if (!selectedCollege) {
+    return {
+      colleges: [],
+      selectedCollege: null,
+      availableYears: [],
+      selectedYear: null,
+      planTitle: null,
+      modules: [],
+    };
+  }
+
+  const plans = await prisma.curriculumPlan.findMany({
+    where: { collegeId: selectedCollege.id, isActive: true },
+    orderBy: { entryYear: 'desc' },
+    select: { id: true, entryYear: true, title: true },
+  });
+
+  const availableYears = plans.map((p) => p.entryYear);
+  const targetPlanMeta =
+    plans.find((p) => p.entryYear === params?.entryYear) ?? plans[0] ?? null;
+
+  if (!targetPlanMeta) {
+    return {
+      colleges,
+      selectedCollege,
+      availableYears: [],
+      selectedYear: null,
+      planTitle: null,
+      modules: [],
+    };
+  }
+
+  const plan = await prisma.curriculumPlan.findUnique({
+    where: { id: targetPlanMeta.id },
+    include: {
+      modules: {
+        orderBy: { sortOrder: 'asc' },
+        include: {
+          courses: {
+            orderBy: { sortOrder: 'asc' },
+            include: {
+              course: {
+                include: {
+                  teachers: { include: { teacher: { select: { id: true, name: true } } } },
+                  reviews: {
+                    where: { status: 'PUBLISHED' },
+                    select: {
+                      ratingRecommend: true,
+                      ratingDifficulty: true,
+                      ratingWorkload: true,
+                      ratingExam: true,
+                      ratingGain: true,
+                    },
+                  },
+                  resources: {
+                    where: { status: 'PUBLISHED' },
+                    select: { id: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return {
+    colleges,
+    selectedCollege,
+    availableYears,
+    selectedYear: targetPlanMeta.entryYear,
+    planTitle: plan?.title ?? null,
+    modules:
+      plan?.modules.map((mod) => ({
+        id: mod.id,
+        name: mod.name,
+        creditRequirement: mod.creditRequirement,
+        courses: mod.courses.map((mapping) => {
+          const c = mapping.course;
+          const metrics = computeCourseMetrics(c.reviews);
+          return {
+            id: c.id,
+            code: c.code,
+            name: c.name,
+            departmentName: c.departmentName,
+            credits: c.credits,
+            campuses: parseJsonArray(c.campusesJson),
+            teachers: c.teachers.map((t) => t.teacher),
+            recommendAverage: metrics.recommendAverage,
+            recommendValidCount: metrics.recommendValidCount,
+            reviewCount: c.reviews.length,
+            resourceCount: c.resources.length,
+            recommendedTerm: mapping.recommendedTerm,
+            changeBadge: mapping.changeBadge,
+          };
+        }),
+      })) ?? [],
+  };
+}
+
+/**
+ * 4. 教师开设课程汇总只读查询（前端包 B 直接调用；严格不设教师个人评分/评论）
+ */
+export async function getTeacherCourses(
+  teacherId: string,
+): Promise<TeacherCoursesResult | null> {
+  const teacher = await prisma.teacher.findUnique({
+    where: { id: teacherId },
+    include: {
+      courses: {
+        include: {
+          course: {
+            include: {
+              teachers: { include: { teacher: { select: { id: true, name: true } } } },
+              reviews: {
+                where: { status: 'PUBLISHED' },
+                select: {
+                  ratingRecommend: true,
+                  ratingDifficulty: true,
+                  ratingWorkload: true,
+                  ratingExam: true,
+                  ratingGain: true,
+                },
+              },
+              resources: {
+                where: { status: 'PUBLISHED' },
+                select: { id: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!teacher) {
+    return null;
+  }
+
+  const courses: CourseCardItem[] = teacher.courses.map(({ course: c }) => {
+    const metrics = computeCourseMetrics(c.reviews);
+    return {
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      departmentName: c.departmentName,
+      credits: c.credits,
+      campuses: parseJsonArray(c.campusesJson),
+      teachers: c.teachers.map((t) => t.teacher),
+      recommendAverage: metrics.recommendAverage,
+      recommendValidCount: metrics.recommendValidCount,
+      reviewCount: c.reviews.length,
+      resourceCount: c.resources.length,
+    };
+  });
+
+  return {
+    teacher: {
+      id: teacher.id,
+      name: teacher.name,
+      departmentName: teacher.departmentName,
+      title: teacher.title,
+    },
+    courses,
+  };
+}
+
+/**
+ * 5. 课程详情页只读查询（核心开发在 /courses/[code] 直接调用）
+ */
+export async function getCourseDetail(
+  code: string,
+  currentUserId?: string,
+): Promise<CourseDetailResult | null> {
+  const course = await prisma.course.findUnique({
+    where: { code },
+    include: {
+      teachers: {
+        include: {
+          teacher: { select: { id: true, name: true, departmentName: true } },
+        },
+      },
+      curriculumMappings: {
+        include: {
+          module: {
+            include: {
+              plan: {
+                include: {
+                  college: { select: { code: true, name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      prerequisites: {
+        where: { relationType: 'PREREQUISITE' },
+        include: { relatedCourse: { select: { code: true, name: true } } },
+      },
+      followUps: {
+        where: { relationType: 'FOLLOW_UP' },
+        include: { relatedCourse: { select: { code: true, name: true } } },
+      },
+      reviews: {
+        where: { status: 'PUBLISHED' },
+        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        include: {
+          course: { select: { code: true, name: true } },
+          votes: { select: { userId: true, value: true } },
+        },
+      },
+      resources: {
+        where: { status: 'PUBLISHED' },
+        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        include: {
+          course: { select: { code: true, name: true } },
+        },
+      },
+    },
+  });
+
+  if (!course) {
+    return null;
+  }
+
+  const metrics = computeCourseMetrics(course.reviews);
+
+  return {
+    course: {
+      id: course.id,
+      code: course.code,
+      name: course.name,
+      englishName: course.englishName,
+      departmentName: course.departmentName,
+      credits: course.credits,
+      campuses: parseJsonArray(course.campusesJson),
+      description: course.description,
+      teachers: course.teachers.map((t) => t.teacher),
+    },
+    curriculumMappings: course.curriculumMappings
+      .map((m) => ({
+        collegeCode: m.module.plan.college.code,
+        collegeName: m.module.plan.college.name,
+        entryYear: m.module.plan.entryYear,
+        moduleName: m.module.name,
+        recommendedTerm: m.recommendedTerm,
+        changeBadge: m.changeBadge,
+      }))
+      .sort((a, b) => b.entryYear - a.entryYear),
+    prerequisites: course.prerequisites.map((p) => ({
+      code: p.relatedCourse.code,
+      name: p.relatedCourse.name,
+      note: p.note,
+    })),
+    followUps: course.followUps.map((f) => ({
+      code: f.relatedCourse.code,
+      name: f.relatedCourse.name,
+      note: f.note,
+    })),
+    metrics,
+    reviews: course.reviews.map((r) => toPublicReview(r, currentUserId)),
+    resources: course.resources.map(toPublicResource),
+  };
+}

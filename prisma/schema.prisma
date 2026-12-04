@@ -1,0 +1,380 @@
+// ZJU 摘星课程导航 — Prisma 数据模型定义
+// 本地开发默认使用 SQLite (file:./dev.db) 实现零配置一键启动；
+// 准生产/正式环境使用 PostgreSQL 16：将下方 provider 改为 "postgresql" 并配置 DATABASE_URL 即可无缝迁移。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. 用户与校内认证（密码零接触：仅存浙大统一身份认证回调学号与权限角色）
+// ============================================================================
+
+model User {
+  id            String   @id @default(cuid())
+  zjuId         String   @unique // 浙大学号/工号（统一身份认证唯一标识）
+  name          String   // 实名（仅后台溯源与发奖核对）
+  nickname      String?  // 可选默认昵称
+  email         String?  @unique // @zju.edu.cn 校内邮箱
+  college       String?  // 所在学院
+  role          String   @default("USER") // USER | REVIEWER | ADMIN
+  isWhitelisted Boolean  @default(false) // 12.22 内测白名单标记
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  reviews       Review[]
+  votes         ReviewVote[]
+  resources     CourseResource[]
+  articles      Article[]
+  auditLogs     AuditLog[]
+}
+
+// ============================================================================
+// 2. 全校公共课程池 + 教师（以课程为唯一主体，不设教师个人评分/评论）
+// ============================================================================
+
+model College {
+  id        String   @id @default(cuid())
+  code      String   @unique // 如 CBEIS, MATH, CS, ISEE, ME
+  name      String   @unique // 如 生物医学工程与仪器科学学院
+  shortName String   // 如 生仪学院
+  isPrimary Boolean  @default(false) // 一期重点院系标记
+  sortOrder Int      @default(100)
+  createdAt DateTime @default(now())
+
+  courses         Course[]
+  curriculumPlans CurriculumPlan[]
+}
+
+model Course {
+  id             String   @id @default(cuid())
+  code           String   @unique // 教务网标准课程号（唯一键，如 21120430 / BME3001M）
+  name           String   // 教务网标准课程全称
+  englishName    String?
+  departmentId   String?
+  department     College? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  departmentName String   // 冗余开课院系全称，便于快速筛选与跨院展示
+  credits        Float    // 学分
+  campusesJson   String   @default("[]") // 上课校区 JSON 数组，如 ["紫金港","玉泉"]
+  description    String?  // 课程简介
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  teachers           CourseTeacher[]
+  curriculumMappings CurriculumCourse[]
+  reviews            Review[]
+  resources          CourseResource[]
+  prerequisites      CourseRelation[] @relation("CoursePrerequisites")
+  followUps          CourseRelation[] @relation("CourseFollowUps")
+
+  @@index([departmentName])
+  @@index([name])
+}
+
+model CourseRelation {
+  id              String @id @default(cuid())
+  courseId        String
+  relatedCourseId String
+  relationType    String // PREREQUISITE | FOLLOW_UP
+  note            String?
+
+  course        Course @relation("CoursePrerequisites", fields: [courseId], references: [id], onDelete: Cascade)
+  relatedCourse Course @relation("CourseFollowUps", fields: [relatedCourseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, relatedCourseId, relationType])
+}
+
+model Teacher {
+  id             String   @id @default(cuid())
+  name           String
+  departmentName String?  // 所属院系
+  title          String?  // 职称（选填）
+  createdAt      DateTime @default(now())
+
+  courses CourseTeacher[]
+
+  @@unique([name, departmentName])
+}
+
+model CourseTeacher {
+  id         String  @id @default(cuid())
+  courseId   String
+  teacherId  String
+  recentTerm String? // 最近授课学期（仅作背景参考）
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, teacherId])
+}
+
+// ============================================================================
+// 3. 培养方案树（学院 -> 年级 -> 动态模块 -> 课程挂载与建议学期/变更角标）
+// ============================================================================
+
+model CurriculumPlan {
+  id          String   @id @default(cuid())
+  collegeId   String
+  entryYear   Int      // 入学年级，如 2021..2026
+  title       String   // 如 生仪学院 2025级培养方案
+  versionNote String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  college College            @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  modules CurriculumModule[]
+
+  @@unique([collegeId, entryYear])
+}
+
+model CurriculumModule {
+  id                String  @id @default(cuid())
+  planId            String
+  name              String  // 动态模块名，如 通识必修与自然科学 / 专业基础课程 A / 微辅修
+  sortOrder         Int     @default(0)
+  creditRequirement Float?  // 该模块学分要求（可选）
+
+  plan    CurriculumPlan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  courses CurriculumCourse[]
+
+  @@unique([planId, name])
+}
+
+model CurriculumCourse {
+  id              String  @id @default(cuid())
+  moduleId        String
+  courseId        String
+  recommendedTerm String? // 建议修读学期，如 大二秋冬
+  changeBadge     String? // 变更角标，如 2025级起调至大三秋冬 / 2024级起删除
+  isRequired      Boolean @default(true)
+  sortOrder       Int     @default(0)
+
+  module CurriculumModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  course Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, courseId])
+  @@index([courseId])
+}
+
+// ============================================================================
+// 4. 课程评价投稿（100% 对齐问卷 A 全部 28 题 + 网页投稿/返修/批量导入）
+// ============================================================================
+
+model Review {
+  id             String  @id @default(cuid())
+  manuscriptCode String  @unique // 唯一稿件编号，如 ZX-2026-0104
+  courseId       String
+  authorUserId   String? // 历史问卷来稿尚未绑定校内账号时可为 null
+
+  // --- 基本修读信息 (Q1-Q7) ---
+  term                String  // Q2 修读学年及学期，如 2025-2026学年秋冬
+  teacherNamesText    String  // Q3 任课教师（多位以顿号分隔，未知填“未知”）
+  teachingClass       String? // Q4 教学班（选填）
+  campusesJson        String  @default("[]") // Q5 上课校区多选 JSON 数组
+  campusOther         String? // Q5 其他/线上说明
+  enrollmentRole      String? // Q6 MAJOR_REQUIRED | MAJOR_ELECTIVE | CROSS_MAJOR_ELECTIVE | MINOR | GENERAL_ELECTIVE | OTHER
+  enrollmentRoleOther String? // Q6 其他修读身份说明
+  finalGrade          String? // Q7 最终成绩（如 95/5.0、90-94、通过、不公开）
+
+  // --- 署名与内部核对 (Q8-Q13) ---
+  signatureMode     String  @default("ANONYMOUS") // Q8 REAL_NAME | NICKNAME | ANONYMOUS
+  displayAuthor     String? // Q9 希望公开显示的署名（匿名时强制置 null）
+  internalName      String? // Q10 姓名（仅供后台核对，严禁下发前台）
+  internalStudentId String? // Q11 学号（仅供后台核对，严禁下发前台）
+  internalContact   String? // Q12 联系方式（仅供后台核对，严禁下发前台）
+  authorCollege     String  @default("生仪学院") // Q13 所在学院
+
+  // --- 稿件来源与版权 (Q14-Q16) ---
+  sourceType            String  @default("ORIGINAL") // Q14 ORIGINAL | CC98_REPOST | AUTHORIZED_REPOST
+  sourceUrlOrCitation   String? // Q15 原文链接或可核对的出处
+  sourceAttributionNote String? // Q16 原作者、署名要求及转载说明
+
+  // --- 五维量化评价 (Q17-Q21，各自独立；null 表示“不评价”) ---
+  ratingRecommend  Int? // 1-5 或 null
+  ratingDifficulty Int? // 1-5 或 null
+  ratingWorkload   Int? // 1-5 或 null
+  ratingExam       Int? // 1-5 或 null
+  ratingGain       Int? // 1-5 或 null
+
+  // --- 稿件提交形态与内容 (Q22-Q28) ---
+  submissionMode       String  @default("INLINE_TEXT") // Q22 INLINE_TEXT | DOCUMENT_FILE | EXTERNAL_LINK
+  contentMarkdown      String? // Q23 稿件正文（Markdown）
+  documentFileName     String? // Q24 评价文档文件名
+  documentFileUrl      String? // Q24 评价文档存储 URL/Key
+  externalContentUrl   String? // Q25 仅稿件链接型评价 URL
+  externalAccessNote   String? // Q25 必要的访问说明/提取码
+  recommendedResources String? // Q26 推荐资源、相关链接或补充素材
+  rightsConfirmed      Boolean @default(false) // Q27 内容使用确认
+  internalNote         String? // Q28 其他补充或沟通需求（仅后台可见）
+
+  // --- 审核、发布与原编号返修 ---
+  status         String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
+  revisionCount  Int       @default(0) // 原编号返修次数
+  reviewComment  String?   // 管理员退回说明/审核意见
+  rewardEligible Boolean   @default(false) // 公开署名可发奖，匿名必为 false
+  importBatchId  String?   // 批量导入批次号
+  reviewedById   String?
+  reviewedAt     DateTime?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author    User?            @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  votes     ReviewVote[]
+  resources CourseResource[]
+
+  @@index([courseId, status])
+  @@index([authorUserId, status])
+  @@index([status, publishedAt])
+}
+
+model ReviewVote {
+  id        String   @id @default(cuid())
+  reviewId  String
+  userId    String
+  value     Int      // 1 = 赞同, -1 = 反对
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, userId])
+  @@index([reviewId])
+}
+
+// ============================================================================
+// 5. 课程学习资料库（可挂于评价下，也可单独上传或批量导入）
+// ============================================================================
+
+model CourseResource {
+  id              String    @id @default(cuid())
+  manuscriptCode  String?   @unique // 独立资料投稿编号，如 ZX-FILE-2026-0001
+  courseId        String
+  reviewId        String?   // 若随评价附带上传则关联 reviewId
+  uploaderUserId  String?
+  title           String
+  category        String    @default("STUDY_NOTES") // SLIDES_SYLLABUS | STUDY_NOTES | PAST_EXAMS | LAB_GUIDE | CC98_LINK | OTHER
+  resourceKind    String    @default("FILE") // FILE | EXTERNAL_LINK
+  fileName        String?
+  fileSizeBytes   Int?
+  mimeType        String?
+  storageKey      String?   // OSS/COS 对象 Key 或本地 Mock 路径
+  externalUrl     String?   // 外链地址（CC98 / 飞书 / 石墨等）
+  accessNote      String?   // 访问说明或提取码
+  term            String?   // 适用学期
+  signatureMode   String    @default("ANONYMOUS") // REAL_NAME | NICKNAME | ANONYMOUS
+  displayAuthor   String?
+  rightsConfirmed Boolean   @default(false)
+  watermarkChecked Boolean  @default(false) // 后台隐私水印核查标记
+  status          String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
+  reviewComment   String?
+  downloadCount   Int       @default(0)
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  review   Review? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  uploader User?   @relation(fields: [uploaderUserId], references: [id], onDelete: SetNull)
+
+  @@index([courseId, status])
+  @@index([status, publishedAt])
+}
+
+// ============================================================================
+// 6. 二期预留：/articles 经验专栏（兼容问卷 B 专业学习 & 问卷 C 对外交流）
+// ============================================================================
+
+model Article {
+  id             String  @id @default(cuid())
+  manuscriptCode String  @unique // 如 ZX-ART-2026-0001
+  category       String  // MAJOR_EXPERIENCE | EXCHANGE_EXPERIENCE
+  title          String  // Q1 稿件标题
+  authorUserId   String?
+
+  // --- 问卷 B：专业学习经验分享专有字段 (Q2-Q4) ---
+  applicableScope  String? // Q2 适用学院/专业/方向（顿号分隔或“不限”）
+  targetGradesJson String  @default("[]") // Q3 适用年级多选 JSON
+  topicTagsJson    String  @default("[]") // Q4 分享主题多选 JSON
+  topicOther       String? // Q4 其他主题说明
+
+  // --- 问卷 C：对外交流经验分享专有字段 (Q2-Q6, Q8) ---
+  programName            String? // Q2 项目名称
+  destinationInstitution String? // Q3 交流国家/地区及院校/机构
+  programType            String? // Q4 UNIVERSITY_EXCHANGE | COLLEGE_EXCHANGE | SUMMER_SCHOOL | SHORT_VISIT | OVERSEAS_RESEARCH | OTHER
+  programTypeOther       String? // Q4 其他项目类别说明
+  programPeriod          String? // Q5 项目时间（含年份、起止月份、交流时长）
+  programChannel         String? // Q6 项目渠道
+  officialProgramUrl     String? // Q8 项目官网或通知链接
+
+  // --- 公共背景、署名与内部核对 ---
+  authorBackground  String? // 投稿者背景
+  signatureMode     String  @default("ANONYMOUS") // REAL_NAME | NICKNAME | ANONYMOUS
+  displayAuthor     String?
+  internalName      String? // 严禁下发前台
+  internalStudentId String? // 严禁下发前台
+  internalContact   String? // 严禁下发前台
+  authorCollege     String  @default("生仪学院")
+
+  // --- 版权、提交形态与正文/文件/链接 ---
+  sourceType            String  @default("ORIGINAL") // ORIGINAL | CC98_REPOST | AUTHORIZED_REPOST
+  sourceUrlOrCitation   String?
+  sourceAttributionNote String?
+  submissionMode        String  @default("INLINE_TEXT") // INLINE_TEXT | DOCUMENT_FILE | EXTERNAL_LINK
+  contentMarkdown       String?
+  documentFileName      String?
+  documentFileUrl       String?
+  externalContentUrl    String?
+  externalAccessNote    String?
+  recommendedResources  String?
+  rightsConfirmed       Boolean @default(false)
+  internalNote          String? // 严禁下发前台
+
+  // --- 审核与发布 ---
+  status         String    @default("STAGED") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
+  reviewComment  String?
+  rewardEligible Boolean   @default(false)
+  importBatchId  String?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  author User? @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([category, status])
+  @@index([status, publishedAt])
+}
+
+// ============================================================================
+// 7. 后台系统配置与审核审计日志
+// ============================================================================
+
+model SystemSetting {
+  key         String   @id // 如 ACCESS_MODE (WHITELIST | ZJU_ALL | PUBLIC_CATALOG), ARTICLES_ENABLED
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String   // REVIEW_APPROVED | REVIEW_RETURNED | BATCH_IMPORTED | SETTING_UPDATED
+  targetType  String   // REVIEW | RESOURCE | ARTICLE | SETTING
+  targetId    String
+  summary     String
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}

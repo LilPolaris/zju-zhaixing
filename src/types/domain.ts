@@ -1,0 +1,388 @@
+export type UserRole = 'USER' | 'REVIEWER' | 'ADMIN';
+
+export type SignatureMode = 'REAL_NAME' | 'NICKNAME' | 'ANONYMOUS';
+
+export type SourceType = 'ORIGINAL' | 'CC98_REPOST' | 'AUTHORIZED_REPOST';
+
+export type SubmissionMode = 'INLINE_TEXT' | 'DOCUMENT_FILE' | 'EXTERNAL_LINK';
+
+export type ReviewStatus =
+  | 'PENDING'
+  | 'STAGED'
+  | 'PUBLISHED'
+  | 'NEEDS_REVISION'
+  | 'REJECTED';
+
+export type EnrollmentRole =
+  | 'MAJOR_REQUIRED'
+  | 'MAJOR_ELECTIVE'
+  | 'CROSS_MAJOR_ELECTIVE'
+  | 'MINOR'
+  | 'GENERAL_ELECTIVE'
+  | 'OTHER';
+
+export type ResourceCategory =
+  | 'SLIDES_SYLLABUS'
+  | 'STUDY_NOTES'
+  | 'PAST_EXAMS'
+  | 'LAB_GUIDE'
+  | 'CC98_LINK'
+  | 'OTHER';
+
+export type ArticleCategory = 'MAJOR_EXPERIENCE' | 'EXCHANGE_EXPERIENCE';
+
+export type AccessMode = 'WHITELIST' | 'ZJU_ALL' | 'PUBLIC_CATALOG';
+
+export const RATING_MIN_SAMPLE_SIZE = 4;
+
+export const CAMPUSES = [
+  '紫金港',
+  '玉泉',
+  '西溪',
+  '华家池',
+  '之江',
+  '舟山',
+  '海宁',
+] as const;
+
+export const SIGNATURE_MODE_LABELS: Record<SignatureMode, string> = {
+  REAL_NAME: '实名展示',
+  NICKNAME: '显示昵称',
+  ANONYMOUS: '匿名发布',
+};
+
+export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
+  ORIGINAL: '原创',
+  CC98_REPOST: 'CC98 转载',
+  AUTHORIZED_REPOST: '其他授权转载',
+};
+
+export const SUBMISSION_MODE_LABELS: Record<SubmissionMode, string> = {
+  INLINE_TEXT: '直接填写正文',
+  DOCUMENT_FILE: '上传评价文档',
+  EXTERNAL_LINK: '仅提供稿件链接',
+};
+
+export const ENROLLMENT_ROLE_LABELS: Record<EnrollmentRole, string> = {
+  MAJOR_REQUIRED: '专业必修',
+  MAJOR_ELECTIVE: '专业选修',
+  CROSS_MAJOR_ELECTIVE: '跨专业选修',
+  MINOR: '辅修',
+  GENERAL_ELECTIVE: '通识修读',
+  OTHER: '其他',
+};
+
+export const RESOURCE_CATEGORY_LABELS: Record<ResourceCategory, string> = {
+  SLIDES_SYLLABUS: '课件大纲',
+  STUDY_NOTES: '复习笔记',
+  PAST_EXAMS: '历年练习',
+  LAB_GUIDE: '实验指导',
+  CC98_LINK: 'CC98 相关帖',
+  OTHER: '其他资料',
+};
+
+export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
+  PENDING: '待审核',
+  STAGED: '待发布',
+  PUBLISHED: '已发布',
+  NEEDS_REVISION: '退回修改',
+  REJECTED: '未收录',
+};
+
+/** 问卷 A Q23 对应的 8 段引导参考模板 */
+export const REVIEW_TEMPLATE_MARKDOWN = `### 【总体评价】
+适合哪些同学？是否值得选修？主要收获或不足是什么？
+
+### 【课程内容】
+主要章节、知识点、先修课程/技能，与其他课程的联系。
+
+### 【授课与学习体验】
+授课形式、互动、教材、进度及自主学习情况。
+
+### 【作业、实验与工作量】
+作业频率、实验报告、小组项目、大作业、答辩及实际时间投入。
+
+### 【考核方式与给分体验】
+考勤/作业/实验/期中/期末/大作业占比，开闭卷、题型、复习难度；请注明对应修读学期，个人体验不等于固定规则。
+
+### 【学习与复习建议】
+秋冬/春夏节奏、重点章节、实验/考试/大作业准备和踩坑经验。
+
+### 【推荐资源】
+教材、课程网站/学在浙大、原创笔记、公开资料、CC98 帖子及有权分享的附件。
+
+### 【其他补充】
+自由发挥。
+`;
+
+export interface AuthSessionUser {
+  id: string;
+  zjuId: string;
+  name: string;
+  nickname: string | null;
+  email: string | null;
+  college: string | null;
+  role: UserRole;
+  isWhitelisted: boolean;
+  isMock: boolean;
+}
+
+export type DimensionKey =
+  | 'recommend'
+  | 'difficulty'
+  | 'workload'
+  | 'exam'
+  | 'gain';
+
+export interface DimensionStat {
+  key: DimensionKey;
+  label: string;
+  kind: 'value' | 'pressure';
+  validCount: number;
+  hidden: boolean; // true 表示有效打分 < 4 份，前台仅隐藏该维度均值/柱长/分布
+  average: number | null;
+  distribution: [number, number, number, number, number] | null; // 1~5 分人数分布
+}
+
+export interface CourseMetricsSummary {
+  dimensions: DimensionStat[];
+  recommendAverage: number | null;
+  recommendValidCount: number;
+}
+
+export interface CourseCardItem {
+  id: string;
+  code: string;
+  name: string;
+  departmentName: string;
+  credits: number;
+  campuses: string[];
+  teachers: Array<{ id: string; name: string }>;
+  recommendAverage: number | null;
+  recommendValidCount: number;
+  reviewCount: number;
+  resourceCount: number;
+  recommendedTerm?: string | null;
+  changeBadge?: string | null;
+}
+
+export interface PublicReviewItem {
+  id: string;
+  manuscriptCode: string;
+  courseCode: string;
+  courseName: string;
+  term: string;
+  teacherNamesText: string;
+  teachingClass: string | null;
+  campuses: string[];
+  campusOther: string | null;
+  enrollmentRole: EnrollmentRole | null;
+  finalGrade: string | null;
+  signatureMode: SignatureMode;
+  /** 匿名发布时已在服务端脱敏为 "匿名同学"，绝不包含任何 internal* 字段 */
+  displayAuthor: string;
+  sourceType: SourceType;
+  sourceUrlOrCitation: string | null;
+  sourceAttributionNote: string | null;
+  ratingRecommend: number | null;
+  ratingDifficulty: number | null;
+  ratingWorkload: number | null;
+  ratingExam: number | null;
+  ratingGain: number | null;
+  submissionMode: SubmissionMode;
+  contentMarkdown: string | null;
+  documentFileName: string | null;
+  documentFileUrl: string | null;
+  externalContentUrl: string | null;
+  externalAccessNote: string | null;
+  recommendedResources: string | null;
+  upvotes: number;
+  downvotes: number;
+  netVotes: number;
+  myVote: 1 | -1 | 0;
+  publishedAt: string | null;
+}
+
+export interface PublicResourceItem {
+  id: string;
+  manuscriptCode: string | null;
+  courseCode: string;
+  courseName: string;
+  title: string;
+  category: ResourceCategory;
+  resourceKind: 'FILE' | 'EXTERNAL_LINK';
+  fileName: string | null;
+  fileSizeBytes: number | null;
+  storageKey: string | null;
+  externalUrl: string | null;
+  accessNote: string | null;
+  term: string | null;
+  displayAuthor: string;
+  downloadCount: number;
+  publishedAt: string | null;
+}
+
+export interface HomeData {
+  stats: {
+    totalCourses: number;
+    totalReviews: number;
+    totalResources: number;
+    pendingReviews: number;
+  };
+  defaultCollegeCode: string;
+  defaultEntryYear: number;
+  availableYears: number[];
+  curriculumPreview: Array<{
+    moduleId: string;
+    moduleName: string;
+    courseCount: number;
+    courses: CourseCardItem[];
+  }>;
+  latestReviews: PublicReviewItem[];
+  latestResources: PublicResourceItem[];
+  hotCourses: CourseCardItem[];
+}
+
+export interface CoursesFilterParams {
+  q?: string;
+  department?: string;
+  campus?: string;
+  credits?: number;
+  hasReviews?: boolean;
+  hasResources?: boolean;
+  sort?: 'hot' | 'rating' | 'code';
+}
+
+export interface CoursesResult {
+  items: CourseCardItem[];
+  total: number;
+  facets: {
+    departments: string[];
+    campuses: string[];
+    credits: number[];
+  };
+}
+
+export interface CurriculumResult {
+  colleges: Array<{
+    id: string;
+    code: string;
+    name: string;
+    shortName: string;
+    isPrimary: boolean;
+  }>;
+  selectedCollege: {
+    id: string;
+    code: string;
+    name: string;
+    shortName: string;
+  } | null;
+  availableYears: number[];
+  selectedYear: number | null;
+  planTitle: string | null;
+  modules: Array<{
+    id: string;
+    name: string;
+    creditRequirement: number | null;
+    courses: CourseCardItem[];
+  }>;
+}
+
+export interface TeacherCoursesResult {
+  teacher: {
+    id: string;
+    name: string;
+    departmentName: string | null;
+    title: string | null;
+  };
+  courses: CourseCardItem[];
+}
+
+export interface CourseDetailResult {
+  course: {
+    id: string;
+    code: string;
+    name: string;
+    englishName: string | null;
+    departmentName: string;
+    credits: number;
+    campuses: string[];
+    description: string | null;
+    teachers: Array<{ id: string; name: string; departmentName: string | null }>;
+  };
+  curriculumMappings: Array<{
+    collegeCode: string;
+    collegeName: string;
+    entryYear: number;
+    moduleName: string;
+    recommendedTerm: string | null;
+    changeBadge: string | null;
+  }>;
+  prerequisites: Array<{ code: string; name: string; note: string | null }>;
+  followUps: Array<{ code: string; name: string; note: string | null }>;
+  metrics: CourseMetricsSummary;
+  reviews: PublicReviewItem[];
+  resources: PublicResourceItem[];
+}
+
+// ============================================================================
+// 核心写入接口契约类型（组长提供，核心开发在 /courses/[code] 与 /submit 调用）
+// ============================================================================
+
+export interface CreateReviewPayload {
+  /** 原编号返修时传入已有 manuscriptCode；新投稿留空 */
+  manuscriptCode?: string;
+  courseCode: string;
+  term: string;
+  teacherNamesText: string;
+  teachingClass?: string;
+  campuses?: string[];
+  campusOther?: string;
+  enrollmentRole?: EnrollmentRole;
+  enrollmentRoleOther?: string;
+  finalGrade?: string;
+  signatureMode: SignatureMode;
+  displayAuthor?: string;
+  authorCollege?: string;
+  sourceType: SourceType;
+  sourceUrlOrCitation?: string;
+  sourceAttributionNote?: string;
+  ratingRecommend?: number | null;
+  ratingDifficulty?: number | null;
+  ratingWorkload?: number | null;
+  ratingExam?: number | null;
+  ratingGain?: number | null;
+  submissionMode: SubmissionMode;
+  contentMarkdown?: string;
+  documentFileName?: string;
+  documentFileUrl?: string;
+  externalContentUrl?: string;
+  externalAccessNote?: string;
+  recommendedResources?: string;
+  rightsConfirmed: boolean;
+  internalNote?: string;
+}
+
+export interface CreateReviewResponse {
+  ok: true;
+  id: string;
+  manuscriptCode: string;
+  status: ReviewStatus;
+  revisionCount: number;
+  rewardEligible: boolean;
+  message: string;
+}
+
+export interface VoteReviewPayload {
+  /** 1 = 赞同，-1 = 反对，0 = 取消投票 */
+  value: 1 | -1 | 0;
+}
+
+export interface VoteReviewResponse {
+  ok: true;
+  reviewId: string;
+  myVote: 1 | -1 | 0;
+  upvotes: number;
+  downvotes: number;
+  netVotes: number;
+}
