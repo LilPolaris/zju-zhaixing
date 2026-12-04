@@ -3,24 +3,51 @@
 > 浙江大学生物医学工程与仪器科学学院学生会出品<br>
 > 《生仪摘星手册【课程学业指导手册】（2026版）》官方配套课程评价与学习资料共享平台
 
+![首页总览 v2](./docs/assets/02-home.png)
+
 ---
 
 ## 一、核心设计文档与原型入口
 
-供网站组审阅的两份方案和交互原型如下。
-
 1. **[01-网站总体设计方案](./docs/01-网站总体设计方案.md)**
-   - 包含平台定位、公共课程池与培养方案架构、八个核心界面的原型截图、评价与附件投稿规范，以及统一身份认证、数据存储和基础设施预算方案。
+   - 平台定位与 4 条业务红线、公共课程池与学院-年份培养方案树架构、全 8 个 v2 核心界面截图与交互说明、投稿与审核规范、统一身份认证安全方案及基础设施预算。
 2. **[02-网站组开发分工方案](./docs/02-网站组开发分工方案.md)**
-   - 包含「组长搭建统一骨架与上线 + 三位组员一人认领一包（任务一 / 任务二 / 任务三）」并行开发分工表、`12.5 - 12.23` 排期时间线与 4 步极简 Git 协作指南。
-3. **[交互式网页草图原型 (`prototype/index.html`)](./prototype/index.html)**
-   - 在本地双击打开 `prototype/index.html`，用顶部导航体验八个界面。原型使用示例数据，投稿、审核和附件保存在当前浏览器，登录按钮用于演示。
+   - 「组长兜底底座与后台 + 核心开发 / 前端包 A / 前端包 B」四人梯度分工表、目录物理隔离与防冲突铁律、`12.5 – 12.23` 开发时间线（含 `12.18` 真实环境预检与二审发布交接）及 4 步极简 Git 协作指南。
+3. **[交互式网页原型 v2 (`prototype/index.html`)](./prototype/index.html)**
+   - 本地双击打开 `prototype/index.html`，通过左侧导航或顶部切换栏体验全部 8 个新版界面（支持一键切换「纯净视图」）。采用纯白画布、无 Logo 细线侧栏、浙大求是蓝 `#003F88` 主操作与摘星琥珀评分 + 语义压力标签的极简学院风设计。原型使用示例数据，投稿、审核及附件保存在当前浏览器。
 
 ---
 
-## 二、快速克隆
+## 二、核心设计准则（全站红线）
+
+- **进站强制校内认证（密码零接触）**：面向浙大在校师生开放，正式对接 `zjuam.zju.edu.cn`（并折叠保留 `@zju.edu.cn` 邮箱 6 位动态码应急通道），绝不自建校内密码框。
+- **以课程为唯一主体，不评教师个人**：按标准课程号唯一建档；任课教师仅作修读背景标签，点击跳转开设课程汇总页，严禁设置教师个人评分或评论区。
+- **前台署名可控、后台实名可溯源、先审后发**：支持公开署名（过审按后台学号核发奖品）与匿名发布（接口物理剥离身份并放弃奖品）；所有投稿经后台审核及附件隐私水印核查后上线。
+- **公共课程池 + 培养方案树解耦**：同一课程号全站共享唯一档案；一期首发覆盖生仪学院 `2021–2026 级`，底层预留全校院系与二期 `/articles` 经验专栏扩展位。
+
+---
+
+## 三、技术栈与四人并行目录边界
+
+正式站采用单一全栈仓库：**Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + PostgreSQL 16 + Prisma ORM + 阿里云 OSS / 腾讯云 COS**。
+
+| 角色代称 | 负责模块与路由 | 专属可写目录 |
+| :--- | :--- | :--- |
+| **组长** | 工程底座、鉴权与 OSS 接口、`/login`、`/admin/*`、合并上线 | `prisma/`、`src/lib/`、`src/types/`、`src/app/layout.tsx`、`src/app/login/`、`src/app/admin/`、`src/app/api/` |
+| **核心开发** | `/courses/[code]`（五维柱图、赞踩、资料库）、`/submit`（在线投稿） | `src/app/courses/[code]/`、`src/app/submit/`、`src/components/course-detail/`、`src/components/submit/` |
+| **前端包 A** | `/`（首页总览）、`/courses`（全校课程池筛选与视图切换） | `src/app/page.tsx`、`src/app/courses/page.tsx`、`src/components/home/`、`src/components/courses/` |
+| **前端包 B** | `/curriculum`（培养方案树）、`/teachers/[id]`、`/about` | `src/app/curriculum/`、`src/app/teachers/[id]/`、`src/app/about/`、`src/components/curriculum/` |
+
+> **协作防冲突铁律**：不直推 `main`，各模块从 `main` 拉取功能分支后提 Pull Request；`package.json`、`prisma/schema.prisma`、`src/app/layout.tsx` 与 `src/lib/` 由组长统一维护。
+
+---
+
+## 四、快速克隆与开发准备
 
 ```bash
 git clone https://github.com/LilPolaris/zju-zhaixing.git
 cd zju-zhaixing
 ```
+
+- **当前阶段**：总体设计方案、v2 八页交互原型与四人梯度分工已定稿，即将初始化 Next.js + Mantine + Prisma 工程骨架与 Seed 假数据（`DEV_AUTH_MOCK=true` 本地免登录，克隆后按骨架说明安装依赖即可并行开发）。
+- **分支规范**：前端包 A 使用 `feat/home-courses`，前端包 B 使用 `feat/curriculum-pages`，核心开发使用 `feat/core-detail-submit`（详见 [02-网站组开发分工方案](./docs/02-网站组开发分工方案.md#六极简-git-协同操作指南4-步上手)）。
