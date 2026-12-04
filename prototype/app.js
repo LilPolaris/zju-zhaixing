@@ -30,7 +30,7 @@ const icons = {
   dislike: '<g transform="rotate(180 12 12)"><path d="M7 10H3v10h4m0-10 4-7c2 0 3 1 3 3l-1 4h5a2 2 0 0 1 2 2l-1.5 6a2 2 0 0 1-2 2H7z"/></g>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   folder: '<path d="M3 6h7l2 2h9v12H3z"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 4 2 2v4l4 3 3-1 3 1 4-3v-4l2-2-2-4-3-1-1-3z"/>'
+  refresh: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/>'
 };
 
 const icon = (name, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || ''}</svg>`;
@@ -40,58 +40,112 @@ const CREDITS_LINE = '浙江大学生物医学工程与仪器科学学院学生�
 const DEFAULT_ID = '21120430';
 const CAMPUSES = ['紫金港', '玉泉', '西溪', '华家池', '之江', '舟山', '海宁'];
 const COLLEGES = [COLLEGE, '信息与电子工程学院', '控制科学与工程学院', '计算机科学与技术学院'];
+const YEARS = ['2021', '2022', '2023', '2024', '2025', '2026'];
 const TERMS = ['2026-2027学年秋冬', '2025-2026学年春夏', '2025-2026学年秋冬', '2024-2025学年春夏', '2024-2025学年秋冬', '2023-2024学年秋冬'];
 const VIEW_NAMES = { login: '认证登录', home: '首页总览', courses: '全部课程', curriculum: '培养方案', detail: '课程详情', teacher: '教师课程', submit: '课程投稿', admin: '审核管理端' };
 const SHORT_VIEWS = ['登录', '首页', '全部课程', '培养方案', '课程详情', '教师课程', '课程投稿', '审核后台'];
-const MODULE_NAMES = ['通识必修与自然科学', '专业基础课程 A', '专业基础课程 B', '专业必修与方向选修'];
-const PLAN_COUNTS = {
-  2021: [[24, 3], [11, 0], [9, 2], [18, 1]],
-  2022: [[24, 2], [12, 0], [9, 1], [19, 0]],
-  2023: [[23, 1], [12, 0], [10, 0], [19, 2]],
-  2024: [[23, 0], [12, 1], [10, 0], [20, 0]],
-  2025: [[22, 0], [13, 0], [10, 0], [20, 1]],
-  2026: [[22, 0], [13, 0], [10, 0], [21, 1]]
-};
 
+/* Public Course Pool (cohort-agnostic master records: no hardcoded module/semester here!) */
 const definitions = [
-  ['21120430', '电路与模拟电子技术', COLLEGE, 3.5, ['紫金港', '玉泉'], 4.6, 28, 14, ['陈老师', '李老师', '王老师'], 2, '大二秋冬', ['难度 较难', 'coral']],
-  ['21120450', '数字电路分析与设计', COLLEGE, 3.0, ['紫金港'], 4.5, 19, 8, ['陈老师', '李老师'], 2, '大二春夏', ['工作量 适中', 'orange']],
-  ['21190120', '生物医学传感器', COLLEGE, 2.5, ['玉泉', '紫金港'], 4.7, 16, 6, ['王老师'], 3, '大三秋冬', ['压力 较轻', 'mint']],
-  ['061B0090', '常微分方程', '数学科学学院', 2.0, ['紫金港'], 4.3, 12, 7, ['赵老师'], 1, '大二秋冬', ['难度 适中', 'orange']],
-  ['061B0170', '概率论与数理统计', '数学科学学院', 2.5, ['紫金港', '海宁'], 4.4, 24, 9, ['周老师'], 1, '大二春夏', ['难度 适中', 'orange']],
-  ['081C0130', '工程图学', '机械工程学院', 3.0, ['紫金港'], 4.2, 9, 4, ['吴老师'], 1, '大一春夏', ['工作量 较大', 'coral']],
-  ['21120180', '信号与系统', COLLEGE, 3.0, ['玉泉'], 4.5, 22, 10, ['陈老师', '许老师'], 3, '大二春夏', ['难度 偏难', 'coral']],
-  ['21190210', '医学图像处理', COLLEGE, 2.0, ['玉泉'], null, 2, 1, ['许老师'], 3, '大三春夏', ['样本不足', 'mint']],
-  ['051F0010', '思想道德与法治', '马克思主义学院', 3.0, ['紫金港'], 4.3, 8, 2, ['何老师'], 0, '大一秋冬', ['压力 较轻', 'mint']],
-  ['051F0320', '大学英语', '外国语学院', 3.0, ['紫金港'], 4.4, 11, 4, ['孙老师'], 0, '大一秋冬', ['工作量 适中', 'orange']],
-  ['061B0120', '微积分(甲)II', '数学科学学院', 4.5, ['紫金港'], 4.6, 18, 12, ['赵老师'], 0, '大一春夏', ['难度 适中', 'orange']],
-  ['061C0160', '大学物理(甲)', '物理学院', 4.0, ['紫金港'], 4.3, 14, 7, ['林老师'], 0, '大一春夏', ['难度 较难', 'coral']],
-  ['061B0180', '复变函数与积分变换', '数学科学学院', 2.0, ['紫金港'], 4.4, 8, 5, ['周老师'], 1, '大二秋冬', ['难度 适中', 'orange']],
-  ['21120431', '电路与模拟电子技术实验', COLLEGE, 1.0, ['紫金港'], 4.4, 15, 5, ['李老师'], 2, '大二秋冬', ['工作量 适中', 'orange']],
-  ['21120230', '微机原理与接口技术', COLLEGE, 3.0, ['玉泉'], 4.2, 8, 4, ['许老师'], 3, '大三秋冬', ['难度 偏难', 'coral']],
-  ['21190320', '医学电子学', COLLEGE, 2.5, ['玉泉'], 4.5, 6, 3, ['王老师'], 3, '大三春夏', ['工作量 适中', 'orange']]
+  ['21120430', '电路与模拟电子技术', COLLEGE, 3.5, ['紫金港', '玉泉'], 28, 14, ['陈老师', '李老师', '王老师'], ['难度 较难', 'coral']],
+  ['21120450', '数字电路分析与设计', COLLEGE, 3.0, ['紫金港'], 19, 8, ['陈老师', '李老师'], ['工作量 适中', 'orange']],
+  ['21190120', '生物医学传感器', COLLEGE, 2.5, ['玉泉', '紫金港'], 16, 6, ['王老师'], ['压力 较轻', 'mint']],
+  ['061B0090', '常微分方程', '数学科学学院', 2.0, ['紫金港'], 12, 7, ['赵老师'], ['难度 适中', 'orange']],
+  ['061B0170', '概率论与数理统计', '数学科学学院', 2.5, ['紫金港', '海宁'], 24, 9, ['周老师'], ['难度 适中', 'orange']],
+  ['081C0130', '工程图学', '机械工程学院', 3.0, ['紫金港'], 9, 4, ['吴老师'], ['工作量 较大', 'coral']],
+  ['21120180', '信号与系统', COLLEGE, 3.0, ['玉泉'], 22, 10, ['陈老师', '许老师'], ['难度 偏难', 'coral']],
+  ['21190210', '医学图像处理', COLLEGE, 2.0, ['玉泉'], 10, 3, ['许老师'], ['难度 适中', 'orange']],
+  ['051F0010', '思想道德与法治', '马克思主义学院', 3.0, ['紫金港'], 8, 2, ['何老师'], ['压力 较轻', 'mint']],
+  ['051F0320', '大学英语', '外国语学院', 3.0, ['紫金港'], 11, 4, ['孙老师'], ['工作量 适中', 'orange']],
+  ['061B0120', '微积分(甲)II', '数学科学学院', 4.5, ['紫金港'], 18, 12, ['赵老师'], ['难度 适中', 'orange']],
+  ['061C0160', '大学物理(甲)', '物理学院', 4.0, ['紫金港'], 14, 7, ['林老师'], ['难度 较难', 'coral']],
+  ['061B0180', '复变函数与积分变换', '数学科学学院', 2.0, ['紫金港'], 8, 5, ['周老师'], ['难度 适中', 'orange']],
+  ['21120431', '电路与模拟电子技术实验', COLLEGE, 1.0, ['紫金港'], 15, 5, ['李老师'], ['工作量 适中', 'orange']],
+  ['21120230', '微机原理与接口技术', COLLEGE, 3.0, ['玉泉'], 8, 4, ['许老师'], ['难度 偏难', 'coral']],
+  ['21190320', '医学电子学', COLLEGE, 2.5, ['玉泉'], 6, 3, ['王老师'], ['工作量 适中', 'orange']],
+  ['21190410', '生物医学工程导论（微辅修）', COLLEGE, 2.0, ['紫金港'], 5, 2, ['王老师'], ['压力 较轻', 'mint']]
 ];
 
-const courses = definitions.map(([id, name, dept, credit, sites, rating, reviews, files, teachers, module, semester, pressure]) =>
-  ({ id, name, dept, credit, sites, rating, reviews, files, teachers, module, semester, pressure })
+const courses = definitions.map(([id, name, dept, credit, sites, reviews, files, teachers, pressure]) =>
+  ({ id, name, dept, credit, sites, reviews, files, teachers, pressure })
 );
 const courseMap = new Map(courses.map(c => [c.id, c]));
 const courseOf = id => courseMap.get(id) || courseMap.get(DEFAULT_ID);
 
+/* Rule 3: Cohort-specific Curriculum Mappings (module, semester & changeBadge live on college+year mapping, incl. 微辅修!) */
+function buildDefaultCbeisPlan(year) {
+  const y = Number(year);
+  return [
+    { courseId: '061B0120', module: '通识必修与自然科学', semester: '大一春夏', changeBadge: '' },
+    { courseId: '061C0160', module: '通识必修与自然科学', semester: '大一春夏', changeBadge: '' },
+    { courseId: '051F0320', module: '通识必修与自然科学', semester: '大一秋冬', changeBadge: '' },
+    { courseId: '051F0010', module: '通识必修与自然科学', semester: '大一秋冬', changeBadge: '' },
+
+    { courseId: '061B0170', module: '专业基础课程 A', semester: '大二春夏', changeBadge: '' },
+    { courseId: '061B0090', module: '专业基础课程 A', semester: '大二秋冬', changeBadge: '' },
+    { courseId: '061B0180', module: '专业基础课程 A', semester: '大二秋冬', changeBadge: '' },
+    { courseId: '081C0130', module: '专业基础课程 A', semester: '大一春夏', changeBadge: '' },
+
+    { courseId: '21120430', module: '专业基础课程 B', semester: '大二秋冬', changeBadge: '' },
+    { courseId: '21120450', module: '专业基础课程 B', semester: '大二春夏', changeBadge: '' },
+    { courseId: '21120431', module: '专业基础课程 B', semester: '大二秋冬', changeBadge: '' },
+
+    { courseId: '21120180', module: '专业必修与方向选修', semester: '大二春夏', changeBadge: '' },
+    { courseId: '21190120', module: '专业必修与方向选修', semester: '大三秋冬', changeBadge: '' },
+    { courseId: '21190210', module: '专业必修与方向选修', semester: y >= 2025 ? '大三秋冬' : '大三春夏', changeBadge: y >= 2025 ? '25级起调整' : '' },
+    { courseId: '21120230', module: '专业必修与方向选修', semester: '大三秋冬', changeBadge: '' },
+
+    { courseId: '21190410', module: '微辅修', semester: '大二秋冬', changeBadge: y >= 2024 ? '微专业核心' : '' },
+    { courseId: '21190320', module: '微辅修', semester: '大三春夏', changeBadge: '' }
+  ];
+}
+
+const PLAN_SUMMARY_COUNTS = {
+  2021: [['通识必修与自然科学', 24, 3], ['专业基础课程 A', 11, 0], ['专业基础课程 B', 9, 2], ['专业必修与方向选修', 18, 1], ['微辅修', 6, 0]],
+  2022: [['通识必修与自然科学', 24, 2], ['专业基础课程 A', 12, 0], ['专业基础课程 B', 9, 1], ['专业必修与方向选修', 19, 0], ['微辅修', 6, 0]],
+  2023: [['通识必修与自然科学', 23, 1], ['专业基础课程 A', 12, 0], ['专业基础课程 B', 10, 0], ['专业必修与方向选修', 19, 2], ['微辅修', 6, 0]],
+  2024: [['通识必修与自然科学', 23, 0], ['专业基础课程 A', 12, 1], ['专业基础课程 B', 10, 0], ['专业必修与方向选修', 20, 0], ['微辅修', 7, 1]],
+  2025: [['通识必修与自然科学', 22, 0], ['专业基础课程 A', 13, 0], ['专业基础课程 B', 10, 0], ['专业必修与方向选修', 20, 1], ['微辅修', 7, 1]],
+  2026: [['通识必修与自然科学', 22, 0], ['专业基础课程 A', 13, 0], ['专业基础课程 B', 10, 0], ['专业必修与方向选修', 21, 1], ['微辅修', 7, 1]]
+};
+
+/* Rule 4: Per-Dimension Valid Rating Distributions [1★, 2★, 3★, 4★, 5★] (excluding '不评价') */
 const METRICS = [
-  ['推荐程度', ['非常不推荐', '不太推荐', '一般', '比较推荐', '非常推荐'], 4.6, [0, 0, 1, 9, 18], 'value'],
-  ['内容难度', ['非常简单', '较简单', '适中', '较困难', '非常困难'], 4.1, [0, 1, 4, 14, 9], 'pressure'],
-  ['工作量', ['非常少', '较少', '适中', '较大', '非常大'], 3.8, [0, 2, 7, 13, 6], 'pressure'],
-  ['考核难度', ['非常简单', '较简单', '适中', '较困难', '非常困难'], 3.2, [1, 4, 13, 9, 1], 'pressure'],
-  ['课程收获', ['非常少', '较少', '一般', '较丰富', '非常丰富'], 4.5, [0, 0, 2, 10, 16], 'value']
+  ['推荐程度', ['非常不推荐', '不太推荐', '一般', '比较推荐', '非常推荐'], 'value'],
+  ['内容难度', ['非常简单', '较简单', '适中', '较困难', '非常困难'], 'pressure'],
+  ['工作量', ['非常少', '较少', '适中', '较大', '非常大'], 'pressure'],
+  ['考核难度', ['非常简单', '较简单', '适中', '较困难', '非常困难'], 'pressure'],
+  ['课程收获', ['非常少', '较少', '一般', '较丰富', '非常丰富'], 'value']
 ];
+
+const METRIC_SEEDS = {
+  '21120430': [[0, 0, 1, 9, 18], [0, 1, 4, 14, 9], [0, 2, 7, 13, 6], [1, 4, 13, 9, 1], [0, 0, 2, 10, 16]],
+  '21120450': [[0, 0, 2, 6, 11], [0, 3, 9, 6, 1], [0, 2, 9, 6, 2], [1, 6, 8, 4, 0], [0, 0, 2, 7, 10]],
+  '21190120': [[0, 0, 0, 5, 11], [1, 6, 6, 3, 0], [2, 6, 6, 2, 0], [1, 7, 6, 2, 0], [0, 0, 1, 5, 10]],
+  '21120180': [[0, 0, 2, 7, 13], [0, 1, 6, 10, 5], [1, 4, 10, 6, 1], [0, 3, 8, 8, 3], [0, 0, 1, 7, 14]],
+  /* Acceptance test case from Rule 4: 10 published reviews, yet only 2 valid scores on 考核难度 (dim 3)! */
+  '21190210': [[0, 0, 1, 2, 3], [0, 1, 2, 2, 0], [0, 1, 2, 1, 0], [0, 0, 1, 1, 0], [0, 0, 1, 2, 2]],
+  '061B0120': [[0, 0, 1, 5, 12], [0, 2, 8, 6, 2], [0, 2, 8, 6, 2], [0, 3, 8, 5, 2], [0, 0, 2, 6, 10]],
+  '061B0170': [[0, 0, 2, 10, 12], [0, 3, 11, 8, 2], [0, 4, 12, 6, 2], [0, 4, 11, 7, 2], [0, 0, 3, 9, 12]],
+  '061B0090': [[0, 0, 2, 5, 5], [0, 2, 6, 3, 1], [0, 3, 6, 2, 1], [0, 3, 5, 3, 1], [0, 0, 2, 5, 5]],
+  '061C0160': [[0, 1, 2, 5, 6], [0, 1, 3, 6, 4], [0, 2, 5, 5, 2], [0, 1, 4, 6, 3], [0, 0, 2, 6, 6]],
+  '051F0320': [[0, 0, 1, 5, 5], [1, 3, 5, 2, 0], [0, 3, 5, 3, 0], [1, 4, 4, 2, 0], [0, 0, 2, 5, 4]],
+  '051F0010': [[0, 0, 1, 4, 3], [2, 3, 2, 1, 0], [2, 3, 2, 1, 0], [2, 3, 2, 1, 0], [0, 0, 2, 3, 3]],
+  '061B0180': [[0, 0, 1, 3, 4], [0, 1, 4, 2, 1], [0, 2, 4, 2, 0], [0, 1, 4, 2, 1], [0, 0, 1, 3, 4]],
+  '081C0130': [[0, 0, 2, 4, 3], [0, 1, 4, 3, 1], [0, 0, 2, 4, 3], [0, 2, 4, 2, 1], [0, 0, 2, 3, 4]],
+  '21120431': [[0, 0, 2, 5, 8], [0, 3, 7, 4, 1], [0, 2, 7, 5, 1], [1, 4, 7, 3, 0], [0, 0, 1, 6, 8]],
+  '21120230': [[0, 0, 2, 3, 3], [0, 1, 2, 3, 2], [0, 1, 3, 3, 1], [0, 1, 3, 3, 1], [0, 0, 1, 4, 3]],
+  /* Fewer than 4 valid scores on 推荐程度 (N=2) -> hidden consistently on cards, tables, and detail page */
+  '21190320': [[0, 0, 0, 1, 1], [0, 1, 2, 2, 0], [0, 1, 2, 1, 0], [0, 1, 1, 0, 0], [0, 0, 1, 2, 2]],
+  '21190410': [[0, 0, 0, 2, 3], [1, 2, 2, 0, 0], [1, 2, 2, 0, 0], [1, 1, 0, 0, 0], [0, 0, 1, 2, 2]]
+};
 
 const REVIEW_SECTIONS = ['总体评价', '课程内容', '作业、实验与工作量', '考核方式与给分体验', '学习与复习建议', '推荐资源'];
 
 const sampleReviews = [
   {
-    id: 'r1', course: DEFAULT_ID, author: '求是小星', term: TERMS[2], teacher: '陈老师', site: '紫金港',
-    role: '专业必修', grade: '90-94', source: '原创', ratings: [5, 4, 4, 3, 5],
+    id: 'ZX-2026-0011', course: DEFAULT_ID, author: '求是小星', signature: 'nick', term: TERMS[2], teacher: '陈老师', site: '紫金港',
+    role: '专业必修', grade: '90-94', source: '原创', delivery: 'text', ratings: [5, 4, 4, 3, 5],
     tags: [['难度 较难', 'coral'], ['工作量 较大', 'coral']], up: 42, down: 2, date: '2026-03-05', attachments: ['m1'],
     sections: [
       '前半学期是电路分析，后半学期做放大电路。把等效模型和实际电路对上以后，后续做传感器时会经常用到。',
@@ -103,8 +157,8 @@ const sampleReviews = [
     ]
   },
   {
-    id: 'r2', course: DEFAULT_ID, author: '匿名同学', term: TERMS[4], teacher: '李老师', site: '玉泉',
-    role: '专业必修', grade: '不公开', source: 'CC98 授权转载', ratings: [4, 4, 3, 3, 5],
+    id: 'ZX-2026-0012', course: DEFAULT_ID, author: '匿名同学', signature: 'anon', term: TERMS[4], teacher: '李老师', site: '玉泉',
+    role: '专业必修', grade: '不公开', source: 'CC98 授权转载', delivery: 'text', ratings: [4, 4, 3, 3, 5],
     tags: [['难度 偏难', 'coral'], ['工作量 适中', 'orange']], up: 29, down: 1, date: '2025-09-18', attachments: ['m10'],
     sections: [
       '课上例题覆盖面广，最有帮助的是反复练习从实际电路简化出可计算的模型。',
@@ -116,21 +170,14 @@ const sampleReviews = [
     ]
   },
   {
-    id: 'r3', course: DEFAULT_ID, author: '实验台 07', term: TERMS[2], teacher: '王老师', site: '紫金港',
-    role: '跨专业选修', grade: '85-89', source: '原创', ratings: [5, 5, 4, 4, 4],
-    tags: [['难度 较难', 'coral'], ['工作量 较大', 'coral']], up: 16, down: 0, date: '2026-03-18', attachments: [],
-    sections: [
-      '跨专业选修时，前半学期补基础花了些时间，后半学期能独立看懂简单运放电路，收获很明显。',
-      '时域分析、三极管偏置和运放是我反复翻讲义的三块内容。',
-      '习题量逐渐增加，考前适合把错题按模型分类。',
-      '建议留出检查单位与电流方向的时间，计算量比平时单道作业题大。',
-      '先补复数和基础物理，再跟着课堂推导做一遍。',
-      '课程大纲和小信号模型复习笔记。'
-    ]
+    id: 'ZX-2026-0013', course: DEFAULT_ID, author: '陈明（实名）', signature: 'real', term: TERMS[2], teacher: '王老师', site: '紫金港',
+    role: '跨专业选修', grade: '85-89', source: '原创', delivery: 'link', externalUrl: 'https://www.cc98.org/topic/6102841',
+    ratings: [5, 5, 4, 4, 4], tags: [['仅稿件链接评价', 'blue'], ['难度 较难', 'coral']], up: 16, down: 0, date: '2026-03-18', attachments: [],
+    body: '本篇为「仅提供稿件链接」的课程评价示例：作者在 CC98 发布的完整修读长评（跨专业选修视角的模拟电路避坑与复数补课路线），过审后保留作者选定署名并归入课程评价栏。'
   },
   {
-    id: 'r4', course: '21120180', author: '四季青', term: TERMS[1], teacher: '陈老师', site: '玉泉',
-    role: '专业必修', grade: '90-94', source: '原创', ratings: [5, 4, 3, 4, 5],
+    id: 'ZX-2026-0014', course: '21120180', author: '四季青', signature: 'nick', term: TERMS[1], teacher: '陈老师', site: '玉泉',
+    role: '专业必修', grade: '90-94', source: '原创', delivery: 'text', ratings: [5, 4, 3, 4, 5],
     tags: [['难度 偏难', 'coral'], ['工作量 适中', 'orange']], up: 21, down: 0, date: '2026-06-28', attachments: ['s1'],
     sections: [
       '傅里叶变换建议跟着信号的时域图一起学，弄清为什么变换比背性质更重要。',
@@ -142,8 +189,8 @@ const sampleReviews = [
     ]
   },
   {
-    id: 'r5', course: '21190120', author: '匿名同学', term: TERMS[1], teacher: '王老师', site: '玉泉',
-    role: '专业必修', grade: '不公开', source: '原创', ratings: [5, 2, 2, 2, 5],
+    id: 'ZX-2026-0015', course: '21190120', author: '匿名同学', signature: 'anon', term: TERMS[1], teacher: '王老师', site: '玉泉',
+    role: '专业必修', grade: '不公开', source: '原创', delivery: 'text', ratings: [5, 2, 2, 2, 5],
     tags: [['难度 较轻', 'mint'], ['工作量 较轻', 'mint']], up: 18, down: 0, date: '2026-06-26', attachments: [],
     sections: [
       '喜欢把电路用在具体测量问题里的同学会很有收获。',
@@ -155,11 +202,19 @@ const sampleReviews = [
     ]
   },
   {
-    id: 'r6', course: '061B0170', author: '实验台 07', term: TERMS[2], teacher: '周老师', site: '紫金港',
-    role: '专业必修', grade: '90-94', source: '原创', ratings: [4, 3, 3, 3, 4],
+    id: 'ZX-2026-0016', course: '061B0170', author: '实验台 07', signature: 'nick', term: TERMS[2], teacher: '周老师', site: '紫金港',
+    role: '专业必修', grade: '90-94', source: '原创', delivery: 'text', ratings: [4, 3, 3, 3, 4],
     tags: [['难度 适中', 'orange'], ['工作量 适中', 'orange']], up: 29, down: 0, date: '2026-02-19', attachments: [],
     sections: [
       '数理统计后半段概念密集，区间估计和假设检验容易混淆。考前把几种常见分布的期望方差和抽样分布整理成一页对照表，做大题会顺手很多。'
+    ]
+  },
+  {
+    id: 'ZX-2026-0017', course: '21190210', author: '玉泉拾光', signature: 'nick', term: TERMS[1], teacher: '许老师', site: '玉泉',
+    role: '专业选修', grade: '90-94', source: '原创', delivery: 'text', ratings: [5, 3, 3, '', 5],
+    tags: [['难度 适中', 'orange'], ['工作量 适中', 'orange']], up: 14, down: 0, date: '2026-06-20', attachments: [],
+    sections: [
+      '课程紧扣 CT/MRI 图像增强、分割与配准实验，Python/MATLAB 实操体验好；多数同学以大作业为主，因此「考核难度」维度很多人选了「不评价」。'
     ]
   }
 ];
@@ -210,39 +265,45 @@ const EDITOR_TEMPLATE = `## 总体评价
 ## 其他补充
 还有哪些信息值得提醒后来同学？`;
 
-const queue = [
-  { id: 'q1', course: DEFAULT_ID, author: '求是小星', signature: 'nick', account: '323010xxxx', term: TERMS[2], teacher: '陈老师', source: '原创', body: '## 总体评价\n把小信号模型和实际放大电路对照着学，第二学期做传感器实验时很受用。\n\n## 学习与复习建议\n先分清直流工作点与交流通路，最后用模拟仿真检查数量级。', attachments: ['m1'], mode: 'review', status: 'pending' },
-  { id: 'q2', course: '21120450', author: '匿名同学', signature: 'anon', account: '324010xxxx', term: TERMS[2], teacher: '李老师', source: '原创', body: '时序逻辑建议把波形图画在草稿纸上再写状态转移表。', attachments: ['s2'], mode: 'review', status: 'pending' },
-  { id: 'q3', course: '21120180', author: '四季青', signature: 'nick', account: '323010xxxx', term: TERMS[1], teacher: '陈老师', source: '原创', body: '频域部分我整理了三张性质对照表，包含连续和离散两类例题。', attachments: ['s1'], mode: 'files', status: 'pending' },
-  { id: 'q4', course: '21190120', author: '匿名同学', signature: 'anon', account: '325010xxxx', term: TERMS[1], teacher: '王老师', source: '原创', body: '课设适合先画测量信号链，再根据噪声来源决定调理电路。', attachments: [], mode: 'review', status: 'pending' },
-  { id: 'q5', course: '061B0090', author: '小满', signature: 'nick', account: '324010xxxx', term: TERMS[2], teacher: '赵老师', source: '原创', body: '一阶方程判断类型比直接试公式更快，建议把书后的典型题分类。', attachments: [], mode: 'review', status: 'pending' }
+/* Rule 5 & 6: Unified Queue with Submission IDs, staged vs pending status, link-only review example, and returned revision example */
+const initialQueue = [
+  { id: 'ZX-2026-0101', course: DEFAULT_ID, author: '求是小星', signature: 'nick', account: '323010xxxx', term: TERMS[2], teacher: '陈老师', source: '原创', delivery: 'text', externalUrl: '', body: '## 总体评价\n把小信号模型和实际放大电路对照着学，第二学期做传感器实验时很受用。\n\n## 学习与复习建议\n先分清直流工作点与交流通路，最后用模拟仿真检查数量级。', attachments: ['m1'], mode: 'review', queueType: 'pending' },
+  { id: 'ZX-2026-0102', course: '21120180', author: '林知行（实名）', signature: 'real', account: '322010xxxx', term: TERMS[1], teacher: '陈老师', source: '原创', delivery: 'link', externalUrl: 'https://www.cc98.org/topic/6123456', body: '【首批问卷导入 · 仅提供稿件链接评价】含完整频域推导心得与考前复盘，发布后归入课程评价栏并保留实名署名。', attachments: [], mode: 'review', queueType: 'staged' },
+  { id: 'ZX-2026-0103', course: '21120450', author: '匿名同学', signature: 'anon', account: '324010xxxx', term: TERMS[2], teacher: '李老师', source: '原创', delivery: 'file', externalUrl: '', body: '【附件型课程评价】详见附带的时序逻辑复盘文档与状态机整理。', attachments: ['s2'], mode: 'review', queueType: 'pending' },
+  { id: 'ZX-2026-0104', course: DEFAULT_ID, author: '求是小星', signature: 'nick', account: '323010xxxx', term: TERMS[2], teacher: '李老师', source: '原创', delivery: 'text', externalUrl: '', body: '## 总体评价\n作业例题非常有代表性，整理了三极管偏置电路速查表附在下面。', attachments: ['m2'], mode: 'review', queueType: 'pending', initialDecision: { status: 'returned', reason: '附件第 2 页页脚残留个人学号水印，请抹除后替换 PDF 并沿用原编号重新提交。', date: '2026-12-04' } },
+  { id: 'ZX-2026-0105', course: '21190120', author: '四季青', signature: 'nick', account: '323010xxxx', term: TERMS[1], teacher: '王老师', source: '原创', delivery: 'file', externalUrl: '', body: '', attachments: ['s1'], mode: 'files', queueType: 'staged' }
 ];
 
 const currentRoute = () => location.hash.startsWith('#view=') ? location.hash : location.search;
 const params = new URLSearchParams(currentRoute().replace(/^#/, ''));
 const validView = v => Object.hasOwn(VIEW_NAMES, v);
 const readState = (key, fallback) => {
-  try { return JSON.parse(localStorage.getItem(`zju-zhaixing-v2-${key}`)) ?? fallback; }
+  try { return JSON.parse(localStorage.getItem(`zju-zhaixing-v2r-${key}`)) ?? fallback; }
   catch { return fallback; }
 };
 const saveState = (key, val) => {
-  try { localStorage.setItem(`zju-zhaixing-v2-${key}`, JSON.stringify(val)); }
+  try { localStorage.setItem(`zju-zhaixing-v2r-${key}`, JSON.stringify(val)); }
   catch { /* ignore quota */ }
 };
 
-const draftDefaults = { course: DEFAULT_ID, term: TERMS[2], teacher: '', classroom: '', site: '紫金港', role: '专业必修', grade: '', source: '原创', originalLink: '', originalAuthor: '', signature: 'nick', nick: '求是小星', category: '复习笔记', body: '', cc98: '' };
+const defaultDecisions = Object.fromEntries(initialQueue.filter(q => q.initialDecision).map(q => [q.id, q.initialDecision]));
+const draftDefaults = { course: DEFAULT_ID, term: TERMS[2], teacher: '', classroom: '', site: '紫金港', role: '专业必修', grade: '', source: '原创', originalLink: '', originalAuthor: '', signature: 'nick', displayName: '求是小星', delivery: 'text', externalUrl: '', category: '复习笔记', body: '', cc98: '', authConfirm: true };
+
 const state = {
   view: validView(params.get('view')) ? params.get('view') : 'home',
   clean: params.get('clean') === '1',
   query: params.get('q') || '',
   dept: '', credit: '', campus: '', hasReviews: false, hasFiles: false, layout: 'grid', expandPool: false,
-  college: COLLEGE, year: '2026', homeModule: 2, homeReviewFilter: 'all', modules: new Set([0, 1, 2, 3]),
-  course: courseOf(params.get('course')).id, detailTab: params.get('tab') === 'files' ? 'files' : 'reviews',
+  college: COLLEGE, year: '2026', homeModule: '专业基础课程 B', homeReviewFilter: 'all', openModules: new Set(['通识必修与自然科学', '专业基础课程 A', '专业基础课程 B', '专业必修与方向选修', '微辅修']),
+  course: courseOf(params.get('course')).id, ctxCollege: params.get('college') || '', ctxYear: params.get('year') || '',
+  detailTab: params.get('tab') === 'files' ? 'files' : 'reviews',
   reviewTerm: '', reviewTeacher: '', reviewSort: 'likes', category: 0,
-  teacher: params.get('teacher') || '陈老师', submitMode: params.get('mode') === 'files' ? 'files' : 'review',
-  ratings: ['', '', '', '', ''], draft: { ...draftDefaults }, submitFiles: [], batchFiles: [], batchCourse: DEFAULT_ID,
-  adminTab: 'queue', adminSelected: 'q1', adminEdits: {}, loginEmail: '', emailCode: '', emailTarget: '',
-  votes: readState('votes', {}), posts: readState('posts', []), decisions: readState('decisions', {}),
+  teacher: params.get('teacher') || '陈老师',
+  submitMode: ['files', 'mine'].includes(params.get('mode')) ? params.get('mode') : 'review',
+  editingId: '',
+  ratings: ['', '', '', '', ''], draft: { ...draftDefaults }, submitFiles: [], batchFiles: [], batchCourse: DEFAULT_ID, batchPublishNow: false,
+  adminTab: 'queue', adminSelected: 'ZX-2026-0101', adminEdits: {}, loginEmail: '', emailCode: '', emailTarget: '',
+  votes: readState('votes', {}), posts: readState('posts', []), decisions: { ...defaultDecisions, ...readState('decisions', {}) },
   batchResources: readState('batchResources', []), downloads: readState('downloads', {}),
   mappings: readState('mappings', {}), access: readState('access', '内测白名单模式'),
   admins: readState('admins', ['322010xxxx', '323010xxxx'])
@@ -282,37 +343,58 @@ const selectEl = (name, options, active, extra = '') =>
 const field = (label, control, cls = '') => `<div class="field ${cls}"><span class="lbl">${label}</span>${control}</div>`;
 
 function urlFor(view, extra = {}) {
-  const q = new URLSearchParams({ view, ...extra });
+  const cleanExtra = {};
+  for (const [k, v] of Object.entries(extra)) if (v !== '' && v != null) cleanExtra[k] = v;
+  const q = new URLSearchParams({ view, ...cleanExtra });
   if (state.clean) q.set('clean', '1');
   return `${location.protocol === 'file:' ? '#' : '?'}${q}`;
 }
 
-const currentOptions = () => {
-  if (state.view === 'courses' && state.query) return { q: state.query };
-  if (state.view === 'detail') return { course: state.course, ...(state.detailTab === 'files' ? { tab: 'files' } : {}) };
-  if (state.view === 'teacher') return { teacher: state.teacher };
-  if (state.view === 'submit') return { mode: state.submitMode };
-  return {};
-};
-
-function switcher() {
-  const keys = Object.keys(VIEW_NAMES);
-  const toggleClean = new URLSearchParams({ view: state.view, ...currentOptions(), ...(state.clean ? {} : { clean: '1' }) });
-  const prefix = location.protocol === 'file:' ? '#' : '?';
-  $('#switcher').innerHTML = `<nav class="switchbar" aria-label="原型页面切换">
-    <span class="switch-tag">ZJU 摘星 · v2 交互原型</span>
-    <div class="switch-links">${keys.map((k, i) => `<a data-nav href="${esc(urlFor(k))}" class="${k === state.view ? 'active' : ''}">${SHORT_VIEWS[i]}</a>`).join('')}</div>
-    <a class="clean-link" data-nav href="${esc(prefix + toggleClean)}">${state.clean ? '显示切换栏' : '纯净视图'}</a>
-  </nav>`;
+/* Rule 3 helpers: dynamic curriculum entries & cross-year schedule synthesis */
+function getPlanEntries(college, year) {
+  const key = `${college}/${year}`;
+  if (state.mappings[key]) return state.mappings[key];
+  if (college === COLLEGE) return buildDefaultCbeisPlan(year);
+  return [];
 }
 
-const publishedPosts = () => [...queue, ...state.posts].filter(p => state.decisions[p.id]?.status === 'approved');
-const pending = () => [...queue, ...state.posts].filter(p => !state.decisions[p.id]);
-const selectedPost = () => pending().find(p => p.id === state.adminSelected) || pending()[0];
+function getDynamicModules(entries) {
+  return [...new Set(entries.map(e => e.module))];
+}
+
+function getCohortSchedules(courseId, college = COLLEGE) {
+  const groups = [];
+  for (const y of YEARS) {
+    const hit = getPlanEntries(college, y).find(e => e.courseId === courseId);
+    if (!hit) continue;
+    const prev = groups[groups.length - 1];
+    if (prev && prev.semester === hit.semester && prev.module === hit.module) {
+      prev.end = y;
+    } else {
+      groups.push({ start: y, end: y, semester: hit.semester, module: hit.module, changeBadge: hit.changeBadge });
+    }
+  }
+  return groups;
+}
+
+/* Rule 4 helpers: single source of truth for per-dimension stats (excluding '不评价', threshold >= 4) */
+function allSubmissions() {
+  const byId = new Map();
+  for (const q of initialQueue) byId.set(q.id, q);
+  for (const p of state.posts) byId.set(p.id, p);
+  return [...byId.values()];
+}
+
+const publishedPosts = () => allSubmissions().filter(p => state.decisions[p.id]?.status === 'approved');
+const pendingQueue = () => allSubmissions().filter(p => !state.decisions[p.id]);
+const selectedPost = () => pendingQueue().find(p => p.id === state.adminSelected) || pendingQueue()[0];
 
 function reviewsAll() {
   return [...sampleReviews, ...publishedPosts().filter(p => p.mode === 'review').map(p => ({
-    ...p, body: state.decisions[p.id].body, tags: [['新过审', 'blue']], up: 0, down: 0, date: state.decisions[p.id].date
+    ...p,
+    body: state.decisions[p.id].body ?? p.body,
+    tags: p.delivery === 'link' ? [['仅稿件链接评价', 'blue']] : [['新过审', 'blue']],
+    up: 0, down: 0, date: state.decisions[p.id].date
   }))];
 }
 
@@ -321,7 +403,21 @@ function publishedFiles() {
   return [...sampleFiles, ...state.batchResources, ...approved];
 }
 
-const totalReviews = c => c.reviews + reviewsAll().filter(r => r.course === c.id && !sampleReviews.includes(r)).length;
+function getDimensionStats(courseId, dimIdx) {
+  const seed = METRIC_SEEDS[courseId]?.[dimIdx] || [0, 0, 0, 0, 0];
+  const dist = [...seed];
+  const extraApproved = publishedPosts().filter(p => p.mode === 'review' && p.course === courseId);
+  for (const r of extraApproved) {
+    const v = Number(r.ratings?.[dimIdx]);
+    if (v >= 1 && v <= 5) dist[v - 1]++;
+  }
+  const total = dist.reduce((a, b) => a + b, 0);
+  const sum = dist.reduce((acc, n, i) => acc + n * (i + 1), 0);
+  return { total, dist, avg: total ? sum / total : null, visible: total >= 4 };
+}
+
+const getCourseRec = courseId => getDimensionStats(courseId, 0);
+const totalReviews = c => c.reviews + publishedPosts().filter(p => p.mode === 'review' && p.course === c.id).length;
 const totalFiles = c => c.files + publishedFiles().filter(f => f.course === c.id && !sampleFiles.includes(f)).length;
 const attachment = id => publishedFiles().find(f => f.id === id);
 
@@ -329,6 +425,27 @@ function pressureTone(score) {
   if (score <= 2.7) return { cls: 'mint', label: '较轻松', color: 'var(--mint)' };
   if (score <= 3.6) return { cls: 'orange', label: '适中', color: 'var(--orange)' };
   return { cls: 'coral', label: '较硬核', color: 'var(--coral)' };
+}
+
+const signatureLabel = (sig, author) => sig === 'real' ? `实名：${author} [可发奖]` : sig === 'nick' ? `昵称：${author} [可发奖]` : '匿名 [免发奖]';
+
+const currentOptions = () => {
+  if (state.view === 'courses' && state.query) return { q: state.query };
+  if (state.view === 'detail') return { course: state.course, college: state.ctxCollege, year: state.ctxYear, ...(state.detailTab === 'files' ? { tab: 'files' } : {}) };
+  if (state.view === 'teacher') return { teacher: state.teacher };
+  if (state.view === 'submit') return { mode: state.submitMode };
+  return {};
+};
+
+function switcher() {
+  const keys = Object.keys(VIEW_NAMES);
+  const toggleClean = new URLSearchParams({ view: state.view, ...Object.fromEntries(Object.entries(currentOptions()).filter(([, v]) => v)), ...(state.clean ? {} : { clean: '1' }) });
+  const prefix = location.protocol === 'file:' ? '#' : '?';
+  $('#switcher').innerHTML = `<nav class="switchbar" aria-label="原型页面切换">
+    <span class="switch-tag">ZJU 摘星 · v2 交互原型</span>
+    <div class="switch-links">${keys.map((k, i) => `<a data-nav href="${esc(urlFor(k))}" class="${k === state.view ? 'active' : ''}">${SHORT_VIEWS[i]}</a>`).join('')}</div>
+    <a class="clean-link" data-nav href="${esc(prefix + toggleClean)}">${state.clean ? '显示切换栏' : '纯净视图'}</a>
+  </nav>`;
 }
 
 function footer() {
@@ -339,12 +456,17 @@ function footer() {
   </footer>`;
 }
 
+function mySubmissions() {
+  return allSubmissions().filter(p => p.account === '323010xxxx');
+}
+
 function shell(content) {
   const navLink = (view, label, sym, extra = {}, badge = '') => {
     const active = state.view === view && (!extra.mode || state.submitMode === extra.mode);
     return `<a class="nav-item ${active ? 'active' : ''}" data-nav href="${esc(urlFor(view, extra))}">${icon(sym)}<span>${label}</span>${badge}</a>`;
   };
-  const pendingCount = pending().length;
+  const pendingCount = pendingQueue().length;
+  const returnedCount = mySubmissions().filter(p => state.decisions[p.id]?.status === 'returned').length;
   return `<aside class="rail" id="rail" aria-label="主导航">
     <a class="brand" data-nav href="${esc(urlFor('home'))}">
       <span class="brand-title">摘星课程导航</span>
@@ -357,6 +479,7 @@ function shell(content) {
       <div class="nav-label">投稿共建</div>
       ${navLink('submit', '写评价', 'edit', { mode: 'review' })}
       ${navLink('submit', '上传资料', 'upload', { mode: 'files' })}
+      ${navLink('submit', '我的投稿与返修', 'refresh', { mode: 'mine' }, returnedCount ? `<span class="nav-badge pending">${returnedCount}</span>` : '')}
       <div class="nav-label">平台与管理</div>
       ${navLink('admin', '审核管理端', 'shield', {}, pendingCount ? `<span class="nav-badge pending">${pendingCount}</span>` : '')}
     </nav>
@@ -425,9 +548,10 @@ function loginView() {
 
 /* ============ View 2: Home ============ */
 function homeView() {
-  const counts = PLAN_COUNTS[state.year] || PLAN_COUNTS['2026'];
-  const modList = courses.filter(c => c.module === state.homeModule).slice(0, 3);
-  const yearNum = Number(state.year);
+  const entries = getPlanEntries(COLLEGE, state.year);
+  const summary = PLAN_SUMMARY_COUNTS[state.year] || PLAN_SUMMARY_COUNTS['2026'];
+  const activeMod = summary.some(([m]) => m === state.homeModule) ? state.homeModule : summary[0][0];
+  const modEntries = entries.filter(e => e.module === activeMod).slice(0, 3);
 
   let revList = [...reviewsAll()];
   if (state.homeReviewFilter === 'core') revList = revList.filter(r => courseOf(r.course).dept === COLLEGE);
@@ -457,44 +581,42 @@ function homeView() {
     <section class="section-block" aria-label="培养方案速览">
       <div class="sec-head">
         <h2>培养方案</h2>
-        <span class="sec-sub">选择学院与入学年级，点击模块查看代表课程并直达档案</span>
+        <span class="sec-sub">选择学院与入学年级，点击模块查看代表课程（携带年级上下文直达详情）</span>
       </div>
       <div class="plan-box">
         <div class="plan-bar">
           <span class="college-pill">${COLLEGE}</span>
           <div class="seg" role="tablist" aria-label="选择入学年级">
-            ${['2021', '2022', '2023', '2024', '2025', '2026'].map(y =>
-              `<button type="button" class="${y === state.year ? 'active' : ''}" data-act="year" data-value="${y}">${y}</button>`
-            ).join('')}
+            ${YEARS.map(y => `<button type="button" class="${y === state.year ? 'active' : ''}" data-act="year" data-value="${y}">${y}</button>`).join('')}
           </div>
           <a class="sec-link" data-nav href="${esc(urlFor('curriculum'))}"><span>查看 ${state.year} 级完整方案</span>${icon('right', 'ico sm')}</a>
         </div>
-        <div class="modules">
-          ${counts.map(([total, chg], i) => `
-            <button type="button" class="mod-btn ${i === state.homeModule ? 'active' : ''}" data-act="home-module" data-value="${i}">
+        <div class="modules" style="grid-template-columns:repeat(${summary.length},minmax(0,1fr))">
+          ${summary.map(([modName, total, chg], i) => `
+            <button type="button" class="mod-btn ${modName === activeMod ? 'active' : ''}" data-act="home-module" data-value="${esc(modName)}">
               <span class="mod-idx">模块 ${String(i + 1).padStart(2, '0')}</span>
-              <span class="mod-name">${MODULE_NAMES[i]}</span>
+              <span class="mod-name">${esc(modName)}</span>
               <span class="mod-meta"><span>${total} 门课程</span>${chg ? `<span class="mod-chg">${chg} 门有调整</span>` : ''}</span>
             </button>
           `).join('')}
         </div>
         <div class="mod-tray">
           <div class="tray-head">
-            <span><strong>${state.year} 级 · ${MODULE_NAMES[state.homeModule]}</strong> 代表课程</span>
-            <span>点击课程进入详情页与五维量化评价</span>
+            <span><strong>${state.year} 级 · ${esc(activeMod)}</strong> 代表课程</span>
+            <span>点击课程保留 ${state.year} 级培养方案上下文进入详情</span>
           </div>
           <div class="tray-grid">
-            ${modList.map(c => {
-              const adj = yearNum >= 2025 && c.id === '21190210';
-              const sem = adj ? '大三秋冬' : c.semester;
-              return `<a class="tray-course" data-nav href="${esc(urlFor('detail', { course: c.id }))}">
+            ${modEntries.map(entry => {
+              const c = courseOf(entry.courseId);
+              const rec = getCourseRec(c.id);
+              return `<a class="tray-course" data-nav href="${esc(urlFor('detail', { course: c.id, college: COLLEGE, year: state.year }))}">
                 <div class="tray-top">
                   <span class="tray-name">${esc(c.name)}</span>
-                  ${c.rating ? `<span class="tray-score">★ ${c.rating.toFixed(1)}</span>` : '<span class="tray-score none">样本 &lt; 4</span>'}
+                  ${rec.visible ? `<span class="tray-score">★ ${rec.avg.toFixed(1)}</span>` : '<span class="tray-score none">有效打分 &lt; 4</span>'}
                 </div>
                 <div class="tray-meta">
-                  <span class="mono">${c.id}</span><span>·</span><span>${sem}</span><span>·</span><span>${c.credit} 学分</span>
-                  ${adj ? '<span class="pill orange" style="height:18px;font-size:10.5px">25级起调整</span>' : ''}
+                  <span class="mono">${c.id}</span><span>·</span><span>${esc(entry.semester)}</span><span>·</span><span>${c.credit} 学分</span>
+                  ${entry.changeBadge ? `<span class="pill orange" style="height:18px;font-size:10.5px">${esc(entry.changeBadge)}</span>` : ''}
                 </div>
               </a>`;
             }).join('')}
@@ -517,14 +639,15 @@ function homeView() {
         <div class="list-box">
           ${revList.map(r => {
             const c = courseOf(r.course);
-            const starN = Math.round(r.ratings?.[0] || c.rating || 5);
+            const rec = getCourseRec(c.id);
+            const starN = Math.round(r.ratings?.[0] || rec.avg || 5);
             const starsHtml = '★'.repeat(starN) + (starN < 5 ? `<span class="e">${'★'.repeat(5 - starN)}</span>` : '');
             const excerpt = (r.sections?.[0] || r.body || '').replace(/^#+\s*/gm, '');
             const votedUp = state.votes[r.id] === 'up';
             return `<article class="review-item">
               <div class="r-head">
                 <a class="r-link" data-nav href="${esc(urlFor('detail', { course: c.id }))}"><b>${esc(c.name)}</b><span class="code">${c.id}</span></a>
-                <span class="r-score"><span class="stars">${starsHtml}</span><strong>${(c.rating || 4.5).toFixed(1)}</strong></span>
+                <span class="r-score">${rec.visible ? `<span class="stars">${starsHtml}</span><strong>${rec.avg.toFixed(1)}</strong>` : '<span class="hint">有效打分 &lt; 4</span>'}</span>
               </div>
               <p class="r-body">${esc(excerpt)}</p>
               <div class="r-meta">
@@ -563,8 +686,8 @@ function homeView() {
           <div class="charter-title"><b>平台原则与投稿说明</b><span>先审后发</span></div>
           <ul>
             <li><strong>以课程为唯一主体</strong>：教师仅作修读背景参考，点击查看其开设课程，绝不设教师个人评分。</li>
-            <li><strong>署名可控、后台可溯源</strong>：公开署名过审可核发投稿奖品；选择匿名则前台剥离身份并放弃奖品。</li>
-            <li><strong>资料隐私把关</strong>：上传笔记与练习前请抹除个人姓名与学号水印，经编委会核查后上架。</li>
+            <li><strong>实名 / 昵称 / 匿名三选一</strong>：公开署名过审可核发奖品；匿名物理剥离身份并放弃奖品。</li>
+            <li><strong>唯一编号与返修闭环</strong>：被退回稿件可查看说明并按原编号替换附件重提，杜绝重复建稿。</li>
           </ul>
         </aside>
       </div>
@@ -573,7 +696,7 @@ function homeView() {
     <section class="section-block" aria-label="近期热门课程">
       <div class="sec-head">
         <h2>近期热门课程</h2>
-        <span class="sec-sub">近 30 天高关注课程 · 点击行进入课程详情与五维评价</span>
+        <span class="sec-sub">近 30 天高关注课程 · 推荐度与详情页共用单维度 &ge;4 份有效打分口径</span>
         <a class="sec-link" data-nav href="${esc(urlFor('courses'))}"><span>全部课程</span>${icon('right', 'ico sm')}</a>
       </div>
       <div class="table-wrap">
@@ -583,13 +706,14 @@ function homeView() {
           </thead>
           <tbody>
             ${hotCourses.map(c => {
-              const pct = Math.round(((c.rating || 0) / 5) * 100);
+              const rec = getCourseRec(c.id);
+              const pct = rec.visible ? Math.round((rec.avg / 5) * 100) : 0;
               const shortDept = c.dept === COLLEGE ? '生仪学院' : c.dept;
               return `<tr class="clickable" data-row-href="${esc(urlFor('detail', { course: c.id }))}">
                 <td><span class="code">${c.id}</span><span class="t-course">${esc(c.name)}</span></td>
                 <td style="color:var(--ink-2)">${esc(shortDept)}</td>
                 <td class="num">${c.credit.toFixed(1)}</td>
-                <td><span class="rbar"><i style="--w:${pct}%"></i>${c.rating.toFixed(1)}</span></td>
+                <td>${rec.visible ? `<span class="rbar"><i style="--w:${pct}%"></i>${rec.avg.toFixed(1)}</span>` : '<span class="hint">有效打分 &lt; 4</span>'}</td>
                 <td><span class="pill ${c.pressure[1]}">${esc(c.pressure[0])}</span></td>
                 <td class="num">${totalReviews(c)}</td>
                 <td class="num">${totalFiles(c)}</td>
@@ -603,22 +727,23 @@ function homeView() {
 }
 
 /* ============ View 3: All Courses ============ */
-function courseCard(c, inPlan = false) {
-  const yearNum = Number(state.year);
-  const adj = inPlan && yearNum >= 2025 && c.id === '21190210';
-  const sem = adj ? '大三秋冬' : c.semester;
-  return `<a class="course-card" data-nav href="${esc(urlFor('detail', { course: c.id }))}">
+function courseCard(c, planEntry = null, planCollege = '', planYear = '') {
+  const rec = getCourseRec(c.id);
+  const href = planEntry
+    ? urlFor('detail', { course: c.id, college: planCollege, year: planYear })
+    : urlFor('detail', { course: c.id });
+  return `<a class="course-card" data-nav href="${esc(href)}">
     <div>
       <div class="row between">
         <span class="code">${c.id}</span>
-        ${c.rating ? `<span class="pill amber">★ ${c.rating.toFixed(1)}</span>` : '<span class="pill">样本 &lt; 4</span>'}
+        ${rec.visible ? `<span class="pill amber">★ ${rec.avg.toFixed(1)}</span>` : '<span class="pill">有效打分 &lt; 4</span>'}
       </div>
       <h3>${esc(c.name)}</h3>
     </div>
     <div class="row" style="gap:6px">
-      ${inPlan ? pill(sem, 'blue') : pill(c.dept === COLLEGE ? '生仪学院' : c.dept, 'blue')}
+      ${planEntry ? pill(planEntry.semester, 'blue') : pill(c.dept === COLLEGE ? '生仪学院' : c.dept, 'blue')}
       <span class="pill">${c.credit} 学分</span>
-      ${adj ? pill('25级起调整', 'orange') : `<span class="pill ${c.pressure[1]}">${esc(c.pressure[0])}</span>`}
+      ${planEntry?.changeBadge ? pill(planEntry.changeBadge, 'orange') : `<span class="pill ${c.pressure[1]}">${esc(c.pressure[0])}</span>`}
     </div>
     <div class="course-card-foot">
       <span>${totalReviews(c)} 篇评价</span>
@@ -649,15 +774,18 @@ function courseResults() {
       ? `<div class="course-grid">${visible.map(c => courseCard(c)).join('')}</div>`
       : `<div class="table-wrap"><table>
           <thead><tr><th>课程</th><th>开课院系</th><th>校区</th><th class="num">学分</th><th>推荐程度</th><th class="num">评价</th><th class="num">资料</th></tr></thead>
-          <tbody>${visible.map(c => `<tr class="clickable" data-row-href="${esc(urlFor('detail', { course: c.id }))}">
-            <td><span class="code">${c.id}</span><span class="t-course">${esc(c.name)}</span></td>
-            <td style="color:var(--ink-2)">${esc(c.dept === COLLEGE ? '生仪学院' : c.dept)}</td>
-            <td style="color:var(--muted)">${esc(c.sites.join(' / '))}</td>
-            <td class="num">${c.credit.toFixed(1)}</td>
-            <td>${c.rating ? `<span class="rbar"><i style="--w:${Math.round((c.rating / 5) * 100)}%"></i>${c.rating.toFixed(1)}</span>` : '<span class="hint">样本 &lt; 4</span>'}</td>
-            <td class="num">${totalReviews(c)}</td>
-            <td class="num">${totalFiles(c)}</td>
-          </tr>`).join('')}</tbody>
+          <tbody>${visible.map(c => {
+            const rec = getCourseRec(c.id);
+            return `<tr class="clickable" data-row-href="${esc(urlFor('detail', { course: c.id }))}">
+              <td><span class="code">${c.id}</span><span class="t-course">${esc(c.name)}</span></td>
+              <td style="color:var(--ink-2)">${esc(c.dept === COLLEGE ? '生仪学院' : c.dept)}</td>
+              <td style="color:var(--muted)">${esc(c.sites.join(' / '))}</td>
+              <td class="num">${c.credit.toFixed(1)}</td>
+              <td>${rec.visible ? `<span class="rbar"><i style="--w:${Math.round((rec.avg / 5) * 100)}%"></i>${rec.avg.toFixed(1)}</span>` : '<span class="hint">有效打分 &lt; 4</span>'}</td>
+              <td class="num">${totalReviews(c)}</td>
+              <td class="num">${totalFiles(c)}</td>
+            </tr>`;
+          }).join('')}</tbody>
         </table></div>`;
 
   return `<div class="row between" style="margin:16px 0 12px">
@@ -675,7 +803,7 @@ function coursesView() {
     <div>
       <span class="kicker">PUBLIC COURSE POOL</span>
       <h1>全部课程</h1>
-      <p>全校公共课程池按标准课程号唯一建档，跨院公共课共享同一主页、评价与资料库。</p>
+      <p>全校公共课程池按标准课程号唯一建档；跨年级修读安排差异在课程详情页完整呈现。</p>
     </div>
   </div>
   <section class="card filter-box" aria-label="多维筛选">
@@ -697,17 +825,17 @@ function coursesView() {
   <div id="course-results" aria-live="polite">${courseResults()}</div>`;
 }
 
-/* ============ View 4: Curriculum Tree ============ */
+/* ============ View 4: Curriculum Tree (Dynamic Modules incl. 微辅修 + Context Links) ============ */
 function curriculumView() {
-  const imported = state.mappings[`${state.college}/${state.year}`];
-  const display = imported || (state.college === COLLEGE ? courses : []);
+  const entries = getPlanEntries(state.college, state.year);
+  const dynamicModules = getDynamicModules(entries);
   const yearNum = Number(state.year);
 
   return `<div class="page-head">
     <div>
       <span class="kicker">CURRICULUM TREE · 2021–2026</span>
       <h1>培养方案</h1>
-      <p>按学院与入学年级版本浏览培养模块，所有课程卡片直接链接至全校公共课程档案。</p>
+      <p>所属模块与建议修读学期按实际导入的「学院-年级」映射动态展示（含微辅修），点击课程将保留当前年级上下文。</p>
     </div>
   </div>
   <div class="stack">
@@ -716,59 +844,58 @@ function curriculumView() {
       <div class="field">
         <span class="lbl">入学年级版本</span>
         <div class="seg">
-          ${['2021', '2022', '2023', '2024', '2025', '2026'].map(y =>
-            `<button type="button" class="${y === state.year ? 'active' : ''}" data-act="year" data-value="${y}">${y}级</button>`
-          ).join('')}
+          ${YEARS.map(y => `<button type="button" class="${y === state.year ? 'active' : ''}" data-act="year" data-value="${y}">${y}级</button>`).join('')}
         </div>
       </div>
     </section>
-    ${notice(imported
-      ? `正在查看 ${state.college} ${state.year} 级本地导入培养方案。`
+    ${notice(state.mappings[`${state.college}/${state.year}`]
+      ? `正在查看 ${state.college} ${state.year} 级本地导入培养方案（共 ${dynamicModules.length} 个动态模块）。`
       : state.college !== COLLEGE
         ? `${state.college} ${state.year} 级为二期扩展预留，可在管理后台导入 Excel 映射表后即刻启用。`
         : yearNum >= 2025
-          ? `当前查看生仪学院 ${state.year} 级培养方案：「医学图像处理」自 2025 级起修读学期调整为大三秋冬，请注意核对。`
-          : `当前查看生仪学院 ${state.year} 级培养方案，建议同步对照教务系统毕业学分要求。`, yearNum >= 2025 && state.college === COLLEGE ? 'warm' : '', 'tree')}
-    ${display.length ? MODULE_NAMES.map((name, idx) => {
-      const list = display.filter(c => c.module === idx);
-      return `<details class="module-details" data-module="${idx}" ${state.modules.has(idx) ? 'open' : ''}>
+          ? `当前查看生仪学院 ${state.year} 级培养方案：「医学图像处理」自 2025 级起修读学期调整为大三秋冬，点击卡片进入详情页将保持此年级安排。`
+          : `当前查看生仪学院 ${state.year} 级培养方案（含微辅修模块），点击任意课程保留 ${state.year} 级上下文查看详情。`, yearNum >= 2025 && state.college === COLLEGE ? 'warm' : '', 'tree')}
+    ${dynamicModules.length ? dynamicModules.map((modName, idx) => {
+      const list = entries.filter(e => e.module === modName);
+      return `<details class="module-details" data-modname="${esc(modName)}" ${state.openModules.has(modName) ? 'open' : ''}>
         <summary>
           <span class="mod-num">模块 ${String(idx + 1).padStart(2, '0')}</span>
-          <h2>${name}</h2>
+          <h2>${esc(modName)}</h2>
           <span class="pill">${list.length} 门代表课程</span>
           ${icon('down', 'ico chev')}
         </summary>
         <div class="module-body">
-          ${list.length ? `<div class="course-grid">${list.map(c => courseCard(c, true)).join('')}</div>` : '<div class="empty">本模块暂未收录课程。</div>'}
+          <div class="course-grid">${list.map(entry => courseCard(courseOf(entry.courseId), entry, state.college, state.year)).join('')}</div>
         </div>
       </details>`;
     }).join('') : '<div class="card empty">该学院与年级暂未导入培养方案映射表。</div>'}
   </div>`;
 }
 
-/* ============ View 5: Course Detail ============ */
-function metricRowHtml(idx, extraReviews) {
-  const [name, , seed, base, kind] = METRICS[idx];
-  const dist = [...base];
-  let sum = base.reduce((acc, n, i) => acc + n * (i + 1), 0);
-  let total = base.reduce((a, b) => a + b, 0);
-  for (const r of extraReviews) {
-    const v = Number(r.ratings?.[idx]);
-    if (v >= 1 && v <= 5) { dist[v - 1]++; sum += v; total++; }
+/* ============ View 5: Course Detail (Per-Cohort Context + Per-Dimension <4 Threshold + Link-Only Reviews) ============ */
+function metricRowHtml(courseId, dimIdx) {
+  const [name, , kind] = METRICS[dimIdx];
+  const stat = getDimensionStats(courseId, dimIdx);
+  if (!stat.visible) {
+    return `<div class="metric-row">
+      <div class="metric-top">
+        <span class="metric-name">${name}<span class="metric-type">· 独立统计</span></span>
+        <span class="pill">有效打分不足 4 份（当前 N=${stat.total}）</span>
+      </div>
+      <p class="hint" style="margin-top:2px">排除「不评价」后有效打分少于 4 份，为保护匿名隐私暂不显示该项均值与分布。</p>
+    </div>`;
   }
-  const avg = total ? sum / total : seed;
-  const pct = Math.round((avg / 5) * 100);
-  const tone = kind === 'value' ? { cls: 'amber', label: '正向价值', color: 'var(--amber)' } : pressureTone(avg);
-
+  const pct = Math.round((stat.avg / 5) * 100);
+  const tone = kind === 'value' ? { cls: 'amber', label: '正向价值', color: 'var(--amber)' } : pressureTone(stat.avg);
   return `<div class="metric-row">
     <div class="metric-top">
       <span class="metric-name">${name}<span class="metric-type">· ${tone.label}</span></span>
-      <span class="metric-val" style="color:${tone.color}">${avg.toFixed(1)} <span style="font-weight:400;color:var(--faint);font-size:11.5px">/ 5.0</span></span>
+      <span class="metric-val" style="color:${tone.color}">${stat.avg.toFixed(1)} <span style="font-weight:400;color:var(--faint);font-size:11.5px">/ 5.0</span></span>
     </div>
     <div class="bar-track"><div class="bar-fill ${tone.cls}" style="width:${pct}%"></div></div>
     <div class="dist-row">
-      <span>1★:${dist[0]} · 2★:${dist[1]} · 3★:${dist[2]} · 4★:${dist[3]} · 5★:${dist[4]}</span>
-      <span>N=${total}</span>
+      <span>1★:${stat.dist[0]} · 2★:${stat.dist[1]} · 3★:${stat.dist[2]} · 4★:${stat.dist[3]} · 5★:${stat.dist[4]}</span>
+      <span>有效打分 N=${stat.total}</span>
     </div>
   </div>`;
 }
@@ -785,14 +912,21 @@ function detailView() {
   const c = courseOf(state.course);
   const isCircuit = c.id === DEFAULT_ID;
   const matching = reviewsAll().filter(r => r.course === c.id);
-  const extraNew = matching.filter(r => !sampleReviews.includes(r));
   const files = publishedFiles().filter(f => f.course === c.id);
 
-  const metricsPanel = c.reviews < 4
-    ? `<div class="notice warm" style="margin-top:12px">${icon('shield')}<div><strong>小样本保护已触发（有效打分 N = ${c.reviews} &lt; 4）</strong><br/>为防小班课程反推匿名作者身份，有效样本少于 4 条时暂不展示五维量化均值。</div></div>`
-    : isCircuit
-      ? `<div class="metric-list">${[0, 4, 1, 2, 3].map(i => metricRowHtml(i, extraNew)).join('')}</div>`
-      : `<div class="empty" style="padding:26px 12px">本课程综合推荐度 <strong>${c.rating.toFixed(1)}</strong>（${totalReviews(c)} 篇评价）。可在「电路与模拟电子技术 (21120430)」查看完整五维分布柱图演示。</div>`;
+  /* Rule 3: Respect incoming college/year context, or list cross-year schedule diffs when entered from global search */
+  const ctxCollege = state.ctxCollege || COLLEGE;
+  const ctxEntry = state.ctxYear ? getPlanEntries(ctxCollege, state.ctxYear).find(e => e.courseId === c.id) : null;
+  const schedules = getCohortSchedules(c.id, ctxCollege);
+  const hasScheduleDiff = schedules.length > 1;
+  const semesterDisplay = ctxEntry
+    ? `${ctxEntry.semester}（${state.ctxYear}级）`
+    : hasScheduleDiff
+      ? schedules.map(g => `${g.start === g.end ? g.start : `${g.start}–${g.end}`}级 ${g.semester}`).join(' / ')
+      : schedules[0]?.semester || '按教务安排';
+  const modulePillText = ctxEntry
+    ? `${state.ctxYear}级 · ${ctxEntry.module}`
+    : schedules[0]?.module ? `生仪 21–26 级 · ${schedules[0].module}` : '全校公共课程池';
 
   let tabBody = '';
   if (state.detailTab === 'reviews') {
@@ -825,10 +959,11 @@ function detailView() {
               ${r.grade && r.grade !== '不公开' ? `<span class="pill amber">成绩 ${esc(r.grade)}</span>` : ''}
               <span class="pill">${esc(r.source)}</span>
             </div>
-            <span class="code">${esc(r.date)}</span>
+            <span class="code">${esc(r.id)} · ${esc(r.date)}</span>
           </div>
           <div class="prose">${prose}</div>
-          ${atts.length ? `<div class="row" style="margin-top:12px">${atts.map(f => btn(f.title, 'resource', f.id, 'soft', f.type === 'LINK' ? 'link' : 'clip')).join('')}</div>` : ''}
+          ${r.externalUrl ? `<div class="row" style="margin-top:10px"><a class="btn soft" href="${esc(r.externalUrl)}" target="_blank" rel="noopener">${icon('external', 'ico sm')}<span>打开原评价稿件链接</span></a></div>` : ''}
+          ${atts.length ? `<div class="row" style="margin-top:10px">${atts.map(f => btn(f.title, 'resource', f.id, 'soft', f.type === 'LINK' ? 'link' : 'clip')).join('')}</div>` : ''}
           <div class="row between" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)">
             <div class="row" style="gap:6px">${(r.tags || []).map(([t, cls]) => `<span class="pill ${cls}">${esc(t)}</span>`).join('')}</div>
             <div class="vote-group" data-review="${r.id}">${voteButtons(r)}</div>
@@ -859,12 +994,13 @@ function detailView() {
         <span class="kicker">COURSE ARCHIVE / ${c.id}</span>
         <h1 style="font-family:var(--serif);font-size:23px;line-height:1.3">${esc(c.name)}</h1>
         <div class="row" style="margin-top:10px;gap:6px">
-          ${pill(isCircuit ? '生仪 21–26 级 · 专业基础 B' : MODULE_NAMES[c.module], 'blue')}
+          ${pill(modulePillText, 'blue')}
+          ${ctxEntry?.changeBadge ? pill(ctxEntry.changeBadge, 'orange') : ''}
           ${pill(c.dept)}
         </div>
         <div class="facts-strip">
           <div><small>学分</small><strong class="mono">${c.credit}</strong></div>
-          <div><small>建议学期</small><strong>${c.semester}</strong></div>
+          <div><small>${ctxEntry ? `${state.ctxYear}级建议学期` : '建议修读学期'}</small><strong>${esc(semesterDisplay)}</strong></div>
           <div><small>上课校区</small><strong>${c.sites.join(' / ')}</strong></div>
         </div>
         <div style="margin-bottom:14px">
@@ -885,10 +1021,10 @@ function detailView() {
       <section class="card pad">
         <div class="row between">
           <h2 style="font-family:var(--serif);font-size:16.5px">五维量化评价</h2>
-          ${pill(`有效样本 N=${totalReviews(c)}`, 'blue')}
+          ${pill(`已发布评价 ${totalReviews(c)} 篇`, 'blue')}
         </div>
-        <p class="hint" style="margin-top:4px">1–5 分独立统计（支持不评价）· 难度与工作量等描述性指标不计入推荐程度</p>
-        ${metricsPanel}
+        <p class="hint" style="margin-top:4px">各维度排除「不评价」后独立统计；单个维度有效打分少于 4 份时仅隐藏该项均值与分布</p>
+        <div class="metric-list">${[0, 4, 1, 2, 3].map(i => metricRowHtml(c.id, i)).join('')}</div>
       </section>
     </div>
 
@@ -920,7 +1056,7 @@ function teacherView() {
           <div class="row" style="margin-top:8px;gap:6px">${pill(dept, 'blue')}${pill(`共关联开设 ${list.length} 门课程`)}</div>
         </div>
       </div>
-      ${notice('本平台坚持以课程为唯一评价主体，严禁针对教师个人设置打分或评论区；下方仅客观列出该教师参与授课的课程入口。', '', 'shield')}
+      ${notice('本平台坚持以课程为唯一评价主体，严禁针对教师个人设置打分或评论区；下方仅客观列出该教师参与授课的课程入口，推荐度与详情页共用单维度 >=4 份打分口径。', '', 'shield')}
     </section>
     <div>
       <div class="sec-head"><h2>名下关联课程</h2><span class="sec-sub">点击课程卡片查看对应课程的五维评价与学习资料</span></div>
@@ -929,7 +1065,7 @@ function teacherView() {
   </div>`;
 }
 
-/* ============ View 7: Submit ============ */
+/* ============ View 7: Submit + My Submissions & Revision (Rules 5 & 6) ============ */
 const radioGroup = (name, label, choices, active) => `<fieldset><legend>${label}</legend><div class="row" style="gap:8px">${choices.map(([val, txt]) =>
   `<label class="radio-chip"><input type="radio" name="${name}" value="${esc(val)}" ${val === active ? 'checked' : ''}>${esc(txt)}</label>`
 ).join('')}</div></fieldset>`;
@@ -942,23 +1078,64 @@ const fileDrop = (key, title, copy, accept, multiple = true) => `<div class="dro
 </div>`;
 const tokenFiles = (key, files) => files.map((f, i) => `<span class="pill blue">${esc(f.name)}<button type="button" class="icon-btn" style="width:18px;height:18px" data-act="remove-file" data-value="${i}" data-file-group="${key}" aria-label="移除">${icon('close', 'ico sm')}</button></span>`).join('');
 
+function mySubmissionsPanel() {
+  const mine = mySubmissions();
+  return `<div class="stack">
+    ${notice('每篇投稿均分配唯一稿件编号。若稿件被管理员退回修改（例如附件残留学号水印），可在此查看退回说明并「按原编号修改重提」，避免重复建稿或重复核奖。未绑定校内账号的历史问卷来稿，由联络组收集修订版后交管理员按同一编号替换。', '', 'info')}
+    <div class="list-box">
+      ${mine.length ? mine.map(p => {
+        const dec = state.decisions[p.id];
+        const statusPill = dec?.status === 'approved'
+          ? pill('已通过发布', 'mint')
+          : dec?.status === 'returned'
+            ? pill('已退回需修改', 'coral')
+            : pill(p.queueType === 'staged' ? '待发布 (staged)' : '待审核', 'amber');
+        return `<article class="review-item">
+          <div class="row between">
+            <div class="row" style="gap:8px">
+              <span class="code">${esc(p.id)}</span>
+              <strong>${esc(courseOf(p.course).name)}</strong>
+              ${statusPill}
+              ${pill(p.mode === 'files' ? '仅学习资料' : p.delivery === 'link' ? '仅稿件链接评价' : '课程评价')}
+              ${pill(signatureLabel(p.signature, p.author))}
+            </div>
+            ${dec?.status === 'returned' ? btn('按原编号修改重提', 'revise-post', p.id, 'primary', 'refresh') : ''}
+          </div>
+          ${dec?.status === 'returned' ? `<div class="notice warm" style="margin-top:10px">${icon('shield')}<div><strong>退回修改说明：</strong>${esc(dec.reason || '请核查正文与附件后按原编号重新提交。')}</div></div>` : ''}
+          <p class="hint" style="margin-top:8px">${esc((p.body || '纯资料投稿').slice(0, 120))}</p>
+        </article>`;
+      }).join('') : '<div class="empty">你尚未提交任何投稿。</div>'}
+    </div>
+  </div>`;
+}
+
 function submitView() {
   const isReview = state.submitMode === 'review';
+  const isMine = state.submitMode === 'mine';
+  const returnedCount = mySubmissions().filter(p => state.decisions[p.id]?.status === 'returned').length;
+
+  const headerHtml = `<div class="page-head">
+    <div>
+      <span class="kicker">CONTRIBUTE & REVISION · 2026</span>
+      <h1>课程投稿、资料上传与原编号返修</h1>
+      <p>对齐《问卷—投稿页—导入工具字段对照表》：支持实名/昵称/匿名、正文/文档/仅链接投稿及原编号返修。</p>
+    </div>
+    <div class="seg" aria-label="投稿模式">
+      <button type="button" class="${isReview ? 'active' : ''}" data-act="submit-mode" data-value="review">${icon('edit', 'ico sm')}撰写课程评价</button>
+      <button type="button" class="${state.submitMode === 'files' ? 'active' : ''}" data-act="submit-mode" data-value="files">${icon('upload', 'ico sm')}仅上传学习资料</button>
+      <button type="button" class="${isMine ? 'active' : ''}" data-act="submit-mode" data-value="mine">${icon('refresh', 'ico sm')}我的投稿与返修${returnedCount ? ` (${returnedCount})` : ''}</button>
+    </div>
+  </div>`;
+
+  if (isMine) return headerHtml + mySubmissionsPanel();
+
   const course = courseMap.get(state.draft.course);
   const courseLabel = course ? `${course.id} / ${course.name}` : state.draft.course;
   const teacherList = [...new Set([...(course?.teachers || []), ...courses.flatMap(c => c.teachers), '多人授课', '未知'])];
+  const isLinkOnly = isReview && state.draft.delivery === 'link';
 
-  return `<div class="page-head">
-    <div>
-      <span class="kicker">CONTRIBUTE · 2026 EDITION</span>
-      <h1>课程投稿与资料上传</h1>
-      <p>对齐《生仪摘星手册》统一规范，支持一键填入引导模板；所有投稿先审后发。</p>
-    </div>
-    <div class="seg" aria-label="投稿模式">
-      <button type="button" class="${isReview ? 'active' : ''}" data-act="submit-mode" data-value="review">${icon('edit', 'ico sm')}撰写课程评价（可附带资料）</button>
-      <button type="button" class="${!isReview ? 'active' : ''}" data-act="submit-mode" data-value="files">${icon('upload', 'ico sm')}仅上传学习资料（免写评价）</button>
-    </div>
-  </div>
+  return `${headerHtml}
+  ${state.editingId ? `<div style="margin-bottom:16px">${notice(`正在沿用原稿件编号 ${state.editingId} 进行修改重提：替换附件或修正正文后提交，将覆盖原待审记录，不会产生重复稿件或重复发奖核对。`, 'warm', 'refresh')}</div>` : ''}
   <form class="stack" id="submit-form">
     <section class="card pad stack">
       <h2 style="font-family:var(--serif);font-size:16.5px">一、投稿基本信息</h2>
@@ -976,15 +1153,15 @@ function submitView() {
         ${field('原帖链接', inputDraft('originalLink', 'https://', `type="url" ${state.draft.source === '原创' ? 'disabled' : ''}`), 'wide')}
         ${field('原作者署名', inputDraft('originalAuthor', '填写获授权的署名', state.draft.source === '原创' ? 'disabled' : ''))}
       </div>
-      ${radioGroup('signature', '前台署名方式（必填）', [['nick', '显示昵称（过审可核发奖品）'], ['anon', '匿名发布（隐藏身份并放弃奖品）']], state.draft.signature)}
-      ${notice('平台实行校内实名登录，后台可溯源提交学号以保障内容安全；选择「匿名发布」时接口返回前物理剥离身份，同时视为放弃本次投稿奖品。', 'warm', 'shield')}
-      <div id="nick-field" ${state.draft.signature === 'anon' ? 'hidden' : ''}>${field('前台显示昵称', inputDraft('nick', '输入你想在前台展示的昵称', `maxlength="24" ${state.draft.signature === 'anon' ? 'disabled' : ''}`))}</div>
+      ${radioGroup('signature', '前台署名方式（必填，三选一）', [['real', '实名展示（过审可核发奖品）'], ['nick', '显示昵称（过审可核发奖品）'], ['anon', '匿名发布（隐藏身份并放弃奖品）']], state.draft.signature)}
+      ${notice('平台实行校内实名登录，后台可溯源提交学号；选择「实名展示」或「显示昵称」过审后按唯一稿件编号核发奖品，选择「匿名发布」则接口物理剥离身份并自动放弃奖品。', 'warm', 'shield')}
+      <div id="nick-field" ${state.draft.signature === 'anon' ? 'hidden' : ''}>${field(state.draft.signature === 'real' ? '前台展示实名' : '前台显示昵称', inputDraft('displayName', '输入前台展示的实名或昵称', `maxlength="24" ${state.draft.signature === 'anon' ? 'disabled' : ''}`))}</div>
     </section>
 
     ${isReview ? `<section class="card pad">
       <div class="row between" style="margin-bottom:6px">
         <h2 style="font-family:var(--serif);font-size:16.5px">二、五维量化评价</h2>
-        <span class="hint">每项均允许选择「不评价」</span>
+        <span class="hint">每项均允许选「不评价」（后台按单维度有效打分独立统计）</span>
       </div>
       ${METRICS.map(([name, labels], i) => {
         const opts = [...labels.map((l, idx) => [String(idx + 1), `${idx + 1} ${l}`]), ['', '不评价']];
@@ -996,28 +1173,35 @@ function submitView() {
 
     <section class="card pad stack">
       <div class="row between">
-        <h2 style="font-family:var(--serif);font-size:16.5px">${isReview ? '三、弹性引导正文与附件' : '二、上传课程学习资料'}</h2>
-        ${isReview ? btn('一键填入参考模板', 'template', '', 'soft', 'edit') : ''}
+        <h2 style="font-family:var(--serif);font-size:16.5px">${isReview ? '三、稿件提交形态、正文与附件' : '二、上传课程学习资料'}</h2>
+        ${isReview && state.draft.delivery === 'text' ? btn('一键填入参考模板', 'template', '', 'soft', 'edit') : ''}
       </div>
-      ${isReview ? `${field('评价正文（支持 Markdown）', `<textarea class="control" name="body" rows="9" required placeholder="点击右上角「一键填入参考模板」可快速展开 8 节引导标题，也可自由撰写短评。">${esc(state.draft.body)}</textarea>`)}
+      ${isReview ? radioGroup('delivery', '评价提交形态（过审后均展示于课程评价栏）', [['text', '在线撰写正文'], ['file', '上传评价文档（PDF/Word 等）'], ['link', '仅提供稿件链接（如 CC98/飞书）']], state.draft.delivery) : ''}
+      ${isLinkOnly ? field('评价稿件外部链接（必填）', inputDraft('externalUrl', 'https://www.cc98.org/topic/... 或飞书/石墨文档链接', 'type="url" required')) : ''}
+      ${isReview ? `${field(isLinkOnly ? '简短导读说明（选填）' : '评价正文（支持 Markdown）', `<textarea class="control" name="body" rows="${isLinkOnly ? 4 : 8}" ${state.draft.delivery === 'text' ? 'required' : ''} placeholder="点击右上角「一键填入参考模板」可快速展开 8 节引导标题，也可自由撰写短评。">${esc(state.draft.body)}</textarea>`)}
       <details class="preview-details"><summary>实时 Markdown 预览</summary><div class="prose" id="draft-preview">${renderMarkdown(state.draft.body)}</div></details>` : ''}
       ${field('资料分类', selectEl('category', CATEGORIES.slice(1, 5), state.draft.category))}
       <div>
-        ${fileDrop('submit', '拖拽学习资料到此处上传', '支持 PDF / ZIP / 图片。上传前请务必抹除个人姓名、学号等隐私水印。', '.pdf,.zip,.png,.jpg,.jpeg,.webp,.gif')}
+        ${fileDrop('submit', '拖拽学习资料或评价文档到此处', '支持 PDF / ZIP / 图片。上传前请务必抹除个人姓名、学号等隐私水印。', '.pdf,.zip,.png,.jpg,.jpeg,.webp,.gif')}
         <div class="file-tokens" id="submit-files">${tokenFiles('submit', state.submitFiles)}</div>
       </div>
       ${field('CC98 相关帖子链接（选填）', inputDraft('cc98', 'https://www.cc98.org/topic/...', 'type="url"'))}
+      <label class="switch" style="padding-top:8px;border-top:1px solid var(--line-soft)">
+        <input type="checkbox" name="authConfirm" ${state.draft.authConfirm ? 'checked' : ''} required>
+        <span><strong>内容使用授权确认（必填）</strong>：本人确认提交内容为原创或已获合法授权、已抹除个人姓名/学号水印，同意收录于《生仪摘星手册》及配套网站。</span>
+      </label>
     </section>
 
     <div class="row between">
-      <span class="hint">本地原型提交后，稿件将直接进入「审核管理端」的待审核队列。</span>
-      <button class="btn primary lg">${icon('check', 'ico sm')}<span>提交审核</span></button>
+      <span class="hint">${state.editingId ? `提交后将沿用原编号 ${state.editingId} 回到待审核队列。` : '提交后自动生成唯一稿件编号并进入审核管理端待审队列。'}</span>
+      <button class="btn primary lg">${icon('check', 'ico sm')}<span>${state.editingId ? '按原编号重新提交' : '提交审核'}</span></button>
     </div>
   </form>`;
 }
 
-/* ============ View 8: Admin Console ============ */
+/* ============ View 8: Admin Console (Staged + Pending Queue, Link-Only Reviews & 3-Way Batch Import) ============ */
 function adminQueue() {
+  const list = pendingQueue();
   const post = selectedPost();
   const files = post?.attachments.map(attachment).filter(Boolean) || [];
   const pdf = files.find(f => f.type === 'PDF') || files[0];
@@ -1025,43 +1209,48 @@ function adminQueue() {
   const returned = Object.values(state.decisions).filter(d => d.status === 'returned').length;
 
   return `<div class="row between">
-    <div class="row" style="gap:8px">${pill(`待审核 ${pending().length}`, 'amber')}${pill(`已通过 ${approved}`, 'mint')}${pill(`已退回 ${returned}`, 'orange')}</div>
-    ${btn('导出过审昵称发奖名单 (.xlsx)', 'export-awards', '', 'soft', 'download')}
+    <div class="row" style="gap:8px">${pill(`待处理 ${list.length}`, 'amber')}${pill(`已通过 ${approved}`, 'mint')}${pill(`已退回 ${returned}`, 'orange')}</div>
+    ${btn('导出过审公开署名发奖名单 (.xlsx)', 'export-awards', '', 'soft', 'download')}
   </div>
   <div class="queue-layout">
     <section class="card pad">
-      <h2 style="font-family:var(--serif);font-size:15.5px;margin-bottom:12px">待审队列</h2>
+      <h2 style="font-family:var(--serif);font-size:15.5px;margin-bottom:12px">待审 / 待发布队列</h2>
       <div class="queue-list">
-        ${pending().length ? pending().map(item => `
+        ${list.length ? list.map(item => `
           <button type="button" class="queue-item ${item.id === post?.id ? 'active' : ''}" data-act="select-post" data-value="${item.id}">
+            <div class="row between" style="margin-bottom:2px">
+              <span class="code">${esc(item.id)}</span>
+              <span class="pill ${item.queueType === 'staged' ? 'blue' : 'amber'}" style="height:18px;font-size:10.5px">${item.queueType === 'staged' ? '首批待发布' : '待审核'}</span>
+            </div>
             <strong>${esc(courseOf(item.course).name)}</strong>
-            <small>${esc(item.author)} · ${item.mode === 'files' ? '资料投稿' : '课程评价'} · ${item.signature === 'nick' ? '可发奖' : '匿名'}</small>
+            <small>${esc(item.author)} · ${item.mode === 'files' ? '资料' : item.delivery === 'link' ? '仅链接评价' : '课程评价'}</small>
           </button>
-        `).join('') : '<p class="hint">当前没有待审核稿件。</p>'}
+        `).join('') : '<p class="hint">当前没有待处理稿件。</p>'}
       </div>
     </section>
 
     ${post ? `<section class="card pad">
       <div class="row between" style="padding-bottom:12px;border-bottom:1px solid var(--line-soft)">
         <div>
-          <span class="code">${post.course}</span>
+          <span class="code">${esc(post.id)} · ${post.course}</span>
           <h2 style="font-family:var(--serif);font-size:18px;margin-top:2px">${esc(courseOf(post.course).name)}</h2>
         </div>
         <div class="row" style="gap:6px">
           ${pill(`后台认证学号 ${post.account}`, 'blue')}
-          ${pill(post.signature === 'nick' ? `昵称：${post.author} [需发奖]` : '匿名 [免发奖]', post.signature === 'nick' ? 'amber' : '')}
-          ${pill(post.term)}
+          ${pill(signatureLabel(post.signature, post.author), post.signature === 'anon' ? '' : 'amber')}
+          ${pill(post.queueType === 'staged' ? '首批待发布 (staged)' : '日常待审核', 'blue')}
         </div>
       </div>
+      ${post.externalUrl ? `<div class="notice" style="margin-top:12px">${icon('link')}<div><strong>仅稿件链接型课程评价</strong>：${esc(post.externalUrl)}（发布后将保留作者署名并展示于「课程评价栏」，非普通资料）</div></div>` : ''}
       <div class="workbench">
         <div>
-          ${field('正文审核与在线微调（支持修正错别字）', `<textarea class="control" id="admin-body" rows="10" placeholder="纯资料投稿无正文">${esc(state.adminEdits[post.id] ?? post.body)}</textarea>`)}
+          ${field('正文审核与在线微调（历史问卷修订版按此原编号覆盖）', `<textarea class="control" id="admin-body" rows="9" placeholder="纯资料投稿无正文">${esc(state.adminEdits[post.id] ?? post.body)}</textarea>`)}
         </div>
         <div class="watermark-box">
           <div class="row between"><strong style="font-size:13px">附件隐私水印在线核查</strong>${pill('免下载预览', 'blue')}</div>
           <div class="paper-sheet">
-            <strong style="font-size:13px;color:var(--ink)">${esc(pdf?.title || '本篇投稿未附带文件')}</strong>
-            <span class="hint">${pdf ? `${pdf.type} · ${pdf.size} · 请核查页眉页脚是否含姓名学号` : '纯文字评价'}</span>
+            <strong style="font-size:13px;color:var(--ink)">${esc(pdf?.title || (post.externalUrl ? '外部链接型评价' : '本篇投稿未附带文件'))}</strong>
+            <span class="hint">${pdf ? `${pdf.type} · ${pdf.size} · 请核查页眉页脚是否含姓名学号` : '无本地附件'}</span>
             <div class="fake-line"></div>
             <div class="fake-line short"></div>
             <div class="fake-line"></div>
@@ -1071,29 +1260,42 @@ function adminQueue() {
       </div>
       <div class="row" style="padding-top:12px;border-top:1px solid var(--line-soft)">
         ${btn('通过并上线发布', 'approve', post.id, 'primary', 'check')}
-        ${btn('退回修改', 'return', post.id, 'danger')}
+        ${btn('退回修改（原编号返修）', 'return', post.id, 'danger')}
       </div>
-    </section>` : '<section class="card empty">全部待审核稿件已处理完毕。</section>'}
+    </section>` : '<section class="card empty">全部待审 / 待发布稿件已处理完毕。</section>'}
   </div>`;
 }
 
 function adminImports() {
-  return `<div class="twocol">
+  return `<div class="stack">
+    <div class="twocol">
+      <section class="card pad stack">
+        <h2 style="font-family:var(--serif);font-size:16.5px">1. 培养方案 Excel 映射表导入</h2>
+        <p class="hint">按实际导入的「学院-年级」动态生成模块（含微辅修）与各年级建议修读学期、变更角标。</p>
+        ${fileDrop('import', '拖拽培养方案映射表（.xlsx / .csv）', '列名包含：学院、年级、课程号、模块、建议修读学期、变更角标', '.xlsx,.csv', false)}
+        <div class="row between">${btn('下载映射表模板 (.xlsx)', 'mapping-template', '', 'soft', 'download')}<span class="hint">已本地导入 ${Object.keys(state.mappings).length} 个版本</span></div>
+      </section>
+      <section class="card pad stack">
+        <h2 style="font-family:var(--serif);font-size:16.5px">2. 首批课程评价批量导入（入待发布队列）</h2>
+        <p class="hint">按出品组可发布清单与唯一稿件编号导入问卷评价（含实名/昵称/匿名及<strong>仅提供稿件链接型评价</strong>），统一设为<strong>待发布状态 (staged)</strong>，待二审核对后发布。</p>
+        ${fileDrop('import-reviews', '拖拽问卷课程评价导入表（.xlsx / .csv）', '支持正文、附件路径、仅稿件链接及五维打分字段', '.xlsx,.csv', false)}
+        <div class="row between">${btn('导入 1 篇「仅链接评价」验收样例', 'demo-import-link-review', '', 'soft', 'plus')}<span class="hint">进入左侧待发布队列</span></div>
+      </section>
+    </div>
     <section class="card pad stack">
-      <h2 style="font-family:var(--serif);font-size:16.5px">培养方案 Excel 映射表导入</h2>
-      <p class="hint">支持生仪 2021–2026 级及后续全校其他院系。按唯一课程号自动挂载至对应学院-年级模块树。</p>
-      ${fileDrop('import', '拖拽培养方案映射表（.xlsx / .csv）', '列名包含：学院、年级、课程号、模块、建议修读学期', '.xlsx,.csv', false)}
-      <div class="row between">${btn('下载映射表模板 (.xlsx)', 'mapping-template', '', 'soft', 'download')}<span class="hint">已本地导入 ${Object.keys(state.mappings).length} 个版本</span></div>
-    </section>
-    <section class="card pad stack">
-      <h2 style="font-family:var(--serif);font-size:16.5px">单课多附件批量直传台</h2>
-      <p class="hint">用于上线前集中批量入库历年 PDF 讲义与复习资料，直传对象存储并直接设为已发布。</p>
-      ${field('目标课程', selectEl('batchCourse', courseOptions(), state.batchCourse))}
+      <div class="row between">
+        <h2 style="font-family:var(--serif);font-size:16.5px">3. 单课多资料附件批量上传</h2>
+        <span class="pill blue">默认入待发布队列，防二审前残留旧版</span>
+      </div>
+      <div class="form-grid">
+        ${field('目标课程', selectEl('batchCourse', courseOptions(), state.batchCourse))}
+        <div class="field"><span class="lbl">入库状态策略</span><label class="switch" style="height:36px"><input type="checkbox" name="batchPublishNow" ${state.batchPublishNow ? 'checked' : ''}><span>已通过二审终稿核对，直接上线发布</span></label></div>
+      </div>
       <div>
-        ${fileDrop('batch', '拖拽多份学习资料批量直传', '支持 PDF / ZIP / 图片，自动归档至选定课程', '.pdf,.zip,.png,.jpg,.jpeg,.webp,.gif')}
+        ${fileDrop('batch', '拖拽多份学习资料批量上传', '支持 PDF / ZIP / 图片，按选定课程归档', '.pdf,.zip,.png,.jpg,.jpeg,.webp,.gif')}
         <div class="file-tokens" id="batch-files">${tokenFiles('batch', state.batchFiles)}</div>
       </div>
-      <div>${btn('批量入库并发布', 'batch-save', '', 'primary', 'upload')}</div>
+      <div>${btn(state.batchPublishNow ? '批量入库并直接发布' : '批量入库为待发布 (staged)', 'batch-save', '', 'primary', 'upload')}</div>
     </section>
   </div>`;
 }
@@ -1122,13 +1324,13 @@ function adminView() {
     <div>
       <span class="kicker">ADMIN CONSOLE</span>
       <h1>后台审核与运营管理端</h1>
-      <p>实名溯源审核投稿、核查附件隐私水印、一键导出发奖名单及批量导入培养方案与资料。</p>
+      <p>按唯一稿件编号审稿与带原因退回、核查附件水印、按清单统一发布首批待发布内容及导出公开署名发奖名单。</p>
     </div>
   </div>
   <div class="stack">
     <div class="tabs">
-      <button type="button" class="tab ${state.adminTab === 'queue' ? 'active' : ''}" data-act="admin-tab" data-value="queue">待审核工作台 <span class="count">(${pending().length})</span></button>
-      <button type="button" class="tab ${state.adminTab === 'imports' ? 'active' : ''}" data-act="admin-tab" data-value="imports">培养方案与资料批量导入</button>
+      <button type="button" class="tab ${state.adminTab === 'queue' ? 'active' : ''}" data-act="admin-tab" data-value="queue">待审 / 待发布工作台 <span class="count">(${pendingQueue().length})</span></button>
+      <button type="button" class="tab ${state.adminTab === 'imports' ? 'active' : ''}" data-act="admin-tab" data-value="imports">培养方案、评价与资料批量导入</button>
       <button type="button" class="tab ${state.adminTab === 'settings' ? 'active' : ''}" data-act="admin-tab" data-value="settings">系统与权限设置</button>
     </div>
     ${state.adminTab === 'queue' ? adminQueue() : state.adminTab === 'imports' ? adminImports() : adminSettings()}
@@ -1137,7 +1339,6 @@ function adminView() {
 
 /* ============ Offline File / XLSX / PDF Utilities ============ */
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
   let c = i;
   for (let b = 0; b < 8; b++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
@@ -1241,7 +1442,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
 let previewUrl = '';
@@ -1287,13 +1488,14 @@ function bindGlobalSearch() {
       c.sites.some(s => s.toLowerCase().includes(q))
     ).slice(0, 7);
     box.innerHTML = `<div class="suggest-head"><span>找到 ${hits.length} 门匹配课程</span><span>回车进入课程目录</span></div>
-      <div class="suggest-list">${hits.length ? hits.map(c => `
-        <a class="suggest-row" data-nav href="${esc(urlFor('detail', { course: c.id }))}">
+      <div class="suggest-list">${hits.length ? hits.map(c => {
+        const rec = getCourseRec(c.id);
+        return `<a class="suggest-row" data-nav href="${esc(urlFor('detail', { course: c.id }))}">
           <span class="suggest-code">${c.id}</span>
           <span class="suggest-name">${esc(c.name)}</span>
-          <span class="suggest-meta"><span>${esc(c.teachers.join(' / '))}</span><span class="mono" style="color:${c.rating ? 'var(--amber)' : 'var(--muted)'}">${c.rating ? '★ ' + c.rating.toFixed(1) : '样本<4'}</span></span>
-        </a>
-      `).join('') : '<div class="empty" style="padding:14px">未找到匹配课程，按回车前往全部课程检索。</div>'}</div>`;
+          <span class="suggest-meta"><span>${esc(c.teachers.join(' / '))}</span><span class="mono" style="color:${rec.visible ? 'var(--amber)' : 'var(--muted)'}">${rec.visible ? '★ ' + rec.avg.toFixed(1) : '打分<4'}</span></span>
+        </a>`;
+      }).join('') : '<div class="empty" style="padding:14px">未找到匹配课程，按回车前往全部课程检索。</div>'}</div>`;
     box.classList.add('open');
   };
 
@@ -1332,12 +1534,14 @@ function applyUrl(search, resetScroll) {
   if (state.view === 'courses' && u.has('q')) state.query = u.get('q');
   if (state.view === 'detail') {
     state.course = courseOf(u.get('course')).id;
+    state.ctxCollege = u.get('college') || '';
+    state.ctxYear = u.get('year') || '';
     state.detailTab = u.get('tab') === 'files' ? 'files' : 'reviews';
   }
   if (state.view === 'teacher') state.teacher = u.get('teacher') || '陈老师';
   if (state.view === 'submit') {
     if (courseMap.has(u.get('course'))) state.draft.course = u.get('course');
-    if (u.has('mode')) state.submitMode = u.get('mode') === 'files' ? 'files' : 'review';
+    if (u.has('mode') && ['review', 'files', 'mine'].includes(u.get('mode'))) state.submitMode = u.get('mode');
   }
   render(resetScroll);
 }
@@ -1357,15 +1561,17 @@ const resolveCourse = v => {
 };
 
 function decidePost(id, status, reason = '') {
-  const post = pending().find(p => p.id === id);
+  const post = pendingQueue().find(p => p.id === id);
   if (!post) return;
   const body = plain(state.adminEdits[id] ?? post.body);
-  if (status === 'approved' && post.mode === 'review' && !body.trim()) return toast('评价正文为空，请补充后再发布。');
+  if (status === 'approved' && post.mode === 'review' && !body.trim() && !post.externalUrl && !post.attachments?.length) {
+    return toast('评价正文、附件与链接均为空，请补充后再发布。');
+  }
   state.decisions[id] = { status, body, reason, date: today() };
   saveState('decisions', state.decisions);
   delete state.adminEdits[id];
   render(false);
-  toast(status === 'approved' ? '投稿已通过并发布。' : '稿件已退回修改。');
+  toast(status === 'approved' ? `稿件 ${id} 已通过并发布。` : `稿件 ${id} 已退回，投稿人可在「我的投稿与返修」按原编号重提。`);
 }
 
 const actions = {
@@ -1382,12 +1588,12 @@ const actions = {
     $('#email-form').elements.code.focus();
   },
   year(v) { state.year = v; render(false); },
-  'home-module'(v) { state.homeModule = Number(v); render(false); },
+  'home-module'(v) { state.homeModule = v; render(false); },
   'home-filter'(v) { state.homeReviewFilter = v; render(false); },
   layout(v) { state.layout = v; render(false); },
   'expand-pool'() { state.expandPool = true; render(false); },
   'clear-filters'() { Object.assign(state, { query: '', dept: '', credit: '', campus: '', hasReviews: false, hasFiles: false }); render(false); },
-  'detail-tab'(v) { go(urlFor('detail', { course: state.course, ...(v === 'files' ? { tab: 'files' } : {}) }), false); },
+  'detail-tab'(v) { go(urlFor('detail', { course: state.course, college: state.ctxCollege, year: state.ctxYear, ...(v === 'files' ? { tab: 'files' } : {}) }), false); },
   'file-category'(v) { state.category = Number(v); render(false); },
   vote(val, el) {
     const box = el.closest('[data-review]');
@@ -1398,7 +1604,16 @@ const actions = {
   },
   resource(id) { openResource(id, false); },
   preview(id) { openResource(id, true); },
-  'submit-mode'(mode) { go(urlFor('submit', { mode }), false, true); },
+  'submit-mode'(mode) { state.editingId = ''; go(urlFor('submit', { mode }), false, true); },
+  'revise-post'(id) {
+    const post = allSubmissions().find(p => p.id === id);
+    if (!post) return;
+    state.editingId = id;
+    state.submitMode = post.mode === 'files' ? 'files' : 'review';
+    state.draft = { ...draftDefaults, course: post.course, term: post.term, teacher: post.teacher, source: post.source, signature: post.signature, displayName: post.author, delivery: post.delivery || 'text', externalUrl: post.externalUrl || '', body: post.body || '', authConfirm: true };
+    render(true);
+    toast(`已加载稿件 ${id}，修改后将沿用原编号重新提交。`);
+  },
   template() {
     const ed = $('[name="body"]');
     state.draft.body = EDITOR_TEMPLATE;
@@ -1416,40 +1631,67 @@ const actions = {
   'select-post'(id) { state.adminSelected = id; render(false); },
   approve(id) { decidePost(id, 'approved'); },
   return(id) {
-    showDialog('退回稿件修改', `<form class="stack" id="return-form" data-id="${esc(id)}">
-      ${field('退回修改说明', '<textarea class="control" name="reason" rows="4" placeholder="例如：请抹除附件第 2 页的个人学号水印" required></textarea>')}
+    showDialog('退回稿件修改（原编号返修）', `<form class="stack" id="return-form" data-id="${esc(id)}">
+      ${field('退回修改说明（投稿人可见）', '<textarea class="control" name="reason" rows="4" placeholder="例如：请抹除附件第 2 页的个人学号水印并替换文件" required></textarea>')}
       <div class="row"><button class="btn primary">确认退回</button>${btn('取消', 'close-dialog')}</div>
     </form>`);
   },
   'export-awards'() {
     const map = new Map();
     for (const p of publishedPosts()) {
-      if (p.signature !== 'nick') continue;
+      if (p.signature === 'anon') continue;
       const k = `${p.account}|${p.author}`;
-      const row = map.get(k) || [p.account, p.author, 0];
-      row[2]++;
+      const row = map.get(k) || [p.account, p.author, p.signature === 'real' ? '实名' : '昵称', 0];
+      row[3]++;
       map.set(k, row);
     }
-    download(workbook([['认证学号', '昵称', '过审篇数'], ...map.values()]), '摘星_过审昵称发奖名单.xlsx');
-    toast(`已导出 ${map.size} 条过审昵称发奖记录。`);
+    download(workbook([['认证学号', '公开署名', '署名方式', '去重过审篇数'], ...map.values()]), '摘星_过审公开署名发奖名单.xlsx');
+    toast(`已按唯一稿件编号去重导出 ${map.size} 条公开署名发奖记录。`);
   },
   'mapping-template'() {
-    download(workbook([['学院', '年级', '课程号', '模块', '建议修读学期'], [COLLEGE, '2026', DEFAULT_ID, MODULE_NAMES[2], '大二秋冬']]), '摘星_培养方案映射表模板.xlsx');
-    toast('培养方案映射表模板已下载。');
+    download(workbook([['学院', '年级', '课程号', '模块', '建议修读学期', '变更角标'], [COLLEGE, '2026', '21190210', '专业必修与方向选修', '大三秋冬', '25级起调整'], [COLLEGE, '2026', '21190410', '微辅修', '大二秋冬', '微专业核心']]), '摘星_培养方案映射表模板.xlsx');
+    toast('培养方案映射表模板（含动态模块与微辅修）已下载。');
+  },
+  'demo-import-link-review'() {
+    const id = `ZX-2026-S${String(Math.floor(100 + Math.random() * 899))}`;
+    state.posts.push({
+      id, course: DEFAULT_ID, author: '周思远（实名）', signature: 'real', account: '322010xxxx',
+      term: TERMS[2], teacher: '陈老师', source: '原创', delivery: 'link',
+      externalUrl: 'https://www.cc98.org/topic/6188990',
+      body: '【批量导入验收样例 · 仅提供稿件链接的课程评价】保留作者实名署名，先入待发布队列；发布后出现在课程详情页「课程评价栏」。',
+      attachments: [], mode: 'review', queueType: 'staged', ratings: [5, 4, 4, 3, 5]
+    });
+    saveState('posts', state.posts);
+    state.adminTab = 'queue';
+    state.adminSelected = id;
+    render(false);
+    toast(`已导入仅链接课程评价 ${id} 至「待发布队列」，点击通过后可于课程评价栏验收。`);
   },
   'batch-save'() {
-    if (!state.batchFiles.length) return toast('请先选择需要批量入库的附件。');
+    if (!state.batchFiles.length) return toast('请先选择需要批量上传的附件。');
     const c = state.batchCourse;
-    for (const f of state.batchFiles) {
-      const id = `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      sessionBlobs.set(id, f);
-      state.batchResources.push({ id, course: c, category: 2, type: typeFor(f.name) || 'PDF', title: f.name, size: formatBytes(f.size), author: '后台批量导入', downloads: 0, term: TERMS[2] });
-    }
     const n = state.batchFiles.length;
+    if (state.batchPublishNow) {
+      for (const f of state.batchFiles) {
+        const id = `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        sessionBlobs.set(id, f);
+        state.batchResources.push({ id, course: c, category: 2, type: typeFor(f.name) || 'PDF', title: f.name, size: formatBytes(f.size), author: '后台批量导入', downloads: 0, term: TERMS[2] });
+      }
+      saveState('batchResources', state.batchResources);
+      toast(`已将 ${n} 份资料直接发布至《${courseOf(c).name}》。`);
+    } else {
+      const id = `ZX-2026-F${String(Math.floor(100 + Math.random() * 899))}`;
+      const resources = state.batchFiles.map((f, idx) => {
+        const rid = `${id}-${idx}`;
+        sessionBlobs.set(rid, f);
+        return { id: rid, title: f.name, type: typeFor(f.name) || 'PDF', size: formatBytes(f.size), category: 2 };
+      });
+      state.posts.push({ id, course: c, author: '生仪学习互助组', signature: 'nick', account: '322010xxxx', term: TERMS[2], teacher: '未知', source: '原创', delivery: 'file', body: '', resources, attachments: resources.map(r => r.id), mode: 'files', queueType: 'staged' });
+      saveState('posts', state.posts);
+      toast(`已将 ${n} 份资料以待发布状态 (${id}) 导入队列，二审核对后统一发布。`);
+    }
     state.batchFiles = [];
-    saveState('batchResources', state.batchResources);
     render(false);
-    toast(`已将 ${n} 份资料入库至《${courseOf(c).name}》。`);
   },
   'remove-admin'(id) {
     state.admins = state.admins.filter(a => a !== id);
@@ -1485,7 +1727,7 @@ document.addEventListener('input', e => {
   }
   if (t.id === 'admin-body' && selectedPost()) state.adminEdits[selectedPost().id] = t.value;
   if (t.form?.id === 'submit-form') {
-    if (Object.hasOwn(state.draft, t.name) && t.type !== 'radio') {
+    if (Object.hasOwn(state.draft, t.name) && t.type !== 'radio' && t.type !== 'checkbox') {
       state.draft[t.name] = t.name === 'course' ? resolveCourse(t.value)?.id || t.value : t.value;
     }
     if (t.name === 'body') $('#draft-preview').innerHTML = renderMarkdown(t.value);
@@ -1498,10 +1740,12 @@ document.addEventListener('change', e => {
     const key = t.dataset.upload;
     const files = Array.from(t.files);
     if (key === 'import') {
-      state.mappings[`${COLLEGE}/${state.year}`] = courses;
+      state.mappings[`${COLLEGE}/${state.year}`] = buildDefaultCbeisPlan(state.year);
       saveState('mappings', state.mappings);
       render(false);
-      toast(`已演示导入 ${files[0]?.name || '映射表'}。`);
+      toast(`已演示导入 ${files[0]?.name || '培养方案映射表'}。`);
+    } else if (key === 'import-reviews') {
+      actions['demo-import-link-review']();
     } else {
       const valid = files.filter(f => typeFor(f.name));
       state[`${key}Files`].push(...valid);
@@ -1512,19 +1756,14 @@ document.addEventListener('change', e => {
   }
   if (t.form?.id === 'submit-form') {
     if (t.name.startsWith('rating-')) state.ratings[Number(t.name.slice(7))] = t.value;
-    if (t.name === 'source' || t.name === 'signature') {
+    if (t.name === 'authConfirm') state.draft.authConfirm = t.checked;
+    if (['source', 'signature', 'delivery'].includes(t.name)) {
       state.draft[t.name] = t.value;
-      const sf = $('#source-fields');
-      const nf = $('#nick-field');
-      sf.hidden = state.draft.source === '原创';
-      nf.hidden = state.draft.signature === 'anon';
-      $('input[name="originalLink"]').disabled = sf.hidden;
-      $('input[name="originalAuthor"]').disabled = sf.hidden;
-      $('input[name="nick"]').disabled = nf.hidden;
+      render(false);
     }
     return;
   }
-  if (['dept', 'credit', 'campus', 'hasReviews', 'hasFiles', 'college', 'reviewTerm', 'reviewTeacher', 'reviewSort', 'batchCourse', 'access'].includes(t.name)) {
+  if (['dept', 'credit', 'campus', 'hasReviews', 'hasFiles', 'college', 'reviewTerm', 'reviewTeacher', 'reviewSort', 'batchCourse', 'batchPublishNow', 'access'].includes(t.name)) {
     state[t.name] = t.type === 'checkbox' ? t.checked : t.value;
     if (t.name === 'access') { saveState('access', state.access); toast(`门禁模式已切换为：${state.access}`); }
     if (state.view === 'courses') $('#course-results').innerHTML = courseResults();
@@ -1542,8 +1781,9 @@ document.addEventListener('submit', e => {
   if (f.id === 'submit-form') {
     const course = resolveCourse(f.elements.course.value);
     if (!course) return toast('请选择一门已建档课程。');
+    if (!state.draft.authConfirm) return toast('请先勾选内容使用授权确认。');
     const isReview = state.submitMode === 'review';
-    const id = `p-${Date.now()}`;
+    const id = state.editingId || `ZX-2026-${String(Math.floor(200 + Math.random() * 799))}`;
     const resources = state.submitFiles.map((file, idx) => {
       const rid = `${id}-f${idx}`;
       sessionBlobs.set(rid, file);
@@ -1552,18 +1792,28 @@ document.addEventListener('submit', e => {
     if (state.draft.cc98 && safeLink(state.draft.cc98, true)) {
       resources.push({ id: `${id}-cc98`, title: `CC98 · ${course.name}讨论帖`, type: 'LINK', size: '外部链接', category: 5, href: safeLink(state.draft.cc98, true) });
     }
-    state.posts.push({
+    const authorName = state.draft.signature === 'anon' ? '匿名同学'
+      : state.draft.signature === 'real' ? `${state.draft.displayName.trim() || '求是同学'}（实名）`
+        : (state.draft.displayName.trim() || '求是小星');
+
+    const record = {
       ...state.draft, id, course: course.id, mode: state.submitMode, ratings: [...state.ratings],
-      account: '323010xxxx', author: state.draft.signature === 'anon' ? '匿名同学' : (state.draft.nick.trim() || '求是小星'),
-      body: isReview ? plain(state.draft.body.trim()) : '', resources, attachments: resources.map(r => r.id)
-    });
+      account: '323010xxxx', author: authorName,
+      body: isReview ? plain(state.draft.body.trim()) : '', resources, attachments: resources.map(r => r.id), queueType: 'pending'
+    };
+    const existingIdx = state.posts.findIndex(p => p.id === id);
+    if (existingIdx >= 0) state.posts[existingIdx] = record; else state.posts.push(record);
+    delete state.decisions[id];
     saveState('posts', state.posts);
+    saveState('decisions', state.decisions);
+    const wasRevision = Boolean(state.editingId);
+    state.editingId = '';
     state.draft = { ...draftDefaults };
     state.ratings = ['', '', '', '', ''];
     state.submitFiles = [];
     state.adminSelected = id;
     render(false);
-    toast('投稿已提交至待审核队列，可在审核管理端查看。');
+    toast(wasRevision ? `稿件 ${id} 已沿用原编号重新提交至待审队列。` : `投稿 ${id} 已提交至待审核队列。`);
   }
   if (f.id === 'return-form') {
     $('#dialog').close();
@@ -1583,9 +1833,9 @@ document.addEventListener('keydown', e => {
 });
 
 document.addEventListener('toggle', e => {
-  if (e.target.tagName !== 'DETAILS' || e.target.dataset.module == null) return;
-  const idx = Number(e.target.dataset.module);
-  if (e.target.open) state.modules.add(idx); else state.modules.delete(idx);
+  if (e.target.tagName !== 'DETAILS' || !e.target.dataset.modname) return;
+  const name = e.target.dataset.modname;
+  if (e.target.open) state.openModules.add(name); else state.openModules.delete(name);
 }, true);
 
 window.addEventListener('popstate', () => applyUrl(currentRoute(), true));
