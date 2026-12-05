@@ -32,7 +32,7 @@ export default async function SubmitPage({
         </h1>
         <p className="mt-1 text-[13px] text-[#647080]">
           严格对齐《问卷—投稿页—导入工具字段对照表》。下方表单已接通{' '}
-          <code className="font-mono text-[#003F88]">POST /api/reviews</code>，核心开发可在此基础上完善五维打分、多文件拖拽上传与「我的投稿与返修」面板。
+          <code className="font-mono text-[#003F88]">POST /api/reviews</code>，核心开发可在此基础上继续开发附件上传与「我的投稿与返修」面板。
         </p>
       </div>
 

@@ -3,10 +3,20 @@
 import { useState, type FormEvent } from 'react';
 import {
   REVIEW_TEMPLATE_MARKDOWN,
+  SOURCE_TYPE_LABELS,
+  type SourceType,
   type CreateReviewResponse,
   type SignatureMode,
   type SubmissionMode,
 } from '@/types/domain';
+
+const ratingQuestions = [
+  { field: 'ratingRecommend', label: '推荐程度', levels: ['非常不推荐', '不太推荐', '一般', '比较推荐', '非常推荐'] },
+  { field: 'ratingDifficulty', label: '内容难度', levels: ['非常简单', '较简单', '适中', '较困难', '非常困难'] },
+  { field: 'ratingWorkload', label: '工作量', levels: ['非常少', '较少', '适中', '较大', '非常大'] },
+  { field: 'ratingExam', label: '考核难度', levels: ['非常简单', '较简单', '适中', '较困难', '非常困难'] },
+  { field: 'ratingGain', label: '课程收获', levels: ['非常少', '较少', '一般', '较丰富', '非常丰富'] },
+] as const;
 
 interface SubmitStarterFormProps {
   courses: Array<{ code: string; name: string }>;
@@ -25,20 +35,26 @@ export function SubmitStarterForm({
     defaultCourseCode || courses[0]?.code || '21120430',
   );
   const [term, setTerm] = useState('2025-2026学年秋冬');
-  const [teacherNamesText, setTeacherNamesText] = useState('陈老师');
+  const [teacherNamesText, setTeacherNamesText] = useState('');
   const [signatureMode, setSignatureMode] = useState<SignatureMode>('NICKNAME');
-  const [displayAuthor, setDisplayAuthor] = useState('求是小星');
+  const [displayAuthor, setDisplayAuthor] = useState('');
   const [submissionMode, setSubmissionMode] = useState<SubmissionMode>('INLINE_TEXT');
   const [contentMarkdown, setContentMarkdown] = useState('');
   const [externalContentUrl, setExternalContentUrl] = useState('');
-  const [ratingRecommend, setRatingRecommend] = useState<number | null>(5);
-  const [rightsConfirmed, setRightsConfirmed] = useState(true);
+  const [sourceType, setSourceType] = useState<SourceType>('ORIGINAL');
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const fields = new FormData(form);
+    const ratings = Object.fromEntries(ratingQuestions.map(({ field }) => {
+      const value = fields.get(field);
+      return [field, value === 'skip' || !value ? null : Number(value)];
+    }));
     setSubmitting(true);
     setError(null);
     setResult(null);
@@ -53,8 +69,10 @@ export function SubmitStarterForm({
           teacherNamesText,
           signatureMode,
           displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor,
-          sourceType: 'ORIGINAL',
-          ratingRecommend,
+          sourceType,
+          sourceUrlOrCitation: fields.get('sourceUrlOrCitation') ?? undefined,
+          sourceAttributionNote: fields.get('sourceAttributionNote') ?? undefined,
+          ...ratings,
           submissionMode,
           contentMarkdown:
             submissionMode === 'INLINE_TEXT' ? contentMarkdown : undefined,
@@ -72,7 +90,14 @@ export function SubmitStarterForm({
       setResult(
         `提交成功！稿件编号：${data.manuscriptCode}（状态：${data.status}，可前往 /admin 查看待审队列）`,
       );
+      for (const { field } of ratingQuestions) {
+        const select = form.elements.namedItem(field);
+        if (select instanceof HTMLSelectElement) select.value = '';
+      }
+      setRightsConfirmed(false);
+      setSourceType('ORIGINAL');
       setContentMarkdown('');
+      setExternalContentUrl('');
     } catch {
       setError('网络请求失败，请检查本地开发服务器');
     } finally {
@@ -125,6 +150,7 @@ export function SubmitStarterForm({
       <div className="grid gap-4 md:grid-cols-3">
         <label className="block space-y-1 text-[13px]">
           <span className="font-medium text-[#16202C]">公开署名方式 *</span>
+          <span className="block text-xs text-[#647080]">后台关联校内账号，公开页面按下方选择显示署名。</span>
           <select
             value={signatureMode}
             onChange={(e) => setSignatureMode(e.target.value as SignatureMode)}
@@ -157,41 +183,43 @@ export function SubmitStarterForm({
           >
             <option value="INLINE_TEXT">直接填写正文</option>
             <option value="EXTERNAL_LINK">仅提供稿件链接</option>
-            <option value="DOCUMENT_FILE">上传评价文档</option>
+            <option value="DOCUMENT_FILE" disabled>上传评价文档（待接入存储）</option>
           </select>
         </label>
       </div>
 
-      <div className="flex items-center gap-3 text-[13px]">
-        <span className="font-medium text-[#16202C]">推荐程度（示例维度）：</span>
-        {[1, 2, 3, 4, 5].map((score) => (
-          <button
-            key={score}
-            type="button"
-            onClick={() => setRatingRecommend(score)}
-            className={[
-              'h-8 w-8 rounded-md border font-mono text-[12.5px]',
-              ratingRecommend === score
-                ? 'border-[#F2A20C] bg-[#FEF6E6] font-semibold text-[#C97A00]'
-                : 'border-[#D5DCE4] bg-white text-[#424D5C]',
-            ].join(' ')}
-          >
-            {score}
-          </button>
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className="mb-2 text-sm font-medium">课程评价（每项可选“不评价”）</legend>
+        {ratingQuestions.map(({ field, label, levels }) => (
+          <label key={field} className="grid gap-1 text-[13px]">
+            {label}
+            <select name={field} required defaultValue="" className="h-9 rounded-lg border px-2">
+              <option value="" disabled>请选择</option>
+              {levels.map((level, index) => (
+                <option key={level} value={index + 1}>{index + 1} · {level}</option>
+              ))}
+              <option value="skip">不评价</option>
+            </select>
+          </label>
         ))}
-        <button
-          type="button"
-          onClick={() => setRatingRecommend(null)}
-          className={[
-            'h-8 rounded-md border px-2.5 text-[12px]',
-            ratingRecommend === null
-              ? 'border-[#003F88] bg-[#EEF5FD] font-semibold text-[#003F88]'
-              : 'border-[#D5DCE4] bg-white text-[#647080]',
-          ].join(' ')}
-        >
-          不评价
-        </button>
-      </div>
+      </fieldset>
+
+      <label className="grid gap-1 text-[13px]">
+        稿件来源
+        <select value={sourceType} onChange={(e) => setSourceType(e.target.value as SourceType)} className="h-9 rounded-lg border px-2">
+          {Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {sourceType !== 'ORIGINAL' && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-[13px]">原文链接或可核对的出处 *
+            <input name="sourceUrlOrCitation" required maxLength={500} className="h-9 rounded-lg border px-2" />
+          </label>
+          <label className="grid gap-1 text-[13px]">原作者、署名要求及转载说明（选填）
+            <input name="sourceAttributionNote" maxLength={300} className="h-9 rounded-lg border px-2" />
+          </label>
+        </div>
+      )}
 
       {submissionMode === 'INLINE_TEXT' ? (
         <div className="space-y-1.5">
@@ -231,6 +259,7 @@ export function SubmitStarterForm({
       <label className="flex items-start gap-2 text-[12.5px] text-[#424D5C]">
         <input
           type="checkbox"
+          required
           checked={rightsConfirmed}
           onChange={(e) => setRightsConfirmed(e.target.checked)}
           className="mt-1"

@@ -88,9 +88,9 @@ export function HomeOverview({ data }: { data: HomeData }) {
               </div>
               <ul className="mt-2.5 space-y-1.5">
                 {mod.courses.map((c) => (
-                  <li key={c.code}>
+                  <li key={c.mappingId}>
                     <Link
-                      href={`/courses/${c.code}?college=${data.defaultCollegeCode}&year=${data.defaultEntryYear}`}
+                      href={`/courses/${c.code}?college=${data.defaultCollegeCode}&year=${data.defaultEntryYear}&mapping=${c.mappingId}`}
                       className="flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-[12.5px] text-[#424D5C] hover:bg-white hover:text-[#003F88]"
                     >
                       <span className="truncate">{c.name}</span>

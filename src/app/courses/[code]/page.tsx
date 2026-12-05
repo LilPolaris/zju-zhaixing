@@ -30,9 +30,8 @@ export default async function CourseDetailPage({
   }
 
   const contextYear = typeof sp.year === 'string' ? Number(sp.year) : undefined;
-  const contextMapping = contextYear
-    ? data.curriculumMappings.find((m) => m.entryYear === contextYear)
-    : undefined;
+  const contextMapping = data.curriculumMappings.find((m) => m.id === sp.mapping) ??
+    data.curriculumMappings.find((m) => m.entryYear === contextYear && m.collegeCode === sp.college && !m.track);
 
   return (
     <div className="space-y-6">
@@ -75,17 +74,17 @@ export default async function CourseDetailPage({
             {contextMapping ? (
               <div>
                 <span className="font-semibold text-[#003F88]">
-                  {contextMapping.collegeName} {contextMapping.entryYear}级：
+                  {contextMapping.collegeName} {contextMapping.entryYear}级{contextMapping.track}：
                 </span>
-                {contextMapping.moduleName} · 建议 {contextMapping.recommendedTerm ?? '见方案'}
+                {contextMapping.moduleName} {contextMapping.category} · 建议 {contextMapping.recommendedTerm ?? '见方案'}
                 {contextMapping.changeBadge ? `（${contextMapping.changeBadge}）` : ''}
               </div>
             ) : data.curriculumMappings.length > 0 ? (
               <div className="space-y-1">
                 <div className="font-medium text-[#16202C]">各年级培养方案安排：</div>
                 {data.curriculumMappings.slice(0, 4).map((m) => (
-                  <div key={`${m.collegeCode}-${m.entryYear}-${m.moduleName}`}>
-                    {m.entryYear}级 · {m.moduleName} · {m.recommendedTerm ?? '见方案'}
+                  <div key={m.id}>
+                    {m.entryYear}级{m.track} · {m.moduleName} {m.category} · {m.recommendedTerm ?? '见方案'}
                     {m.changeBadge ? `（${m.changeBadge}）` : ''}
                   </div>
                 ))}

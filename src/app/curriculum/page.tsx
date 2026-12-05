@@ -16,6 +16,7 @@ export default async function CurriculumPage({
   const rawYear = typeof sp.year === 'string' ? Number(sp.year) : undefined;
   const entryYear = rawYear && Number.isFinite(rawYear) ? rawYear : undefined;
 
-  const data = await getCurriculum({ collegeCode, entryYear });
+  const planId = typeof sp.plan === 'string' ? sp.plan : undefined;
+  const data = await getCurriculum({ collegeCode, entryYear, planId });
   return <CurriculumTreeView data={data} />;
 }

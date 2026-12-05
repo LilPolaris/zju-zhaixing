@@ -287,7 +287,7 @@ const saveState = (key, val) => {
 };
 
 const defaultDecisions = Object.fromEntries(initialQueue.filter(q => q.initialDecision).map(q => [q.id, q.initialDecision]));
-const draftDefaults = { course: DEFAULT_ID, term: TERMS[2], teacher: '', classroom: '', site: '紫金港', role: '专业必修', grade: '', source: '原创', originalLink: '', originalAuthor: '', signature: 'nick', displayName: '求是小星', delivery: 'text', externalUrl: '', category: '复习笔记', body: '', cc98: '', authConfirm: true };
+const draftDefaults = { course: DEFAULT_ID, term: TERMS[2], teacher: '', classroom: '', site: '紫金港', role: '专业必修', grade: '', source: '原创', originalLink: '', originalAuthor: '', signature: 'nick', displayName: '求是小星', delivery: 'text', externalUrl: '', category: '复习笔记', body: '', cc98: '', authConfirm: false };
 
 const state = {
   view: validView(params.get('view')) ? params.get('view') : 'home',
@@ -1151,7 +1151,7 @@ function submitView() {
       ${radioGroup('source', '稿件来源（必填）', [['原创', '原创'], ['CC98 转载', 'CC98 授权转载'], ['其他授权转载', '其他授权转载']], state.draft.source)}
       <div class="form-grid" id="source-fields" ${state.draft.source === '原创' ? 'hidden' : ''}>
         ${field('原帖链接', inputDraft('originalLink', 'https://', `type="url" ${state.draft.source === '原创' ? 'disabled' : ''}`), 'wide')}
-        ${field('原作者署名', inputDraft('originalAuthor', '填写获授权的署名', state.draft.source === '原创' ? 'disabled' : ''))}
+        ${field('原作者、署名要求及转载说明（选填）', inputDraft('originalAuthor', '填写获授权的署名', state.draft.source === '原创' ? 'disabled' : ''))}
       </div>
       ${radioGroup('signature', '前台署名方式（必填，三选一）', [['real', '实名展示（过审可核发奖品）'], ['nick', '显示昵称（过审可核发奖品）'], ['anon', '匿名发布（隐藏身份并放弃奖品）']], state.draft.signature)}
       ${notice('平台实行校内实名登录，后台可溯源提交学号；选择「实名展示」或「显示昵称」过审后按唯一稿件编号核发奖品，选择「匿名发布」则接口物理剥离身份并自动放弃奖品。', 'warm', 'shield')}
@@ -1610,7 +1610,7 @@ const actions = {
     if (!post) return;
     state.editingId = id;
     state.submitMode = post.mode === 'files' ? 'files' : 'review';
-    state.draft = { ...draftDefaults, course: post.course, term: post.term, teacher: post.teacher, source: post.source, signature: post.signature, displayName: post.author, delivery: post.delivery || 'text', externalUrl: post.externalUrl || '', body: post.body || '', authConfirm: true };
+    state.draft = { ...draftDefaults, course: post.course, term: post.term, teacher: post.teacher, source: post.source, signature: post.signature, displayName: post.author, delivery: post.delivery || 'text', externalUrl: post.externalUrl || '', body: post.body || '', authConfirm: false };
     render(true);
     toast(`已加载稿件 ${id}，修改后将沿用原编号重新提交。`);
   },

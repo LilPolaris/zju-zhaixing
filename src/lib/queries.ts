@@ -212,7 +212,7 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
       where: { isPrimary: true },
       include: {
         curriculumPlans: {
-          orderBy: { entryYear: 'desc' },
+          orderBy: [{ entryYear: 'desc' }, { track: 'asc' }],
           include: {
             modules: {
               orderBy: { sortOrder: 'asc' },
@@ -272,7 +272,7 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
     .slice(0, 8);
 
   const defaultPlan = primaryCollege?.curriculumPlans[0] ?? null;
-  const availableYears = primaryCollege?.curriculumPlans.map((p) => p.entryYear) ?? [];
+  const availableYears = [...new Set(primaryCollege?.curriculumPlans.map((p) => p.entryYear))];
 
   const curriculumPreview =
     defaultPlan?.modules.map((mod) => ({
@@ -294,6 +294,8 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
           recommendValidCount: metrics.recommendValidCount,
           reviewCount: c.reviews.length,
           resourceCount: c.resources.length,
+          mappingId: mapping.id,
+          category: mapping.category,
           recommendedTerm: mapping.recommendedTerm,
           changeBadge: mapping.changeBadge,
         };
@@ -423,6 +425,7 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
 export async function getCurriculum(params?: {
   collegeCode?: string;
   entryYear?: number;
+  planId?: string;
 }): Promise<CurriculumResult> {
   const colleges = await prisma.college.findMany({
     orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
@@ -447,6 +450,8 @@ export async function getCurriculum(params?: {
       selectedCollege: null,
       availableYears: [],
       selectedYear: null,
+      plans: [],
+      selectedPlanId: null,
       planTitle: null,
       modules: [],
     };
@@ -454,12 +459,13 @@ export async function getCurriculum(params?: {
 
   const plans = await prisma.curriculumPlan.findMany({
     where: { collegeId: selectedCollege.id, isActive: true },
-    orderBy: { entryYear: 'desc' },
-    select: { id: true, entryYear: true, title: true },
+    orderBy: [{ entryYear: 'desc' }, { track: 'asc' }],
+    select: { id: true, entryYear: true, title: true, track: true },
   });
 
-  const availableYears = plans.map((p) => p.entryYear);
+  const availableYears = [...new Set(plans.map((p) => p.entryYear))];
   const targetPlanMeta =
+    plans.find((p) => p.id === params?.planId && (!params?.entryYear || p.entryYear === params.entryYear)) ??
     plans.find((p) => p.entryYear === params?.entryYear) ?? plans[0] ?? null;
 
   if (!targetPlanMeta) {
@@ -468,6 +474,8 @@ export async function getCurriculum(params?: {
       selectedCollege,
       availableYears: [],
       selectedYear: null,
+      plans: [],
+      selectedPlanId: null,
       planTitle: null,
       modules: [],
     };
@@ -513,6 +521,8 @@ export async function getCurriculum(params?: {
     selectedCollege,
     availableYears,
     selectedYear: targetPlanMeta.entryYear,
+    plans,
+    selectedPlanId: targetPlanMeta.id,
     planTitle: plan?.title ?? null,
     modules:
       plan?.modules.map((mod) => ({
@@ -534,6 +544,8 @@ export async function getCurriculum(params?: {
             recommendValidCount: metrics.recommendValidCount,
             reviewCount: c.reviews.length,
             resourceCount: c.resources.length,
+            mappingId: mapping.id,
+            category: mapping.category,
             recommendedTerm: mapping.recommendedTerm,
             changeBadge: mapping.changeBadge,
           };
@@ -683,6 +695,9 @@ export async function getCourseDetail(
     },
     curriculumMappings: course.curriculumMappings
       .map((m) => ({
+        id: m.id,
+        track: m.module.plan.track,
+        category: m.category,
         collegeCode: m.module.plan.college.code,
         collegeName: m.module.plan.college.name,
         entryYear: m.module.plan.entryYear,

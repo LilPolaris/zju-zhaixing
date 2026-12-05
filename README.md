@@ -64,4 +64,18 @@ npm run dev
 ```
 
 - **当前阶段**：Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + Prisma 工程骨架、字段对照表、纯白 v2 左侧导航外壳、四大只读查询封装（`getHomeData` / `getCourses` / `getCurriculum` / `getTeacherCourses`）、投稿与投票写入接口契约以及一键 Seed 假数据均已就绪。
+### PostgreSQL 16 本地联调
+
+使用 Docker 的同学可在本机 `.env` 设置 `POSTGRES_PASSWORD` 为随机十六进制密码，并把 `DATABASE_URL` 改为 `postgresql://zhaixing:该密码@127.0.0.1:5432/zhaixing?schema=public`。首次创建容器时初始化数据库密码。项目根据连接串选择 Prisma 提供方，共用一份模型定义。切换提供方后重新生成 Prisma Client 并重启开发服务器。
+
+```sh
+docker compose up -d --wait db
+npm run db:push
+# 需要 Python 3 和 openpyxl。总览可从 codex/dev-reference-materials 的 dev-reference/培养方案 获取
+python scripts/import-curriculum.py "dev-reference/培养方案/2021-2026课程总览.xlsx"
+npm run dev
+```
+
+导入工具在一个事务中写入课程目录与培养方案，可重复执行。默认普通方案和特色班按班型区分，保留同一大模块下各课程类别的修读要求。开课与教师历史记录另行导入。仅要联调演示数据时可使用 `npm run db:seed`。本地数据库由 Compose 命名卷保存；原有 SQLite 文件可以继续使用。
+
 - **分支规范**：前端包 A 使用 `feat/home-courses`，前端包 B 使用 `feat/curriculum-pages`，核心开发使用 `feat/core-detail-submit`（详见 [02-网站组开发分工方案](./docs/02-网站组开发分工方案.md#六极简-git-协同操作指南4-步上手)）。

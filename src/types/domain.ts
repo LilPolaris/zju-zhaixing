@@ -162,6 +162,8 @@ export interface CourseCardItem {
   recommendValidCount: number;
   reviewCount: number;
   resourceCount: number;
+  mappingId?: string;
+  category?: string;
   recommendedTerm?: string | null;
   changeBadge?: string | null;
 }
@@ -279,6 +281,8 @@ export interface CurriculumResult {
   } | null;
   availableYears: number[];
   selectedYear: number | null;
+  plans: Array<{ id: string; entryYear: number; track: string }>;
+  selectedPlanId: string | null;
   planTitle: string | null;
   modules: Array<{
     id: string;
@@ -311,6 +315,9 @@ export interface CourseDetailResult {
     teachers: Array<{ id: string; name: string; departmentName: string | null }>;
   };
   curriculumMappings: Array<{
+    id: string;
+    track: string;
+    category: string;
     collegeCode: string;
     collegeName: string;
     entryYear: number;
