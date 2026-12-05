@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getCurrentUser } from '@/lib/auth';
+import { requireApiUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 const voteSchema = z.object({
@@ -15,10 +15,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
-  }
+  const access = await requireApiUser();
+  if (access.response) return access.response;
+  const { user } = access;
 
   const { id: reviewId } = await context.params;
 

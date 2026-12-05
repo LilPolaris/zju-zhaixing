@@ -1,3 +1,4 @@
+import { requirePageAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { SubmitStarterForm } from '@/components/submit/SubmitStarterForm';
 
@@ -11,6 +12,7 @@ export default async function SubmitPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requirePageAccess('member');
   const [sp, courses] = await Promise.all([
     searchParams,
     prisma.course.findMany({

@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { randomUUID } from 'node:crypto';
+import { isMockUploadEnabled, requireApiUser } from '@/lib/auth';
 
 /**
  * POST /api/upload/mock
  * 对象存储就绪前的本地上传兜底接口，供 /submit 拖拽上传独立联调
  */
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
+  const access = await requireApiUser();
+  if (access.response) return access.response;
+  if (!isMockUploadEnabled()) {
+    return NextResponse.json({ ok: false, code: 'MOCK_UPLOAD_DISABLED', error: '模拟上传仅用于本地开发' }, { status: 404 });
   }
 
   let fileName = 'unnamed.pdf';
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   const safeName = fileName.replace(/[^a-zA-Z0-9._\-\u4e00-\u9fa5]/g, '_');
-  const storageKey = `mock/2026/${Date.now()}-${safeName}`;
+  const storageKey = `mock/2026/${randomUUID()}-${safeName.slice(0, 200)}`;
 
   return NextResponse.json({
     ok: true,

@@ -185,6 +185,7 @@ export interface PublicReviewItem {
   displayAuthor: string;
   sourceType: SourceType;
   sourceUrlOrCitation: string | null;
+  sourceHref: string | null;
   sourceAttributionNote: string | null;
   ratingRecommend: number | null;
   ratingDifficulty: number | null;
@@ -216,6 +217,7 @@ export interface PublicResourceItem {
   fileName: string | null;
   fileSizeBytes: number | null;
   storageKey: string | null;
+  fileUrl: string | null;
   externalUrl: string | null;
   accessNote: string | null;
   term: string | null;
@@ -229,7 +231,6 @@ export interface HomeData {
     totalCourses: number;
     totalReviews: number;
     totalResources: number;
-    pendingReviews: number;
   };
   defaultCollegeCode: string;
   defaultEntryYear: number;

@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { AppShellLayout } from '@/components/shell/AppShellLayout';
 import { MantineThemeProvider } from '@/components/shell/MantineThemeProvider';
-import { getCurrentUser } from '@/lib/auth';
+import { accessStatus, canReview, getCurrentUser } from '@/lib/auth';
 import { getShellMeta } from '@/lib/queries';
 
 export const metadata: Metadata = {
@@ -17,10 +17,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [user, shellMeta] = await Promise.all([
-    getCurrentUser().catch(() => null),
-    getShellMeta().catch(() => ({ totalCourses: 0, pendingReviews: 0 })),
-  ]);
+  const user = await getCurrentUser().catch(() => null);
+  const accessible = accessStatus(user, 'catalog') === 200;
+  const shellUser = user && accessible
+    ? { displayName: user.nickname || '浙大同学', isMock: user.isMock, canReview: canReview(user) }
+    : null;
+  const shellMeta = accessible ? await getShellMeta() : { totalCourses: 0 };
 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
@@ -31,9 +33,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <MantineThemeProvider>
           <Suspense fallback={<div className="min-h-screen bg-white" />}>
             <AppShellLayout
-              user={user}
+              user={shellUser}
               totalCourses={shellMeta.totalCourses}
-              pendingReviews={shellMeta.pendingReviews}
             >
               {children}
             </AppShellLayout>

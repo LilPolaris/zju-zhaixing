@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getCurrentUser } from '@/lib/auth';
+import { attachmentUrl, citationText, httpUrl } from '@/lib/links';
+import { requireApiUser } from '@/lib/auth';
 import { generateReviewManuscriptCode } from '@/lib/manuscript';
 import { prisma } from '@/lib/prisma';
 
@@ -58,7 +59,7 @@ const createReviewSchema = z
         message: '选择实名或昵称署名时，必须填写希望公开显示的署名',
       });
     }
-    if (data.sourceType !== 'ORIGINAL' && !data.sourceUrlOrCitation?.trim()) {
+    if ((data.sourceType !== 'ORIGINAL' || data.sourceUrlOrCitation) && !citationText(data.sourceUrlOrCitation)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['sourceUrlOrCitation'],
@@ -72,14 +73,14 @@ const createReviewSchema = z
         message: '选择直接填写正文时，正文不能为空',
       });
     }
-    if (data.submissionMode === 'DOCUMENT_FILE' && !data.documentFileUrl?.trim()) {
+    if ((data.submissionMode === 'DOCUMENT_FILE' || data.documentFileUrl) && !attachmentUrl(data.documentFileUrl)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['documentFileUrl'],
         message: '选择上传评价文档时，请先上传附件',
       });
     }
-    if (data.submissionMode === 'EXTERNAL_LINK' && !data.externalContentUrl?.trim()) {
+    if ((data.submissionMode === 'EXTERNAL_LINK' || data.externalContentUrl) && !httpUrl(data.externalContentUrl)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['externalContentUrl'],
@@ -93,10 +94,9 @@ const createReviewSchema = z
  * 返回当前登录用户的投稿与返修列表（用于 /submit「我的投稿与返修」面板）
  */
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
-  }
+  const access = await requireApiUser();
+  if (access.response) return access.response;
+  const { user } = access;
 
   const { searchParams } = new URL(request.url);
   if (searchParams.get('mine') !== '1') {
@@ -135,10 +135,9 @@ export async function GET(request: Request) {
  * 核心写入接口 1：提交课程评价进入待审核队列（支持原 manuscriptCode 返修重提）
  */
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
-  }
+  const access = await requireApiUser();
+  if (access.response) return access.response;
+  const { user } = access;
 
   let body: unknown;
   try {
@@ -191,7 +190,7 @@ export async function POST(request: Request) {
     internalContact: user.email,
     authorCollege: data.authorCollege || user.college || '生仪学院',
     sourceType: data.sourceType,
-    sourceUrlOrCitation: data.sourceUrlOrCitation || null,
+    sourceUrlOrCitation: citationText(data.sourceUrlOrCitation),
     sourceAttributionNote: data.sourceAttributionNote || null,
     ratingRecommend: data.ratingRecommend ?? null,
     ratingDifficulty: data.ratingDifficulty ?? null,
@@ -201,8 +200,8 @@ export async function POST(request: Request) {
     submissionMode: data.submissionMode,
     contentMarkdown: data.contentMarkdown || null,
     documentFileName: data.documentFileName || null,
-    documentFileUrl: data.documentFileUrl || null,
-    externalContentUrl: data.externalContentUrl || null,
+    documentFileUrl: attachmentUrl(data.documentFileUrl),
+    externalContentUrl: httpUrl(data.externalContentUrl),
     externalAccessNote: data.externalAccessNote || null,
     recommendedResources: data.recommendedResources || null,
     rightsConfirmed: true,
@@ -213,8 +212,8 @@ export async function POST(request: Request) {
 
   // 原编号返修闭环
   if (data.manuscriptCode) {
-    const existing = await prisma.review.findUnique({
-      where: { manuscriptCode: data.manuscriptCode },
+    const existing = await prisma.review.findFirst({
+      where: { manuscriptCode: data.manuscriptCode, authorUserId: user.id },
     });
     if (!existing) {
       return NextResponse.json(
@@ -222,20 +221,22 @@ export async function POST(request: Request) {
         { status: 404 },
       );
     }
-    if (existing.authorUserId !== user.id && user.role !== 'ADMIN') {
-      return NextResponse.json(
-        { ok: false, error: '无权修改他人的稿件编号' },
-        { status: 403 },
-      );
+    if (existing.status !== 'NEEDS_REVISION') {
+      return NextResponse.json({ ok: false, error: '仅已退回稿件可按原编号重提' }, { status: 409 });
     }
 
-    const updated = await prisma.review.update({
-      where: { id: existing.id },
+    const result = await prisma.review.updateMany({
+      where: { id: existing.id, authorUserId: user.id, status: 'NEEDS_REVISION', revisionCount: existing.revisionCount },
       data: {
         ...commonFields,
-        revisionCount: existing.revisionCount + 1,
+        reviewComment: null,
+        revisionCount: { increment: 1 },
       },
     });
+    if (!result.count) {
+      return NextResponse.json({ ok: false, error: '稿件状态已变更，请刷新重试' }, { status: 409 });
+    }
+    const updated = { ...existing, ...commonFields, revisionCount: existing.revisionCount + 1 };
 
     return NextResponse.json({
       ok: true,

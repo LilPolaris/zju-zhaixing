@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isDevAuthMockEnabled } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function LoginPage() {
   const user = await getCurrentUser().catch(() => null);
-  const isMock = process.env.DEV_AUTH_MOCK === 'true';
+  const isMock = isDevAuthMockEnabled();
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F7F9FB] px-4 py-12">
@@ -28,8 +28,7 @@ export default async function LoginPage() {
             <div className="rounded-lg border border-[#D6E6F8] bg-[#EEF5FD] p-3.5 text-[13px] text-[#003F88]">
               <div className="font-semibold">本地免登录开关已开启（DEV_AUTH_MOCK=true）</div>
               <p className="mt-1 text-[12.5px] text-[#424D5C]">
-                当前模拟账号：{user.name}（<span className="font-mono">{user.zjuId}</span> ·{' '}
-                {user.role}）
+                当前模拟角色：{user.role}
               </p>
               <Link
                 href="/"

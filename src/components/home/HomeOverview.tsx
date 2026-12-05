@@ -42,7 +42,6 @@ export function HomeOverview({ data }: { data: HomeData }) {
           { label: '已建档课程', value: data.stats.totalCourses, unit: '门' },
           { label: '已发布评价', value: data.stats.totalReviews, unit: '篇' },
           { label: '共享学习资料', value: data.stats.totalResources, unit: '份' },
-          { label: '待审/待发队列', value: data.stats.pendingReviews, unit: '篇' },
         ].map((stat) => (
           <div
             key={stat.label}

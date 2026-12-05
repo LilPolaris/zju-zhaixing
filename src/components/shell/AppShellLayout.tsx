@@ -17,20 +17,17 @@ import {
   IconUpload,
   IconX,
 } from '@tabler/icons-react';
-import type { AuthSessionUser } from '@/types/domain';
 
 interface AppShellLayoutProps {
   children: ReactNode;
-  user: AuthSessionUser | null;
+  user: { displayName: string; isMock: boolean; canReview: boolean } | null;
   totalCourses: number;
-  pendingReviews: number;
 }
 
 export function AppShellLayout({
   children,
   user,
   totalCourses,
-  pendingReviews,
 }: AppShellLayoutProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -173,19 +170,16 @@ export function AppShellLayout({
             平台与管理
           </div>
 
-          <Link
-            href="/admin"
-            onClick={() => setMobileOpen(false)}
-            className={navLinkClass(pathname.startsWith('/admin'))}
-          >
-            <IconShieldCheck size={16} stroke={1.8} />
-            <span>审核管理端</span>
-            {pendingReviews > 0 && (
-              <span className="ml-auto rounded-full border border-[#F5DFB0] bg-[#FEF6E6] px-1.5 font-mono text-[11px] font-semibold leading-[18px] text-[#C97A00]">
-                {pendingReviews}
-              </span>
-            )}
-          </Link>
+          {user?.canReview && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className={navLinkClass(pathname.startsWith('/admin'))}
+            >
+              <IconShieldCheck size={16} stroke={1.8} />
+              <span>审核管理端</span>
+            </Link>
+          )}
 
           <Link
             href="/about"
@@ -207,10 +201,10 @@ export function AppShellLayout({
                     className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#168A5C]"
                     title={user.isMock ? '本地免登录模拟态' : '已通过浙大统一身份认证'}
                   />
-                  <span className="truncate">{user.nickname || user.name}</span>
+                  <span className="truncate">{user.displayName}</span>
                 </div>
                 <span className="mt-0.5 block truncate font-mono text-[11px] text-[#647080]">
-                  {user.zjuId} · {user.isMock ? 'DEV_MOCK' : '统一认证'}
+                  {user.isMock ? 'DEV_MOCK' : '统一认证'}
                 </span>
               </div>
               <Link

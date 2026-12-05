@@ -1,3 +1,4 @@
+import { requirePageAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +8,9 @@ export const dynamic = 'force-dynamic';
  * 对应问卷 B「专业学习经验分享」与问卷 C「对外交流经验分享」
  */
 export default async function ArticlesPlaceholderPage() {
+  await requirePageAccess('member');
   const articles = await prisma.article.findMany({
+    where: { status: 'PUBLISHED' },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
@@ -32,7 +35,7 @@ export default async function ArticlesPlaceholderPage() {
         数据库 `Article` 表已按《专业学习经验分享》《对外交流经验分享》两份问卷完整建表，一期先聚焦课程评价与资料库闭环，二期可随时在左侧导航开启本专栏。
       </p>
       <div className="rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4 text-[13px] text-[#424D5C]">
-        当前已预留示例稿件：{articles.length} 篇（
+        已发布稿件：{articles.length} 篇（
         {articles.map((a) => `${a.manuscriptCode} ${a.title}`).join(' / ') || '暂无'}）
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { requirePageAccess } from '@/lib/auth';
+import { attachmentUrl, citationText, httpUrl, mockStorageKey } from '@/lib/links';
 import { prisma } from '@/lib/prisma';
 import {
   computeCourseMetrics,
@@ -82,7 +84,8 @@ function toPublicReview(
     signatureMode: normalizeSignatureMode(r.signatureMode),
     displayAuthor: sanitizePublicAuthor(r.signatureMode, r.displayAuthor),
     sourceType: (r.sourceType as SourceType) || 'ORIGINAL',
-    sourceUrlOrCitation: r.sourceUrlOrCitation,
+    sourceUrlOrCitation: citationText(r.sourceUrlOrCitation),
+    sourceHref: httpUrl(r.sourceUrlOrCitation),
     sourceAttributionNote: r.sourceAttributionNote,
     ratingRecommend: r.ratingRecommend,
     ratingDifficulty: r.ratingDifficulty,
@@ -92,8 +95,8 @@ function toPublicReview(
     submissionMode: (r.submissionMode as SubmissionMode) || 'INLINE_TEXT',
     contentMarkdown: r.contentMarkdown,
     documentFileName: r.documentFileName,
-    documentFileUrl: r.documentFileUrl,
-    externalContentUrl: r.externalContentUrl,
+    documentFileUrl: attachmentUrl(r.documentFileUrl),
+    externalContentUrl: httpUrl(r.externalContentUrl),
     externalAccessNote: r.externalAccessNote,
     recommendedResources: r.recommendedResources,
     upvotes,
@@ -132,8 +135,9 @@ function toPublicResource(res: {
     resourceKind: res.resourceKind === 'EXTERNAL_LINK' ? 'EXTERNAL_LINK' : 'FILE',
     fileName: res.fileName,
     fileSizeBytes: res.fileSizeBytes,
-    storageKey: res.storageKey,
-    externalUrl: res.externalUrl,
+    storageKey: mockStorageKey(res.storageKey),
+    fileUrl: attachmentUrl(res.storageKey),
+    externalUrl: httpUrl(res.externalUrl),
     accessNote: res.accessNote,
     term: res.term,
     displayAuthor: sanitizePublicAuthor(res.signatureMode, res.displayAuthor),
@@ -143,26 +147,19 @@ function toPublicResource(res: {
 }
 
 /** 左侧导航栏徽标只读统计 */
-export async function getShellMeta(): Promise<{
-  totalCourses: number;
-  pendingReviews: number;
-}> {
-  const [totalCourses, pendingReviews] = await Promise.all([
-    prisma.course.count(),
-    prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
-  ]);
-  return { totalCourses, pendingReviews };
+export async function getShellMeta(): Promise<{ totalCourses: number }> {
+  return { totalCourses: await prisma.course.count() };
 }
 
 /**
  * 1. 首页总览只读查询（前端包 A 直接调用）
  */
 export async function getHomeData(currentUserId?: string): Promise<HomeData> {
+  await requirePageAccess('member');
   const [
     totalCourses,
     totalReviews,
     totalResources,
-    pendingReviews,
     latestReviewsRaw,
     latestResourcesRaw,
     coursesRaw,
@@ -171,7 +168,6 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
     prisma.course.count(),
     prisma.review.count({ where: { status: 'PUBLISHED' } }),
     prisma.courseResource.count({ where: { status: 'PUBLISHED' } }),
-    prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
     prisma.review.findMany({
       where: { status: 'PUBLISHED' },
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
@@ -307,7 +303,6 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
       totalCourses,
       totalReviews,
       totalResources,
-      pendingReviews,
     },
     defaultCollegeCode: primaryCollege?.code ?? 'CBEIS',
     defaultEntryYear: defaultPlan?.entryYear ?? 2025,
@@ -323,6 +318,7 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
  * 2. 全校公共课程池只读查询（前端包 A 直接调用）
  */
 export async function getCourses(params: CoursesFilterParams = {}): Promise<CoursesResult> {
+  await requirePageAccess('catalog');
   const coursesRaw = await prisma.course.findMany({
     include: {
       teachers: { include: { teacher: { select: { id: true, name: true } } } },
@@ -427,6 +423,7 @@ export async function getCurriculum(params?: {
   entryYear?: number;
   planId?: string;
 }): Promise<CurriculumResult> {
+  await requirePageAccess('catalog');
   const colleges = await prisma.college.findMany({
     orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
     select: {
@@ -560,6 +557,7 @@ export async function getCurriculum(params?: {
 export async function getTeacherCourses(
   teacherId: string,
 ): Promise<TeacherCoursesResult | null> {
+  await requirePageAccess('catalog');
   const teacher = await prisma.teacher.findUnique({
     where: { id: teacherId },
     include: {
@@ -628,6 +626,7 @@ export async function getCourseDetail(
   code: string,
   currentUserId?: string,
 ): Promise<CourseDetailResult | null> {
+  await requirePageAccess('member');
   const course = await prisma.course.findUnique({
     where: { code },
     include: {

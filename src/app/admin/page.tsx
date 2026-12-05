@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { requireAdminUser } from '@/lib/auth';
 import { REVIEW_STATUS_LABELS, SIGNATURE_MODE_LABELS, SUBMISSION_MODE_LABELS } from '@/types/domain';
 import type { ReviewStatus, SignatureMode, SubmissionMode } from '@/types/domain';
 
@@ -10,15 +10,12 @@ export const dynamic = 'force-dynamic';
  * 后台审核工作台、批量导入台与系统权限设置占位
  */
 export default async function AdminPage() {
-  const [user, queueReviews, stagedArticles] = await Promise.all([
-    getCurrentUser().catch(() => null),
-    prisma.review.findMany({
-      where: { status: { in: ['PENDING', 'STAGED', 'NEEDS_REVISION'] } },
-      orderBy: { createdAt: 'desc' },
-      include: { course: { select: { code: true, name: true } } },
-    }),
-    prisma.article.count(),
-  ]);
+  const user = await requireAdminUser();
+  const queueReviews = await prisma.review.findMany({
+    where: { status: { in: ['PENDING', 'STAGED', 'NEEDS_REVISION'] } },
+    orderBy: { createdAt: 'desc' },
+    include: { course: { select: { code: true, name: true } } },
+  });
 
   return (
     <div className="space-y-6">
@@ -31,7 +28,7 @@ export default async function AdminPage() {
             后台审核与批量导入管理端
           </h1>
           <p className="mt-1 text-[13px] text-[#647080]">
-            当前操作员：{user ? `${user.name} (${user.zjuId} · ${user.role})` : '未登录'} · 二期经验专栏预留稿件数：{stagedArticles}
+            当前操作员：{user.name}（{user.role}）
           </p>
         </div>
       </div>
