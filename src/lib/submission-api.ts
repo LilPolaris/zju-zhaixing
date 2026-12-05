@@ -24,6 +24,11 @@ export async function readForm<T extends z.ZodTypeAny>(request: Request, schema:
   return parsed.data;
 }
 
+export function isManuscriptWriteConflict(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError &&
+    ['P2002', 'P2034', 'P1008', 'P2028'].includes(error.code);
+}
+
 export async function manuscriptResponse(action: () => Promise<Response>) {
   try {
     return await action();
@@ -31,8 +36,7 @@ export async function manuscriptResponse(action: () => Promise<Response>) {
     if (error instanceof ManuscriptError) {
       return NextResponse.json({ ok: false, code: error.code, error: error.message, ...error.details }, { status: error.status });
     }
-    if (error instanceof Prisma.PrismaClientKnownRequestError &&
-      ['P2002', 'P2034', 'P1008', 'P2028'].includes(error.code)) {
+    if (isManuscriptWriteConflict(error)) {
       return NextResponse.json({ ok: false, code: 'RETRY', error: '提交冲突，请刷新后重试' }, { status: 409 });
     }
     throw error;
