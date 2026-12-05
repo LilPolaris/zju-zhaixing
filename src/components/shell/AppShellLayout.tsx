@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   IconBook,
   IconEdit,
@@ -24,13 +24,50 @@ interface AppShellLayoutProps {
   totalCourses: number;
 }
 
+const navLinkClass = (active: boolean) =>
+  [
+    'flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-[13.5px] transition-colors',
+    active
+      ? 'bg-[#EEF5FD] font-semibold text-[#003F88]'
+      : 'font-medium text-[#424D5C] hover:bg-[#F7F9FB] hover:text-[#16202C]',
+  ].join(' ');
+
+type SubmitNavigationProps = { pathname: string; onNavigate: () => void };
+
+function SubmitModeLinks(props: SubmitNavigationProps) {
+  return <SubmitLinks {...props} isFiles={useSearchParams().get('mode') === 'files'} />;
+}
+
+function SubmitLinks({ pathname, onNavigate, isFiles = false }: SubmitNavigationProps & { isFiles?: boolean }) {
+  return (
+    <>
+      <Link
+        href="/submit?mode=review"
+        onClick={onNavigate}
+        className={navLinkClass(pathname === '/submit' && !isFiles)}
+      >
+        <IconEdit size={16} stroke={1.8} />
+        <span>写评价</span>
+      </Link>
+
+      <Link
+        href="/submit?mode=files"
+        onClick={onNavigate}
+        className={navLinkClass(pathname === '/submit' && isFiles)}
+      >
+        <IconUpload size={16} stroke={1.8} />
+        <span>上传资料</span>
+      </Link>
+    </>
+  );
+}
+
 export function AppShellLayout({
   children,
   user,
   totalCourses,
 }: AppShellLayoutProps) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
@@ -58,21 +95,11 @@ export function AppShellLayout({
     return <>{children}</>;
   }
 
-  const submitMode = searchParams.get('mode');
-
   const handleGlobalSearch = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = searchValue.trim();
     router.push(trimmed ? `/courses?q=${encodeURIComponent(trimmed)}` : '/courses');
   };
-
-  const navLinkClass = (active: boolean) =>
-    [
-      'flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-[13.5px] transition-colors',
-      active
-        ? 'bg-[#EEF5FD] font-semibold text-[#003F88]'
-        : 'font-medium text-[#424D5C] hover:bg-[#F7F9FB] hover:text-[#16202C]',
-    ].join(' ');
 
   return (
     <div className="min-h-screen bg-white text-[#16202C]">
@@ -148,23 +175,9 @@ export function AppShellLayout({
             投稿共建
           </div>
 
-          <Link
-            href="/submit?mode=review"
-            onClick={() => setMobileOpen(false)}
-            className={navLinkClass(pathname === '/submit' && submitMode !== 'files')}
-          >
-            <IconEdit size={16} stroke={1.8} />
-            <span>写评价</span>
-          </Link>
-
-          <Link
-            href="/submit?mode=files"
-            onClick={() => setMobileOpen(false)}
-            className={navLinkClass(pathname === '/submit' && submitMode === 'files')}
-          >
-            <IconUpload size={16} stroke={1.8} />
-            <span>上传资料</span>
-          </Link>
+          <Suspense fallback={<SubmitLinks pathname={pathname} onNavigate={() => setMobileOpen(false)} />}>
+            <SubmitModeLinks pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+          </Suspense>
 
           <div className="px-2.5 pb-1 pt-3.5 text-[11px] font-medium tracking-[0.04em] text-[#647080]">
             平台与管理
