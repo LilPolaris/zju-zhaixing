@@ -1,5 +1,6 @@
 import { requirePageAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { publishedArticle } from '@/lib/publication';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function ArticlesPlaceholderPage() {
   await requirePageAccess('member');
   const articles = await prisma.article.findMany({
-    where: { status: 'PUBLISHED' },
+    where: publishedArticle,
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,

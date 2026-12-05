@@ -436,8 +436,8 @@ async function main() {
       ratingExam: 3, // 有效考核难度打分 #2
       ratingGain: 5,
       submissionMode: 'EXTERNAL_LINK',
-      externalContentUrl: 'https://www.cc98.org/topic/5900001',
-      externalAccessNote: 'CC98 校内直连，无需提取码；内含个人整理的模电思维导图。',
+      externalContentUrl: 'https://example.com/circuit-review',
+      externalAccessNote: '本地联调用示例链接。',
       rewardEligible: true,
     },
     {
@@ -463,11 +463,15 @@ async function main() {
     },
   ];
 
-  // 补齐 7 篇（共 10 篇），考核难度均为 null（保持考核难度有效样本 = 2 < 4）
+  // 每篇演示短评独立绑定合成账号，考核难度留空，保留 2 / 10 的验收场景。
   for (let i = 4; i <= 10; i += 1) {
+    const zjuId = 'demo-rating-' + i;
+    const author = await prisma.user.upsert({
+      where: { zjuId }, update: {}, create: { zjuId, name: '示例投稿人 ' + i },
+    });
     circuitReviews.push({
       manuscriptCode: `ZX-2026-00${String(i).padStart(2, '0')}`,
-      authorUserId: i % 2 === 0 ? studentUser.id : reviewerUser.id,
+      authorUserId: author.id,
       term: i % 2 === 0 ? '2025-2026学年秋冬' : '2024-2025学年秋冬',
       teacherNamesText: i % 3 === 0 ? '王老师' : '陈老师、李老师',
       campusesJson: JSON.stringify(['紫金港']),
@@ -493,6 +497,10 @@ async function main() {
       create: {
         ...rev,
         courseId: circuitId,
+        ratingTerm: rev.authorUserId ? rev.term : null,
+        handbookAuthorization: '演示稿件手册收录授权',
+        websiteAuthorization: '演示稿件网站发布授权',
+        watermarkChecked: Boolean(rev.documentFileUrl),
         sourceType: 'ORIGINAL',
         rightsConfirmed: true,
         status: 'PUBLISHED',
@@ -510,8 +518,9 @@ async function main() {
       create: {
         manuscriptCode: code,
         courseId: imgCourseId,
-        authorUserId: studentUser.id,
+        authorUserId: idx === 0 ? studentUser.id : reviewerUser.id,
         term: '2025-2026学年春夏',
+        ratingTerm: '2025-2026学年春夏',
         teacherNamesText: '许老师',
         campusesJson: JSON.stringify(['玉泉']),
         signatureMode: 'NICKNAME',
@@ -540,6 +549,9 @@ async function main() {
       courseId: courseMap.get('21120180')!,
       authorUserId: studentUser.id,
       term: '2025-2026学年春夏',
+      ratingTerm: '2025-2026学年春夏',
+      handbookAuthorization: '演示稿件手册收录授权',
+      websiteAuthorization: '演示稿件网站发布授权',
       teacherNamesText: '陈老师',
       campusesJson: JSON.stringify(['玉泉']),
       signatureMode: 'NICKNAME',
@@ -579,12 +591,13 @@ async function main() {
       ratingExam: null,
       ratingGain: 5,
       submissionMode: 'EXTERNAL_LINK',
-      externalContentUrl: 'https://feishu.cn/docx/example-sensor-review-2026',
-      externalAccessNote: '公开只读飞书文档，二审确认后可直接发布至课程评价栏。',
+      externalContentUrl: 'https://example.com/sensor-review-2026',
+      externalAccessNote: '本地联调用示例链接。二审须另行核对网站发布授权。',
       rightsConfirmed: true,
       rewardEligible: true,
       status: 'STAGED',
       importBatchId: 'BATCH-2026-SEED-01',
+      handbookAuthorization: '演示历史问卷 Q27 已确认',
     },
   });
 

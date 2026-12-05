@@ -5,6 +5,7 @@ import {
   type DimensionStat,
   type SignatureMode,
 } from '@/types/domain';
+import { normalizeTerm } from '@/lib/terms';
 
 interface RatingSample {
   ratingRecommend: number | null;
@@ -12,6 +13,13 @@ interface RatingSample {
   ratingWorkload: number | null;
   ratingExam: number | null;
   ratingGain: number | null;
+  authorUserId: string | null;
+  term: string;
+  ratingTerm: string | null;
+  ratingExcluded: boolean;
+  supplementTo: string | null;
+  manuscriptCode: string;
+  createdAt: Date;
 }
 
 const DIMENSION_META: Array<{
@@ -32,14 +40,28 @@ const DIMENSION_META: Array<{
  * 某维度有效打分 < 4 份时，仅隐藏该维度的均值、柱长与分布，不影响其余达标维度。
  */
 export function computeCourseMetrics(samples: RatingSample[]): CourseMetricsSummary {
+  const ordered = [...samples].sort((a, b) =>
+    Number(Boolean(b.ratingTerm)) - Number(Boolean(a.ratingTerm)) ||
+    a.createdAt.getTime() - b.createdAt.getTime() || a.manuscriptCode.localeCompare(b.manuscriptCode));
+  const seen = new Set<string>();
+  const eligible = ordered.filter((sample) => {
+    if (sample.ratingExcluded || sample.supplementTo) return false;
+    if (!sample.authorUserId) return true;
+    const term = sample.ratingTerm ?? normalizeTerm(sample.term);
+    if (!term) return false;
+    const key = JSON.stringify([sample.authorUserId, term]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const dimensions: DimensionStat[] = DIMENSION_META.map((meta) => {
     const dist: [number, number, number, number, number] = [0, 0, 0, 0, 0];
     let sum = 0;
     let validCount = 0;
 
-    for (const s of samples) {
+    for (const s of eligible) {
       const val = s[meta.field];
-      if (typeof val === 'number' && val >= 1 && val <= 5) {
+      if (typeof val === 'number' && Number.isInteger(val) && val >= 1 && val <= 5) {
         validCount += 1;
         sum += val;
         dist[val - 1] += 1;

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { publishedReview } from '@/lib/publication';
 
 const voteSchema = z.object({
   value: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
@@ -36,12 +37,12 @@ export async function POST(
     );
   }
 
-  const review = await prisma.review.findUnique({
-    where: { id: reviewId },
-    select: { id: true, status: true },
+  const review = await prisma.review.findFirst({
+    where: { id: reviewId, ...publishedReview },
+    select: { id: true },
   });
 
-  if (!review || review.status !== 'PUBLISHED') {
+  if (!review) {
     return NextResponse.json({ ok: false, error: '该评价不存在或尚未发布' }, { status: 404 });
   }
 

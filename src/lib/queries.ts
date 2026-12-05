@@ -1,6 +1,8 @@
 import { requirePageAccess } from '@/lib/auth';
 import { attachmentUrl, citationText, httpUrl, mockStorageKey } from '@/lib/links';
 import { prisma } from '@/lib/prisma';
+import { publishedReview } from '@/lib/publication';
+import { ratingSampleSelect } from '@/lib/rating-fields';
 import {
   computeCourseMetrics,
   normalizeSignatureMode,
@@ -166,10 +168,10 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
     primaryCollege,
   ] = await Promise.all([
     prisma.course.count(),
-    prisma.review.count({ where: { status: 'PUBLISHED' } }),
+    prisma.review.count({ where: publishedReview }),
     prisma.courseResource.count({ where: { status: 'PUBLISHED' } }),
     prisma.review.findMany({
-      where: { status: 'PUBLISHED' },
+      where: publishedReview,
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       take: 6,
       include: {
@@ -189,14 +191,8 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
       include: {
         teachers: { include: { teacher: { select: { id: true, name: true } } } },
         reviews: {
-          where: { status: 'PUBLISHED' },
-          select: {
-            ratingRecommend: true,
-            ratingDifficulty: true,
-            ratingWorkload: true,
-            ratingExam: true,
-            ratingGain: true,
-          },
+          where: publishedReview,
+          select: ratingSampleSelect,
         },
         resources: {
           where: { status: 'PUBLISHED' },
@@ -222,14 +218,8 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
                           include: { teacher: { select: { id: true, name: true } } },
                         },
                         reviews: {
-                          where: { status: 'PUBLISHED' },
-                          select: {
-                            ratingRecommend: true,
-                            ratingDifficulty: true,
-                            ratingWorkload: true,
-                            ratingExam: true,
-                            ratingGain: true,
-                          },
+                          where: publishedReview,
+                          select: ratingSampleSelect,
                         },
                         resources: {
                           where: { status: 'PUBLISHED' },
@@ -323,14 +313,8 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
     include: {
       teachers: { include: { teacher: { select: { id: true, name: true } } } },
       reviews: {
-        where: { status: 'PUBLISHED' },
-        select: {
-          ratingRecommend: true,
-          ratingDifficulty: true,
-          ratingWorkload: true,
-          ratingExam: true,
-          ratingGain: true,
-        },
+        where: publishedReview,
+        select: ratingSampleSelect,
       },
       resources: {
         where: { status: 'PUBLISHED' },
@@ -491,14 +475,8 @@ export async function getCurriculum(params?: {
                 include: {
                   teachers: { include: { teacher: { select: { id: true, name: true } } } },
                   reviews: {
-                    where: { status: 'PUBLISHED' },
-                    select: {
-                      ratingRecommend: true,
-                      ratingDifficulty: true,
-                      ratingWorkload: true,
-                      ratingExam: true,
-                      ratingGain: true,
-                    },
+                    where: publishedReview,
+                    select: ratingSampleSelect,
                   },
                   resources: {
                     where: { status: 'PUBLISHED' },
@@ -567,14 +545,8 @@ export async function getTeacherCourses(
             include: {
               teachers: { include: { teacher: { select: { id: true, name: true } } } },
               reviews: {
-                where: { status: 'PUBLISHED' },
-                select: {
-                  ratingRecommend: true,
-                  ratingDifficulty: true,
-                  ratingWorkload: true,
-                  ratingExam: true,
-                  ratingGain: true,
-                },
+                where: publishedReview,
+                select: ratingSampleSelect,
               },
               resources: {
                 where: { status: 'PUBLISHED' },
@@ -657,7 +629,7 @@ export async function getCourseDetail(
         include: { relatedCourse: { select: { code: true, name: true } } },
       },
       reviews: {
-        where: { status: 'PUBLISHED' },
+        where: publishedReview,
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
         include: {
           course: { select: { code: true, name: true } },

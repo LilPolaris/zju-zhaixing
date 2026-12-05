@@ -174,6 +174,9 @@ model Review {
   manuscriptCode String  @unique // 唯一稿件编号，如 ZX-2026-0104
   courseId       String
   authorUserId   String? // 历史问卷来稿尚未绑定校内账号时可为 null
+  ratingTerm     String? // 关联账号的评分占位。历史重复稿及补充稿留空
+  ratingExcluded Boolean @default(false)
+  supplementTo   String? // 已发布原稿编号
 
   // --- 基本修读信息 (Q1-Q7) ---
   term                String  // Q2 修读学年及学期，如 2025-2026学年秋冬
@@ -214,6 +217,9 @@ model Review {
   externalAccessNote   String? // Q25 必要的访问说明/提取码
   recommendedResources String? // Q26 推荐资源、相关链接或补充素材
   rightsConfirmed      Boolean @default(false) // Q27 内容使用确认
+  handbookAuthorization String?
+  websiteAuthorization  String?
+  watermarkChecked      Boolean @default(false)
   internalNote         String? // Q28 其他补充或沟通需求（仅后台可见）
 
   // --- 审核、发布与原编号返修 ---
@@ -233,6 +239,7 @@ model Review {
   votes     ReviewVote[]
   resources CourseResource[]
 
+  @@unique([authorUserId, courseId, ratingTerm])
   @@index([courseId, status])
   @@index([authorUserId, status])
   @@index([status, publishedAt])
@@ -251,6 +258,11 @@ model ReviewVote {
 
   @@unique([reviewId, userId])
   @@index([reviewId])
+}
+
+model ManuscriptSequence {
+  prefix String @id
+  number Int
 }
 
 // ============================================================================
@@ -276,9 +288,14 @@ model CourseResource {
   signatureMode   String    @default("ANONYMOUS") // REAL_NAME | NICKNAME | ANONYMOUS
   displayAuthor   String?
   rightsConfirmed Boolean   @default(false)
+  handbookAuthorization String?
+  websiteAuthorization String?
   watermarkChecked Boolean  @default(false) // 后台隐私水印核查标记
   status          String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
   reviewComment   String?
+  revisionCount   Int       @default(0)
+  reviewedById    String?
+  reviewedAt      DateTime?
   downloadCount   Int       @default(0)
   publishedAt     DateTime?
   createdAt       DateTime  @default(now())
@@ -289,6 +306,7 @@ model CourseResource {
   uploader User?   @relation(fields: [uploaderUserId], references: [id], onDelete: SetNull)
 
   @@index([courseId, status])
+  @@index([uploaderUserId, status])
   @@index([status, publishedAt])
 }
 
@@ -339,6 +357,9 @@ model Article {
   externalAccessNote    String?
   recommendedResources  String?
   rightsConfirmed       Boolean @default(false)
+  handbookAuthorization String?
+  websiteAuthorization  String?
+  watermarkChecked      Boolean @default(false)
   internalNote          String? // 严禁下发前台
 
   // --- 审核与发布 ---

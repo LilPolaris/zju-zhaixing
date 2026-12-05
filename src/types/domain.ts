@@ -338,8 +338,11 @@ export interface CourseDetailResult {
 // ============================================================================
 
 export interface CreateReviewPayload {
-  /** 原编号返修时传入已有 manuscriptCode；新投稿留空 */
+  /** 原编号返修时同时传入稿号和当前修订次数 */
   manuscriptCode?: string;
+  revisionCount?: number;
+  /** 已发布原稿的补充稿沿用课程与修读学期，评分留空 */
+  supplementTo?: string | null;
   courseCode: string;
   term: string;
   teacherNamesText: string;
@@ -380,6 +383,26 @@ export interface CreateReviewResponse {
   rewardEligible: boolean;
   message: string;
 }
+
+export interface ResourceSubmissionFields {
+  title: string;
+  category: ResourceCategory;
+  resourceKind: 'FILE' | 'EXTERNAL_LINK';
+  fileName?: string | null;
+  fileSizeBytes?: number | null;
+  mimeType?: string | null;
+  fileUrl?: string | null;
+  externalUrl?: string | null;
+  accessNote?: string | null;
+  term?: string | null;
+  signatureMode: SignatureMode;
+  displayAuthor?: string | null;
+  rightsConfirmed: boolean;
+}
+
+export type SubmitResourcePayload =
+  | { courseCode: string; items: ResourceSubmissionFields[] }
+  | { manuscriptCode: string; revisionCount: number; item: ResourceSubmissionFields };
 
 export interface VoteReviewPayload {
   /** 1 = 赞同，-1 = 反对，0 = 取消投票 */
