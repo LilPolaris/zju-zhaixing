@@ -11,7 +11,7 @@ export function httpUrl(value: string | null | undefined): string | null {
 
 export function citationText(value: string | null | undefined): string | null {
   const input = value?.trim();
-  if (!input || /^(?:[a-z][a-z\d+.-]*:(?!\s)|[a-z][a-z\d+.-]*:\s*\/\/|[/\\]{2})/i.test(input)) {
+  if (!input || /^(?:(?:https?|javascript|data|vbscript|file|blob|mailto|tel)\s*:|[a-z][a-z\d+.-]*:\s*\/\/|[/\\]{2})/i.test(input)) {
     return httpUrl(input);
   }
   return input;
