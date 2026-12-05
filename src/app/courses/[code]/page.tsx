@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { getVoterKey } from '@/lib/security';
 import { getCourseDetail } from '@/lib/queries';
 import { VoteButtons } from '@/components/course-detail/VoteButtons';
+import { ResourceCardActions } from '@/components/course-detail/ResourceCardActions';
+import { CurriculumMappingsList } from '@/components/course-detail/CurriculumMappingsList';
 import { RESOURCE_CATEGORY_LABELS, SUBMISSION_MODE_LABELS } from '@/types/domain';
 
 export const dynamic = 'force-dynamic';
@@ -80,15 +82,7 @@ export default async function CourseDetailPage({
                 {contextMapping.changeBadge ? `（${contextMapping.changeBadge}）` : ''}
               </div>
             ) : data.curriculumMappings.length > 0 ? (
-              <div className="space-y-1">
-                <div className="font-medium text-[#16202C]">各年级培养方案安排：</div>
-                {data.curriculumMappings.slice(0, 4).map((m) => (
-                  <div key={m.id}>
-                    {m.entryYear}级{m.track} · {m.moduleName} {m.category} · {m.recommendedTerm ?? '见方案'}
-                    {m.changeBadge ? `（${m.changeBadge}）` : ''}
-                  </div>
-                ))}
-              </div>
+              <CurriculumMappingsList mappings={data.curriculumMappings} />
             ) : (
               <div>全校公共课程池课程</div>
             )}
@@ -238,9 +232,17 @@ export default async function CourseDetailPage({
 
       {/* 学习资料库 */}
       <section className="space-y-3">
-        <h2 className="text-[16px] font-semibold text-[#16202C]">
-          学习资料库（{data.resources.length}）
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-[16px] font-semibold text-[#16202C]">
+            学习资料库（{data.resources.length}）
+          </h2>
+          <Link
+            href={`/submit?mode=files&course=${data.course.code}`}
+            className="text-[12.5px] font-medium text-[#0B5CAD] hover:underline"
+          >
+            + 分享该课资料外链
+          </Link>
+        </div>
         <div className="divide-y divide-[#F0F2F5] rounded-xl border border-[#E8ECF1] bg-white">
           {data.resources.length === 0 ? (
             <div className="p-5 text-[13px] text-[#647080]">暂无已发布学习资料。</div>
@@ -248,20 +250,27 @@ export default async function CourseDetailPage({
             data.resources.map((res) => (
               <div
                 key={res.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-[13px]"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-[13px]"
               >
-                <div>
-                  <span className="mr-2 rounded bg-[#F7F9FB] px-2 py-0.5 text-[11px] text-[#647080]">
-                    {RESOURCE_CATEGORY_LABELS[res.category]}
-                  </span>
-                  <span className="font-medium text-[#16202C]">{res.title}</span>
-                  <span className="ml-2 text-[12px] text-[#8C96A4]">
-                    by {res.displayAuthor}
-                  </span>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11px] text-[#647080]">
+                      {RESOURCE_CATEGORY_LABELS[res.category]}
+                    </span>
+                    <span className="font-medium text-[#16202C]">{res.title}</span>
+                    <span className="text-[12px] text-[#8C96A4]">by {res.displayAuthor}</span>
+                    {res.term && (
+                      <span className="font-mono text-[11.5px] text-[#8C96A4]">{res.term}</span>
+                    )}
+                  </div>
+                  {res.accessNote && (
+                    <p className="text-[12px] text-[#647080]">说明：{res.accessNote}</p>
+                  )}
                 </div>
-                <span className="font-mono text-[12px] text-[#647080]">
-                  {res.term ?? '通用'} · 下载 {res.downloadCount}
-                </span>
+                <ResourceCardActions
+                  externalUrl={res.externalUrl}
+                  accessCode={res.accessCode}
+                />
               </div>
             ))
           )}

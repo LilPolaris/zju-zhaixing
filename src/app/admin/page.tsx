@@ -1,18 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/auth';
-import {
-  RESOURCE_CATEGORY_LABELS,
-  REVIEW_STATUS_LABELS,
-  SIGNATURE_MODE_LABELS,
-  SUBMISSION_MODE_LABELS,
-} from '@/types/domain';
-import type {
-  ResourceCategory,
-  ReviewStatus,
-  SignatureMode,
-  SubmissionMode,
-} from '@/types/domain';
+import { AdminQueueClient } from './AdminQueueClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +31,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [queueReviews, queueResources, stagedArticles] = await Promise.all([
+  const [queueReviews, queueResources, publishedCounts, stagedArticles] = await Promise.all([
     prisma.review.findMany({
       where: { status: { in: ['PENDING', 'STAGED', 'NEEDS_REVISION'] } },
       orderBy: { createdAt: 'desc' },
@@ -53,6 +42,10 @@ export default async function AdminPage() {
       orderBy: { createdAt: 'desc' },
       include: { course: { select: { code: true, name: true } } },
     }),
+    Promise.all([
+      prisma.review.count({ where: { status: 'PUBLISHED' } }),
+      prisma.courseResource.count({ where: { status: 'PUBLISHED' } }),
+    ]),
     prisma.article.count(),
   ]);
 
@@ -67,7 +60,9 @@ export default async function AdminPage() {
             后台审核与批量导入管理端
           </h1>
           <p className="mt-1 text-[13px] text-[#647080]">
-            当前操作员：{admin.name}（{admin.isMock ? 'DEV_ADMIN_MOCK' : admin.role}） · 二期经验专栏预留稿件数：{stagedArticles}
+            当前操作员：{admin.name}（{admin.isMock ? 'DEV_ADMIN_MOCK' : admin.role}） · 已发布评价{' '}
+            {publishedCounts[0]} 篇 · 已发布资料 {publishedCounts[1]} 份 · 二期专栏预留{' '}
+            {stagedArticles} 篇
           </p>
         </div>
         <Link
@@ -78,124 +73,54 @@ export default async function AdminPage() {
         </Link>
       </div>
 
-      {/* 待审核课程评价 */}
-      <section className="rounded-xl border border-[#E8ECF1] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E8ECF1] px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold text-[#16202C]">
-            待审核与待发布评价（{queueReviews.length}）
-          </h2>
-          <span className="text-[12px] text-[#647080]">
-            免登录投稿的课程评价将实时出现在此队列
-          </span>
-        </div>
-
-        <div className="divide-y divide-[#F0F2F5]">
-          {queueReviews.length === 0 ? (
-            <div className="px-5 py-8 text-center text-[13px] text-[#647080]">
-              当前暂无待审核或待发布评价。
-            </div>
-          ) : (
-            queueReviews.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[12px] font-semibold text-[#003F88]">
-                      {item.manuscriptCode}
-                    </span>
-                    <span className="rounded-full border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 text-[11px] font-medium text-[#C97A00]">
-                      {REVIEW_STATUS_LABELS[item.status as ReviewStatus] ?? item.status}
-                    </span>
-                    <span className="font-medium text-[#16202C]">
-                      {item.course.code} {item.course.name}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-3 text-[12px] text-[#647080]">
-                    <span>
-                      署名：{SIGNATURE_MODE_LABELS[item.signatureMode as SignatureMode] ?? item.signatureMode}
-                      {item.displayAuthor ? `（${item.displayAuthor}）` : ''}
-                      {item.rewardEligible ? ' [可发奖]' : ' [免发奖]'}
-                    </span>
-                    <span>
-                      形态：{SUBMISSION_MODE_LABELS[item.submissionMode as SubmissionMode] ?? item.submissionMode}
-                    </span>
-                    <span>
-                      内部核对：{item.internalName || item.internalStudentId || item.internalContact
-                        ? [item.internalName, item.internalStudentId, item.internalContact].filter(Boolean).join(' / ')
-                        : '未填'}
-                    </span>
-                  </div>
-                </div>
-                <span className="font-mono text-[11.5px] text-[#8C96A4]">{item.term}</span>
-              </div>
-            ))
-          )}
-        </div>
-      </section>
-
-      {/* 待审核学习资料外链 */}
-      <section className="rounded-xl border border-[#E8ECF1] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E8ECF1] px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold text-[#16202C]">
-            待审核学习资料外链（{queueResources.length}）
-          </h2>
-          <span className="text-[12px] text-[#647080]">
-            通过 POST /api/resources 提交的外链与提取码
-          </span>
-        </div>
-
-        <div className="divide-y divide-[#F0F2F5]">
-          {queueResources.length === 0 ? (
-            <div className="px-5 py-8 text-center text-[13px] text-[#647080]">
-              当前暂无待审核资料外链。
-            </div>
-          ) : (
-            queueResources.map((res) => (
-              <div
-                key={res.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[12px] font-semibold text-[#003F88]">
-                      {res.manuscriptCode || res.id}
-                    </span>
-                    <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11px] text-[#424D5C]">
-                      {RESOURCE_CATEGORY_LABELS[res.category as ResourceCategory] ?? res.category}
-                    </span>
-                    <span className="font-medium text-[#16202C]">{res.title}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-3 text-[12px] text-[#647080]">
-                    <span>
-                      课程：{res.course.code} {res.course.name}
-                    </span>
-                    {res.externalUrl && (
-                      <a
-                        href={res.externalUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[#0B5CAD] underline"
-                      >
-                        测试外链
-                      </a>
-                    )}
-                    {res.accessCode && (
-                      <span className="font-mono text-[#16202C]">提取码：{res.accessCode}</span>
-                    )}
-                    <span>
-                      内部核对：{res.internalName || res.internalStudentId || res.internalContact
-                        ? [res.internalName, res.internalStudentId, res.internalContact].filter(Boolean).join(' / ')
-                        : '未填'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </section>
+      <AdminQueueClient
+        reviews={queueReviews.map((item) => ({
+          id: item.id,
+          manuscriptCode: item.manuscriptCode,
+          courseCode: item.course.code,
+          courseName: item.course.name,
+          term: item.term,
+          teacherNamesText: item.teacherNamesText,
+          signatureMode: item.signatureMode,
+          displayAuthor: item.displayAuthor,
+          rewardEligible: item.rewardEligible,
+          internalName: item.internalName,
+          internalStudentId: item.internalStudentId,
+          internalContact: item.internalContact,
+          submissionMode: item.submissionMode,
+          contentMarkdown: item.contentMarkdown,
+          externalContentUrl: item.externalContentUrl,
+          externalAccessNote: item.externalAccessNote,
+          sourceType: item.sourceType,
+          sourceUrlOrCitation: item.sourceUrlOrCitation,
+          status: item.status,
+          revisionCount: item.revisionCount,
+          reviewComment: item.reviewComment,
+          createdAt: item.createdAt.toISOString(),
+        }))}
+        resources={queueResources.map((res) => ({
+          id: res.id,
+          manuscriptCode: res.manuscriptCode,
+          courseCode: res.course.code,
+          courseName: res.course.name,
+          title: res.title,
+          category: res.category,
+          term: res.term,
+          externalUrl: res.externalUrl,
+          accessCode: res.accessCode,
+          accessNote: res.accessNote,
+          signatureMode: res.signatureMode,
+          displayAuthor: res.displayAuthor,
+          rewardEligible: res.rewardEligible,
+          internalName: res.internalName,
+          internalStudentId: res.internalStudentId,
+          internalContact: res.internalContact,
+          status: res.status,
+          revisionCount: res.revisionCount,
+          reviewComment: res.reviewComment,
+          createdAt: res.createdAt.toISOString(),
+        }))}
+      />
     </div>
   );
 }

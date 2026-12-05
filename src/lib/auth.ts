@@ -4,41 +4,55 @@ import type { AuthSessionUser, UserRole } from '@/types/domain';
 
 export const ADMIN_COOKIE_NAME = 'zx_admin_session';
 
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
 function isValidRole(value: string | undefined): value is UserRole {
   return value === 'USER' || value === 'REVIEWER' || value === 'ADMIN';
 }
 
-function getSigningSecret(): string {
-  return (
-    process.env.ADMIN_SESSION_SECRET?.trim() ||
-    process.env.ADMIN_PASSWORD?.trim() ||
-    'dev-local-admin-secret-only'
-  );
+/**
+ * 读取签名密钥：
+ * - 生产环境必须配置独立的 ADMIN_SESSION_SECRET，严禁回退到硬编码默认密钥；
+ * - 仅非生产本地开发可回退到开发默认密钥。
+ */
+function getSigningSecret(): string | null {
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (secret && secret.length >= 16) {
+    return secret;
+  }
+  if (IS_PRODUCTION) {
+    return null;
+  }
+  return secret || 'dev-local-admin-secret-only';
 }
 
-function signPayload(payloadB64: string): string {
-  return createHmac('sha256', getSigningSecret())
-    .update(payloadB64)
-    .digest('base64url');
+function signPayload(payloadB64: string, secret: string): string {
+  return createHmac('sha256', secret).update(payloadB64).digest('base64url');
 }
 
-export function createAdminSessionToken(label = '审核管理员'): string {
+export function createAdminSessionToken(label = '审核管理员'): string | null {
+  const secret = getSigningSecret();
+  if (!secret) return null;
+
   const payload = {
     role: 'ADMIN' as const,
     name: label,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 天有效
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = signPayload(payloadB64);
+  const sig = signPayload(payloadB64, secret);
   return `${payloadB64}.${sig}`;
 }
 
 export function verifyAdminSessionToken(token: string | undefined): AuthSessionUser | null {
   if (!token) return null;
+  const secret = getSigningSecret();
+  if (!secret) return null;
+
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, sig] = parts;
-  const expected = signPayload(payloadB64);
+  const expected = signPayload(payloadB64, secret);
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
@@ -79,6 +93,12 @@ export function verifyAdminPassword(input: string): { ok: boolean; error?: strin
       error: '服务端尚未配置 ADMIN_PASSWORD 环境变量，请在 Vercel / .env 中设置管理员口令',
     };
   }
+  if (!getSigningSecret()) {
+    return {
+      ok: false,
+      error: '生产环境必须配置至少 16 位的 ADMIN_SESSION_SECRET 签名密钥，已拒绝签发会话',
+    };
+  }
   const a = Buffer.from(input);
   const b = Buffer.from(configured);
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
@@ -89,8 +109,8 @@ export function verifyAdminPassword(input: string): { ok: boolean; error?: strin
 
 /**
  * 获取当前后台管理员会话（前台浏览与投稿全面免登录，仅 /admin 审核端调用）：
- * - 当 DEV_AUTH_MOCK=true 时，本地开发自动直通管理员态；
- * - 线上关闭 DEV_AUTH_MOCK 后，严格校验 HttpOnly 签名 Cookie（zx_admin_session）。
+ * - 生产环境强制关闭 DEV_AUTH_MOCK，且未配置 ADMIN_SESSION_SECRET 时直接拒绝会话；
+ * - 仅非生产本地开发开启 DEV_AUTH_MOCK=true 时允许直通管理员态。
  */
 export async function getAdminSession(): Promise<AuthSessionUser | null> {
   const cookieStore = await cookies();
@@ -100,7 +120,7 @@ export async function getAdminSession(): Promise<AuthSessionUser | null> {
     return verified;
   }
 
-  if (process.env.DEV_AUTH_MOCK === 'true') {
+  if (!IS_PRODUCTION && process.env.DEV_AUTH_MOCK === 'true') {
     const rawRole = process.env.DEV_AUTH_MOCK_ROLE || 'ADMIN';
     const role: UserRole = rawRole === 'REVIEWER' ? 'REVIEWER' : 'ADMIN';
     return {
@@ -119,7 +139,7 @@ export async function getAdminSession(): Promise<AuthSessionUser | null> {
   return null;
 }
 
-/** 向后兼容别名（供历史组件或页面引用） */
+/** 向后兼容别名 */
 export async function getCurrentUser(): Promise<AuthSessionUser | null> {
   return getAdminSession();
 }

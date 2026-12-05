@@ -1,0 +1,734 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import {
+  RESOURCE_CATEGORY_LABELS,
+  REVIEW_STATUS_LABELS,
+  SIGNATURE_MODE_LABELS,
+  SUBMISSION_MODE_LABELS,
+  type ResourceCategory,
+  type ReviewStatus,
+  type SignatureMode,
+  type SubmissionMode,
+} from '@/types/domain';
+
+export interface AdminReviewItem {
+  id: string;
+  manuscriptCode: string;
+  courseCode: string;
+  courseName: string;
+  term: string;
+  teacherNamesText: string;
+  signatureMode: string;
+  displayAuthor: string | null;
+  rewardEligible: boolean;
+  internalName: string | null;
+  internalStudentId: string | null;
+  internalContact: string | null;
+  submissionMode: string;
+  contentMarkdown: string | null;
+  externalContentUrl: string | null;
+  externalAccessNote: string | null;
+  sourceType: string;
+  sourceUrlOrCitation: string | null;
+  status: string;
+  revisionCount: number;
+  reviewComment: string | null;
+  createdAt: string;
+}
+
+export interface AdminResourceItem {
+  id: string;
+  manuscriptCode: string | null;
+  courseCode: string;
+  courseName: string;
+  title: string;
+  category: string;
+  term: string | null;
+  externalUrl: string | null;
+  accessCode: string | null;
+  accessNote: string | null;
+  signatureMode: string;
+  displayAuthor: string | null;
+  rewardEligible: boolean;
+  internalName: string | null;
+  internalStudentId: string | null;
+  internalContact: string | null;
+  status: string;
+  revisionCount: number;
+  reviewComment: string | null;
+  createdAt: string;
+}
+
+interface Props {
+  reviews: AdminReviewItem[];
+  resources: AdminResourceItem[];
+}
+
+export function AdminQueueClient({ reviews, resources }: Props) {
+  const router = useRouter();
+  const [filter, setFilter] = useState<'QUEUE' | 'REVISION'>('QUEUE');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [returnTargetId, setReturnTargetId] = useState<string | null>(null);
+  const [returnReason, setReturnReason] = useState('');
+  const [draft, setDraft] = useState<{
+    title?: string;
+    contentMarkdown?: string;
+    externalUrl?: string;
+    accessCode?: string;
+    accessNote?: string;
+  }>({});
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const visibleReviews = reviews.filter((r) =>
+    filter === 'QUEUE'
+      ? r.status === 'PENDING' || r.status === 'STAGED'
+      : r.status === 'NEEDS_REVISION',
+  );
+  const visibleResources = resources.filter((r) =>
+    filter === 'QUEUE'
+      ? r.status === 'PENDING' || r.status === 'STAGED'
+      : r.status === 'NEEDS_REVISION',
+  );
+
+  const submitAction = async (payload: Record<string, unknown>, itemId: string) => {
+    setBusyId(itemId);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/admin/moderate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: json.error || '操作失败' });
+        return;
+      }
+      setFeedback({ type: 'ok', text: json.message || '操作成功' });
+      setEditingId(null);
+      setReturnTargetId(null);
+      setReturnReason('');
+      router.refresh();
+    } catch {
+      setFeedback({ type: 'err', text: '网络请求失败，请稍后重试' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-lg border border-[#E8ECF1] bg-[#F7F9FB] p-1 text-[13px]">
+          <button
+            type="button"
+            onClick={() => setFilter('QUEUE')}
+            className={[
+              'rounded-md px-3 py-1.5 font-medium transition-colors',
+              filter === 'QUEUE'
+                ? 'bg-white text-[#003F88] shadow-xs'
+                : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            待审核 / 待发布（
+            {reviews.filter((r) => r.status === 'PENDING' || r.status === 'STAGED').length +
+              resources.filter((r) => r.status === 'PENDING' || r.status === 'STAGED').length}
+            ）
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('REVISION')}
+            className={[
+              'rounded-md px-3 py-1.5 font-medium transition-colors',
+              filter === 'REVISION'
+                ? 'bg-white text-[#003F88] shadow-xs'
+                : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            退回修改中（
+            {reviews.filter((r) => r.status === 'NEEDS_REVISION').length +
+              resources.filter((r) => r.status === 'NEEDS_REVISION').length}
+            ）
+          </button>
+        </div>
+
+        {feedback && (
+          <div
+            className={[
+              'rounded-lg border px-3 py-1.5 text-[12.5px]',
+              feedback.type === 'ok'
+                ? 'border-[#168A5C]/30 bg-[#E8F6EF] text-[#168A5C]'
+                : 'border-[#D13D38]/30 bg-[#FCECEB] text-[#D13D38]',
+            ].join(' ')}
+          >
+            {feedback.text}
+          </div>
+        )}
+      </div>
+
+      {/* 课程评价审核列表 */}
+      <section className="rounded-xl border border-[#E8ECF1] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E8ECF1] px-5 py-3.5">
+          <h2 className="text-[15px] font-semibold text-[#16202C]">
+            课程评价（{visibleReviews.length}）
+          </h2>
+          <span className="text-[12px] text-[#647080]">
+            支持审阅全文、行内微调/原编号修订、发布与退回
+          </span>
+        </div>
+
+        <div className="divide-y divide-[#F0F2F5]">
+          {visibleReviews.length === 0 ? (
+            <div className="px-5 py-8 text-center text-[13px] text-[#647080]">
+              当前视图下暂无课程评价。
+            </div>
+          ) : (
+            visibleReviews.map((item) => {
+              const isEditing = editingId === item.id;
+              const isReturning = returnTargetId === item.id;
+              const internalInfo = [
+                item.internalName,
+                item.internalStudentId,
+                item.internalContact,
+              ]
+                .filter(Boolean)
+                .join(' / ');
+
+              return (
+                <div key={item.id} className="space-y-3 px-5 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[12px] font-semibold text-[#003F88]">
+                          {item.manuscriptCode}
+                        </span>
+                        <span className="rounded-full border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 text-[11px] font-medium text-[#C97A00]">
+                          {REVIEW_STATUS_LABELS[item.status as ReviewStatus] ?? item.status}
+                          {item.revisionCount > 0 ? ` · v${item.revisionCount + 1}` : ''}
+                        </span>
+                        <span className="font-medium text-[#16202C]">
+                          {item.courseCode} {item.courseName}
+                        </span>
+                        <span className="font-mono text-[11.5px] text-[#8C96A4]">
+                          {item.term} · {item.teacherNamesText}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-[12px] text-[#647080]">
+                        <span>
+                          署名：{SIGNATURE_MODE_LABELS[item.signatureMode as SignatureMode] ?? item.signatureMode}
+                          {item.displayAuthor ? `（${item.displayAuthor}）` : ''}
+                          {item.rewardEligible ? ' [可发奖]' : ' [免发奖]'}
+                        </span>
+                        <span>
+                          形态：{SUBMISSION_MODE_LABELS[item.submissionMode as SubmissionMode] ?? item.submissionMode}
+                        </span>
+                        <span className="text-[#424D5C]">
+                          内部核对（仅后台可见）：{internalInfo || '未填'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {item.reviewComment && (
+                    <div className="rounded-lg border border-[#F5DFB0] bg-[#FEF6E6] px-3 py-2 text-[12px] text-[#9A5B00]">
+                      上次退回意见：{item.reviewComment}
+                    </div>
+                  )}
+
+                  {/* 正文 / 外链内容预览或行内编辑 */}
+                  {isEditing ? (
+                    <div className="space-y-2.5 rounded-lg border border-[#D6E6F8] bg-[#F7F9FB] p-3.5">
+                      {item.submissionMode === 'INLINE_TEXT' ? (
+                        <label className="block space-y-1 text-[12.5px]">
+                          <span className="font-medium text-[#16202C]">
+                            编辑评价正文（沿用原稿号 {item.manuscriptCode}）
+                          </span>
+                          <textarea
+                            rows={6}
+                            value={draft.contentMarkdown ?? ''}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, contentMarkdown: e.target.value }))
+                            }
+                            className="w-full rounded-lg border border-[#D5DCE4] bg-white p-2.5 text-[13px]"
+                          />
+                        </label>
+                      ) : (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <label className="block space-y-1 text-[12.5px]">
+                            <span className="font-medium text-[#16202C]">稿件外链地址</span>
+                            <input
+                              type="url"
+                              value={draft.externalUrl ?? ''}
+                              onChange={(e) =>
+                                setDraft((prev) => ({ ...prev, externalUrl: e.target.value }))
+                              }
+                              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                            />
+                          </label>
+                          <label className="block space-y-1 text-[12.5px]">
+                            <span className="font-medium text-[#16202C]">访问说明 / 提取码</span>
+                            <input
+                              type="text"
+                              value={draft.accessNote ?? ''}
+                              onChange={(e) =>
+                                setDraft((prev) => ({ ...prev, accessNote: e.target.value }))
+                              }
+                              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                            />
+                          </label>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'REVIEW',
+                                id: item.id,
+                                revisionCount: item.revisionCount,
+                                action: 'REVISE_AND_PUBLISH',
+                                contentMarkdown: draft.contentMarkdown,
+                                externalUrl: draft.externalUrl,
+                                accessNote: draft.accessNote,
+                              },
+                              item.id,
+                            )
+                          }
+                          className="h-8 rounded-lg bg-[#003F88] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#00326D] disabled:opacity-60"
+                        >
+                          保存修改并发布
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'REVIEW',
+                                id: item.id,
+                                revisionCount: item.revisionCount,
+                                action: 'UPDATE',
+                                contentMarkdown: draft.contentMarkdown,
+                                externalUrl: draft.externalUrl,
+                                accessNote: draft.accessNote,
+                              },
+                              item.id,
+                            )
+                          }
+                          className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
+                        >
+                          仅保存修改（回待审）
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="h-8 px-2 text-[12.5px] text-[#647080] hover:text-[#16202C]"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-[#F0F2F5] bg-[#F7F9FB] p-3 text-[13px] text-[#16202C]">
+                      {item.submissionMode === 'EXTERNAL_LINK' ? (
+                        <div className="space-y-1">
+                          <div className="text-[12px] font-medium text-[#003F88]">稿件外链：</div>
+                          {item.externalContentUrl ? (
+                            <a
+                              href={item.externalContentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="break-all text-[#0B5CAD] underline"
+                            >
+                              {item.externalContentUrl}
+                            </a>
+                          ) : (
+                            <span className="text-[#D13D38]">未填写外链</span>
+                          )}
+                          {item.externalAccessNote && (
+                            <div className="text-[12px] text-[#424D5C]">
+                              说明：{item.externalAccessNote}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+                          {item.contentMarkdown || '（正文为空）'}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 退回原因输入框 */}
+                  {isReturning && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#F5C2C0] bg-[#FCECEB]/60 p-3">
+                      <input
+                        type="text"
+                        value={returnReason}
+                        onChange={(e) => setReturnReason(e.target.value)}
+                        placeholder="请输入退回修改原因（如：请补充客观课程内容或删除个人隐私）"
+                        className="h-8 min-w-[260px] flex-1 rounded-md border border-[#D5DCE4] bg-white px-2.5 text-[12.5px]"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyId === item.id || !returnReason.trim()}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'REVIEW',
+                              id: item.id,
+                              revisionCount: item.revisionCount,
+                              action: 'RETURN',
+                              reason: returnReason.trim(),
+                            },
+                            item.id,
+                          )
+                        }
+                        className="h-8 rounded-md bg-[#D13D38] px-3 text-[12.5px] font-medium text-white hover:bg-[#B42318] disabled:opacity-60"
+                      >
+                        确认退回
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReturnTargetId(null);
+                          setReturnReason('');
+                        }}
+                        className="h-8 px-2 text-[12.5px] text-[#647080]"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 操作按钮条 */}
+                  {!isEditing && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'REVIEW',
+                              id: item.id,
+                              revisionCount: item.revisionCount,
+                              action: 'PUBLISH',
+                            },
+                            item.id,
+                          )
+                        }
+                        className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                      >
+                        通过并发布
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(item.id);
+                          setReturnTargetId(null);
+                          setDraft({
+                            contentMarkdown: item.contentMarkdown ?? '',
+                            externalUrl: item.externalContentUrl ?? '',
+                            accessNote: item.externalAccessNote ?? '',
+                          });
+                        }}
+                        className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] hover:bg-[#F7F9FB]"
+                      >
+                        原稿号编辑 / 微调
+                      </button>
+                      {item.status !== 'NEEDS_REVISION' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReturnTargetId(item.id);
+                            setReturnReason('');
+                          }}
+                          className="h-8 rounded-lg border border-[#F5C2C0] bg-white px-3 text-[12.5px] text-[#D13D38] hover:bg-[#FCECEB]"
+                        >
+                          退回修改
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* 学习资料外链审核列表 */}
+      <section className="rounded-xl border border-[#E8ECF1] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E8ECF1] px-5 py-3.5">
+          <h2 className="text-[15px] font-semibold text-[#16202C]">
+            学习资料外链（{visibleResources.length}）
+          </h2>
+          <span className="text-[12px] text-[#647080]">
+            请先点击测试外链与提取码可用性，再通过发布
+          </span>
+        </div>
+
+        <div className="divide-y divide-[#F0F2F5]">
+          {visibleResources.length === 0 ? (
+            <div className="px-5 py-8 text-center text-[13px] text-[#647080]">
+              当前视图下暂无学习资料外链。
+            </div>
+          ) : (
+            visibleResources.map((res) => {
+              const isEditing = editingId === res.id;
+              const isReturning = returnTargetId === res.id;
+              const internalInfo = [
+                res.internalName,
+                res.internalStudentId,
+                res.internalContact,
+              ]
+                .filter(Boolean)
+                .join(' / ');
+
+              return (
+                <div key={res.id} className="space-y-3 px-5 py-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[12px] font-semibold text-[#003F88]">
+                        {res.manuscriptCode || res.id}
+                      </span>
+                      <span className="rounded-full border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 text-[11px] font-medium text-[#C97A00]">
+                        {REVIEW_STATUS_LABELS[res.status as ReviewStatus] ?? res.status}
+                        {res.revisionCount > 0 ? ` · v${res.revisionCount + 1}` : ''}
+                      </span>
+                      <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11px] text-[#424D5C]">
+                        {RESOURCE_CATEGORY_LABELS[res.category as ResourceCategory] ?? res.category}
+                      </span>
+                      <span className="font-medium text-[#16202C]">{res.title}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-3 text-[12px] text-[#647080]">
+                      <span>
+                        课程：{res.courseCode} {res.courseName}
+                      </span>
+                      <span>
+                        署名：{SIGNATURE_MODE_LABELS[res.signatureMode as SignatureMode] ?? res.signatureMode}
+                        {res.displayAuthor ? `（${res.displayAuthor}）` : ''}
+                      </span>
+                      <span className="text-[#424D5C]">
+                        内部核对（仅后台可见）：{internalInfo || '未填'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {res.reviewComment && (
+                    <div className="rounded-lg border border-[#F5DFB0] bg-[#FEF6E6] px-3 py-2 text-[12px] text-[#9A5B00]">
+                      上次退回意见：{res.reviewComment}
+                    </div>
+                  )}
+
+                  {isEditing ? (
+                    <div className="space-y-2.5 rounded-lg border border-[#D6E6F8] bg-[#F7F9FB] p-3.5">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <label className="block space-y-1 text-[12.5px]">
+                          <span className="font-medium text-[#16202C]">资料标题</span>
+                          <input
+                            type="text"
+                            value={draft.title ?? ''}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, title: e.target.value }))
+                            }
+                            className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-[12.5px]">
+                          <span className="font-medium text-[#16202C]">提取码（选填）</span>
+                          <input
+                            type="text"
+                            value={draft.accessCode ?? ''}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, accessCode: e.target.value }))
+                            }
+                            className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 font-mono text-[13px]"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-[12.5px] sm:col-span-2">
+                          <span className="font-medium text-[#16202C]">外链地址 *</span>
+                          <input
+                            type="url"
+                            value={draft.externalUrl ?? ''}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, externalUrl: e.target.value }))
+                            }
+                            className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-[12.5px] sm:col-span-2">
+                          <span className="font-medium text-[#16202C]">访问说明</span>
+                          <input
+                            type="text"
+                            value={draft.accessNote ?? ''}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, accessNote: e.target.value }))
+                            }
+                            className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === res.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'RESOURCE',
+                                id: res.id,
+                                revisionCount: res.revisionCount,
+                                action: 'REVISE_AND_PUBLISH',
+                                title: draft.title,
+                                externalUrl: draft.externalUrl,
+                                accessCode: draft.accessCode,
+                                accessNote: draft.accessNote,
+                              },
+                              res.id,
+                            )
+                          }
+                          className="h-8 rounded-lg bg-[#003F88] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#00326D] disabled:opacity-60"
+                        >
+                          保存修改并发布
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="h-8 px-2 text-[12.5px] text-[#647080]"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#F0F2F5] bg-[#F7F9FB] px-3.5 py-2.5 text-[12.5px]">
+                      {res.externalUrl ? (
+                        <a
+                          href={res.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all font-medium text-[#0B5CAD] underline"
+                        >
+                          {res.externalUrl}
+                        </a>
+                      ) : (
+                        <span className="text-[#D13D38]">缺少外链地址</span>
+                      )}
+                      {res.accessCode && (
+                        <span className="rounded bg-white px-2 py-0.5 font-mono text-[#16202C] ring-1 ring-[#D5DCE4]">
+                          提取码：{res.accessCode}
+                        </span>
+                      )}
+                      {res.accessNote && (
+                        <span className="text-[#647080]">说明：{res.accessNote}</span>
+                      )}
+                    </div>
+                  )}
+
+                  {isReturning && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#F5C2C0] bg-[#FCECEB]/60 p-3">
+                      <input
+                        type="text"
+                        value={returnReason}
+                        onChange={(e) => setReturnReason(e.target.value)}
+                        placeholder="请输入退回修改原因（如：链接已失效或缺少提取码）"
+                        className="h-8 min-w-[260px] flex-1 rounded-md border border-[#D5DCE4] bg-white px-2.5 text-[12.5px]"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyId === res.id || !returnReason.trim()}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'RESOURCE',
+                              id: res.id,
+                              revisionCount: res.revisionCount,
+                              action: 'RETURN',
+                              reason: returnReason.trim(),
+                            },
+                            res.id,
+                          )
+                        }
+                        className="h-8 rounded-md bg-[#D13D38] px-3 text-[12.5px] font-medium text-white hover:bg-[#B42318] disabled:opacity-60"
+                      >
+                        确认退回
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReturnTargetId(null);
+                          setReturnReason('');
+                        }}
+                        className="h-8 px-2 text-[12.5px] text-[#647080]"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  )}
+
+                  {!isEditing && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={busyId === res.id}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'RESOURCE',
+                              id: res.id,
+                              revisionCount: res.revisionCount,
+                              action: 'PUBLISH',
+                            },
+                            res.id,
+                          )
+                        }
+                        className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                      >
+                        通过并发布
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(res.id);
+                          setReturnTargetId(null);
+                          setDraft({
+                            title: res.title,
+                            externalUrl: res.externalUrl ?? '',
+                            accessCode: res.accessCode ?? '',
+                            accessNote: res.accessNote ?? '',
+                          });
+                        }}
+                        className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] hover:bg-[#F7F9FB]"
+                      >
+                        修改外链 / 提取码
+                      </button>
+                      {res.status !== 'NEEDS_REVISION' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReturnTargetId(res.id);
+                            setReturnReason('');
+                          }}
+                          className="h-8 rounded-lg border border-[#F5C2C0] bg-white px-3 text-[12.5px] text-[#D13D38] hover:bg-[#FCECEB]"
+                        >
+                          退回修改
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

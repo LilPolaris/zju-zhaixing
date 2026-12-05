@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAdminSession } from '@/lib/auth';
-import { generateReviewManuscriptCode } from '@/lib/manuscript';
+import { allocateManuscriptCode, manuscriptTransaction } from '@/lib/manuscript';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
@@ -283,13 +283,15 @@ export async function POST(request: Request) {
     });
   }
 
-  const manuscriptCode = await generateReviewManuscriptCode(2026);
-  const created = await prisma.review.create({
-    data: {
-      ...commonFields,
-      manuscriptCode,
-      authorUserId: null,
-    },
+  const created = await manuscriptTransaction(async (tx) => {
+    const manuscriptCode = await allocateManuscriptCode(tx, 'REVIEW', 2026);
+    return tx.review.create({
+      data: {
+        ...commonFields,
+        manuscriptCode,
+        authorUserId: null,
+      },
+    });
   });
 
   return NextResponse.json(

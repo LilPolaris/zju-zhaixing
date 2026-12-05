@@ -47,6 +47,12 @@ export async function POST(request: Request) {
   }
 
   const token = createAdminSessionToken(parsed.data.label || '审核管理员');
+  if (!token) {
+    return NextResponse.json(
+      { ok: false, error: '服务端缺少至少 16 位的 ADMIN_SESSION_SECRET 签名密钥，无法签发会话' },
+      { status: 500 },
+    );
+  }
   const response = NextResponse.json({ ok: true, message: '管理员登录成功' });
   response.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,

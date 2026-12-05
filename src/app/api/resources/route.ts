@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { generateResourceManuscriptCode } from '@/lib/manuscript';
+import { allocateManuscriptCode, manuscriptTransaction } from '@/lib/manuscript';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
@@ -102,29 +102,31 @@ export async function POST(request: Request) {
   }
 
   const isAnonymous = data.signatureMode === 'ANONYMOUS';
-  const manuscriptCode = await generateResourceManuscriptCode(2026);
 
-  const created = await prisma.courseResource.create({
-    data: {
-      manuscriptCode,
-      courseId: course.id,
-      uploaderUserId: null,
-      title: data.title,
-      category: data.category,
-      resourceKind: 'EXTERNAL_LINK',
-      externalUrl: data.externalUrl,
-      accessCode: data.accessCode?.trim() || null,
-      accessNote: data.accessNote?.trim() || null,
-      term: data.term?.trim() || null,
-      signatureMode: data.signatureMode,
-      displayAuthor: isAnonymous ? null : data.displayAuthor?.trim() || null,
-      internalName: data.internalName?.trim() || null,
-      internalStudentId: data.internalStudentId?.trim() || null,
-      internalContact: data.internalContact?.trim() || null,
-      rewardEligible: !isAnonymous,
-      rightsConfirmed: true,
-      status: 'PENDING',
-    },
+  const created = await manuscriptTransaction(async (tx) => {
+    const manuscriptCode = await allocateManuscriptCode(tx, 'RESOURCE', 2026);
+    return tx.courseResource.create({
+      data: {
+        manuscriptCode,
+        courseId: course.id,
+        uploaderUserId: null,
+        title: data.title,
+        category: data.category,
+        resourceKind: 'EXTERNAL_LINK',
+        externalUrl: data.externalUrl,
+        accessCode: data.accessCode?.trim() || null,
+        accessNote: data.accessNote?.trim() || null,
+        term: data.term?.trim() || null,
+        signatureMode: data.signatureMode,
+        displayAuthor: isAnonymous ? null : data.displayAuthor?.trim() || null,
+        internalName: data.internalName?.trim() || null,
+        internalStudentId: data.internalStudentId?.trim() || null,
+        internalContact: data.internalContact?.trim() || null,
+        rewardEligible: !isAnonymous,
+        rightsConfirmed: true,
+        status: 'PENDING',
+      },
+    });
   });
 
   return NextResponse.json(

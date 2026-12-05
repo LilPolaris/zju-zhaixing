@@ -281,6 +281,7 @@ model CourseResource {
   rightsConfirmed   Boolean   @default(false)
   watermarkChecked  Boolean   @default(false) // 后台隐私水印核查标记
   status            String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
+  revisionCount     Int       @default(0) // 原编号返修次数
   reviewComment     String?
   downloadCount     Int       @default(0)
   publishedAt       DateTime?
@@ -364,10 +365,15 @@ model Article {
 // ============================================================================
 
 model SystemSetting {
-  key         String   @id // 如 ACCESS_MODE (WHITELIST | ZJU_ALL | PUBLIC_CATALOG), ARTICLES_ENABLED
+  key         String   @id // 如 ACCESS_MODE, ARTICLES_ENABLED
   value       String
   description String?
   updatedAt   DateTime @updatedAt
+}
+
+model ManuscriptSequence {
+  prefix String @id // 如 ZX-2026- / ZX-FILE-2026-
+  number Int    @default(0)
 }
 
 model AuditLog {
