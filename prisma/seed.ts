@@ -272,7 +272,7 @@ async function main() {
   const cbeisId = collegeMap.get('CBEIS')!;
   for (const entryYear of [2021, 2022, 2023, 2024, 2025, 2026]) {
     const plan = await prisma.curriculumPlan.upsert({
-      where: { collegeId_entryYear: { collegeId: cbeisId, entryYear } },
+      where: { collegeId_entryYear_track: { collegeId: cbeisId, entryYear, track: '' } },
       update: { title: `生物医学工程与仪器科学学院 ${entryYear}级培养方案` },
       create: {
         collegeId: cbeisId,
@@ -350,7 +350,7 @@ async function main() {
         const courseId = courseMap.get(item.code);
         if (!courseId) continue;
         await prisma.curriculumCourse.upsert({
-          where: { moduleId_courseId: { moduleId: mod.id, courseId } },
+          where: { moduleId_courseId_category: { moduleId: mod.id, courseId, category: '' } },
           update: {
             recommendedTerm: item.term,
             changeBadge: item.badge ?? null,

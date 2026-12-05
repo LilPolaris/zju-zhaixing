@@ -1,6 +1,4 @@
-# 准生产 / 正式环境 PostgreSQL 16 参考配置
-# 使用方式：docker compose up -d db
-# 然后将 prisma/schema.prisma 的 provider 改为 "postgresql" 并在 .env 中配置 PostgreSQL DATABASE_URL
+name: zju-zhaixing
 
 services:
   db:
@@ -9,10 +7,15 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: zhaixing
-      POSTGRES_PASSWORD: zhaixing_change_me
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: zhaixing
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zhaixing -d zhaixing"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     volumes:
       - pgdata:/var/lib/postgresql/data
 

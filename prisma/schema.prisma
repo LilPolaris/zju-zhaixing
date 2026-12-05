@@ -1,6 +1,6 @@
 // ZJU 摘星课程导航 — Prisma 数据模型定义
 // 本地开发默认使用 SQLite (file:./dev.db) 实现零配置一键启动；
-// 准生产/正式环境使用 PostgreSQL 16：将下方 provider 改为 "postgresql" 并配置 DATABASE_URL 即可无缝迁移。
+// PostgreSQL 16 联调时，prisma.config.ts 根据 DATABASE_URL 生成同模型的 PostgreSQL schema。
 
 generator client {
   provider = "prisma-client-js"
@@ -121,6 +121,7 @@ model CurriculumPlan {
   id          String   @id @default(cuid())
   collegeId   String
   entryYear   Int      // 入学年级，如 2021..2026
+  track       String   @default("") // 普通方案为空，特色班保留班型名
   title       String   // 如 生仪学院 2025级培养方案
   versionNote String?
   isActive    Boolean  @default(true)
@@ -130,7 +131,7 @@ model CurriculumPlan {
   college College            @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   modules CurriculumModule[]
 
-  @@unique([collegeId, entryYear])
+  @@unique([collegeId, entryYear, track])
 }
 
 model CurriculumModule {
@@ -150,15 +151,17 @@ model CurriculumCourse {
   id              String  @id @default(cuid())
   moduleId        String
   courseId        String
+  category        String  @default("") // 原表课程类别，如微辅修、辅修专业（项目）
+  planCredits     String? // 本方案列出的学分或学分表达式
   recommendedTerm String? // 建议修读学期，如 大二秋冬
   changeBadge     String? // 变更角标，如 2025级起调至大三秋冬 / 2024级起删除
-  isRequired      Boolean @default(true)
+  isRequired      Boolean? @default(true) // 原表未注明必选修时保留空值
   sortOrder       Int     @default(0)
 
   module CurriculumModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   course Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-  @@unique([moduleId, courseId])
+  @@unique([moduleId, courseId, category])
   @@index([courseId])
 }
 

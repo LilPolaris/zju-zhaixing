@@ -44,19 +44,19 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[12px] font-medium text-[#647080]">年级：</span>
-          {data.availableYears.map((yr) => (
-            <Link
-              key={yr}
-              href={`/curriculum?college=${collegeCode}&year=${yr}`}
+          {data.plans.map((plan) => (
+            <a
+              key={plan.id}
+              href={`/curriculum?college=${collegeCode}&year=${plan.entryYear}&plan=${plan.id}`}
               className={[
                 'rounded-md px-2.5 py-1 font-mono text-[12px] font-medium transition-colors',
-                yr === data.selectedYear
+                plan.id === data.selectedPlanId
                   ? 'bg-[#EEF5FD] text-[#003F88] ring-1 ring-[#0B5CAD]/30'
                   : 'bg-white text-[#424D5C] hover:bg-[#F2F5F9]',
               ].join(' ')}
             >
-              {yr}级
-            </Link>
+              {plan.entryYear}级{plan.track || (data.plans.some((p) => p.entryYear === plan.entryYear && p.track) ? '普通班' : '')}
+            </a>
           ))}
         </div>
       </div>
@@ -77,9 +77,9 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
 
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {mod.courses.map((course) => (
-                <Link
-                  key={course.code}
-                  href={`/courses/${course.code}?college=${collegeCode}&year=${data.selectedYear ?? ''}`}
+                <a
+                  key={course.mappingId}
+                  href={`/courses/${course.code}?college=${collegeCode}&year=${data.selectedYear ?? ''}&mapping=${course.mappingId}`}
                   className="rounded-xl border border-[#E8ECF1] bg-white p-4 transition-colors hover:border-[#0B5CAD]"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -94,6 +94,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
                   </div>
                   <div className="mt-1.5 text-[14.5px] font-semibold text-[#16202C]">
                     {course.name}
+                    {course.category && <small className="ml-2 text-[#647080]">{course.category}</small>}
                   </div>
                   {course.changeBadge && (
                     <div className="mt-1.5 inline-block rounded border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 text-[11px] font-medium text-[#C97A00]">
@@ -109,7 +110,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
                       · {course.reviewCount} 评
                     </span>
                   </div>
-                </Link>
+                </a>
               ))}
             </div>
           </section>

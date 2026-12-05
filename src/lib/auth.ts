@@ -21,9 +21,10 @@ export async function getCurrentUser(): Promise<AuthSessionUser | null> {
     const rawRole = process.env.DEV_AUTH_MOCK_ROLE || 'ADMIN';
     const role: UserRole = isValidRole(rawRole) ? rawRole : 'ADMIN';
 
-    const user = await prisma.user.upsert({
-      where: { zjuId: mockZjuId },
-      update: {},
+    const where = { zjuId: mockZjuId };
+    const user = await prisma.user.findUnique({ where }) ?? await prisma.user.upsert({
+      where,
+      update: { zjuId: mockZjuId },
       create: {
         zjuId: mockZjuId,
         name: '求是小星',

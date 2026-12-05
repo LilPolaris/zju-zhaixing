@@ -23,6 +23,7 @@ next-env.d.ts
 *.db
 *.sqlite
 *.sqlite3
+/prisma/postgresql.generated.prisma
 uploads_tmp/
 
 # 编辑器与系统文件
