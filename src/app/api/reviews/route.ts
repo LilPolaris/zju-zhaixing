@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getCurrentUser } from '@/lib/auth';
+import { getAdminSession } from '@/lib/auth';
 import { generateReviewManuscriptCode } from '@/lib/manuscript';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
 const nullableScore = z.number().int().min(1).max(5).nullable().optional();
 
 const createReviewSchema = z
   .object({
+    /** 蜜罐字段：正常用户留空，用于拦截自动灌水脚本 */
+    website: z.string().max(100).optional(),
     manuscriptCode: z.string().trim().min(3).max(40).optional(),
     courseCode: z.string().trim().min(1, '请关联课程号'),
     term: z.string().trim().min(2, '请填写修读学年及学期').max(60),
@@ -29,6 +32,9 @@ const createReviewSchema = z
     finalGrade: z.string().trim().max(40).optional(),
     signatureMode: z.enum(['REAL_NAME', 'NICKNAME', 'ANONYMOUS']),
     displayAuthor: z.string().trim().max(60).optional(),
+    internalName: z.string().trim().max(60).optional(),
+    internalStudentId: z.string().trim().max(32).optional(),
+    internalContact: z.string().trim().max(100).optional(),
     authorCollege: z.string().trim().max(80).optional(),
     sourceType: z.enum(['ORIGINAL', 'CC98_REPOST', 'AUTHORIZED_REPOST']).default('ORIGINAL'),
     sourceUrlOrCitation: z.string().trim().max(500).optional(),
@@ -38,7 +44,7 @@ const createReviewSchema = z
     ratingWorkload: nullableScore,
     ratingExam: nullableScore,
     ratingGain: nullableScore,
-    submissionMode: z.enum(['INLINE_TEXT', 'DOCUMENT_FILE', 'EXTERNAL_LINK']),
+    submissionMode: z.enum(['INLINE_TEXT', 'EXTERNAL_LINK', 'DOCUMENT_FILE']),
     contentMarkdown: z.string().max(40000).optional(),
     documentFileName: z.string().trim().max(200).optional(),
     documentFileUrl: z.string().trim().max(500).optional(),
@@ -46,7 +52,7 @@ const createReviewSchema = z
     externalAccessNote: z.string().trim().max(300).optional(),
     recommendedResources: z.string().max(5000).optional(),
     rightsConfirmed: z.literal(true, {
-      errorMap: () => ({ message: '请先勾选内容使用授权与隐私水印确认声明' }),
+      errorMap: () => ({ message: '请先勾选内容使用授权与隐私自查确认声明' }),
     }),
     internalNote: z.string().max(2000).optional(),
   })
@@ -65,6 +71,17 @@ const createReviewSchema = z
         message: '转载稿件必须填写原文链接或可核对的出处',
       });
     }
+    if (
+      data.sourceUrlOrCitation?.trim() &&
+      /^https?:|javascript:|data:/i.test(data.sourceUrlOrCitation.trim()) &&
+      !isSafeHttpUrl(data.sourceUrlOrCitation)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sourceUrlOrCitation'],
+        message: '转载链接仅支持 http:// 或 https:// 协议',
+      });
+    }
     if (data.submissionMode === 'INLINE_TEXT' && !data.contentMarkdown?.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -72,30 +89,38 @@ const createReviewSchema = z
         message: '选择直接填写正文时，正文不能为空',
       });
     }
-    if (data.submissionMode === 'DOCUMENT_FILE' && !data.documentFileUrl?.trim()) {
+    if (data.submissionMode === 'DOCUMENT_FILE') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ['documentFileUrl'],
-        message: '选择上传评价文档时，请先上传附件',
+        path: ['submissionMode'],
+        message: '站内已取消文件直传，请选择「提供稿件外链」并粘贴网盘/文档链接与提取码',
       });
     }
-    if (data.submissionMode === 'EXTERNAL_LINK' && !data.externalContentUrl?.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['externalContentUrl'],
-        message: '选择提供稿件链接时，必须填写可访问链接',
-      });
+    if (data.submissionMode === 'EXTERNAL_LINK') {
+      if (!data.externalContentUrl?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['externalContentUrl'],
+          message: '选择提供稿件外链时，必须填写可访问链接',
+        });
+      } else if (!isSafeHttpUrl(data.externalContentUrl)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['externalContentUrl'],
+          message: '外链地址必须以 http:// 或 https:// 开头',
+        });
+      }
     }
   });
 
 /**
  * GET /api/reviews?mine=1
- * 返回当前登录用户的投稿与返修列表（用于 /submit「我的投稿与返修」面板）
+ * 仅后台管理员可查询稿件状态列表；前台免登录场景无需暴露个人列表
  */
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
+  const admin = await getAdminSession();
+  if (!admin) {
+    return NextResponse.json({ ok: false, error: '仅管理员可查询内部稿件队列' }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
@@ -107,8 +132,8 @@ export async function GET(request: Request) {
   }
 
   const items = await prisma.review.findMany({
-    where: { authorUserId: user.id },
     orderBy: { updatedAt: 'desc' },
+    take: 50,
     select: {
       id: true,
       manuscriptCode: true,
@@ -132,12 +157,16 @@ export async function GET(request: Request) {
 
 /**
  * POST /api/reviews
- * 核心写入接口 1：提交课程评价进入待审核队列（支持原 manuscriptCode 返修重提）
+ * 核心写入接口 1：免登录提交课程评价进入待审核队列（支持管理员按原 manuscriptCode 返修更新）
  */
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`review:${ip}`, 10, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, error: `提交过于频繁，请 ${rate.retryAfterSec} 秒后再试` },
+      { status: 429 },
+    );
   }
 
   let body: unknown;
@@ -161,6 +190,10 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  if (data.website && data.website.trim().length > 0) {
+    return NextResponse.json({ ok: false, error: '请求校验失败' }, { status: 400 });
+  }
+
   const course = await prisma.course.findUnique({
     where: { code: data.courseCode },
     select: { id: true, code: true },
@@ -186,10 +219,10 @@ export async function POST(request: Request) {
     finalGrade: data.finalGrade || null,
     signatureMode: data.signatureMode,
     displayAuthor: isAnonymous ? null : data.displayAuthor?.trim() || null,
-    internalName: user.name,
-    internalStudentId: user.zjuId,
-    internalContact: user.email,
-    authorCollege: data.authorCollege || user.college || '生仪学院',
+    internalName: data.internalName?.trim() || null,
+    internalStudentId: data.internalStudentId?.trim() || null,
+    internalContact: data.internalContact?.trim() || null,
+    authorCollege: data.authorCollege || '生仪学院',
     sourceType: data.sourceType,
     sourceUrlOrCitation: data.sourceUrlOrCitation || null,
     sourceAttributionNote: data.sourceAttributionNote || null,
@@ -200,8 +233,8 @@ export async function POST(request: Request) {
     ratingGain: data.ratingGain ?? null,
     submissionMode: data.submissionMode,
     contentMarkdown: data.contentMarkdown || null,
-    documentFileName: data.documentFileName || null,
-    documentFileUrl: data.documentFileUrl || null,
+    documentFileName: null,
+    documentFileUrl: null,
     externalContentUrl: data.externalContentUrl || null,
     externalAccessNote: data.externalAccessNote || null,
     recommendedResources: data.recommendedResources || null,
@@ -211,8 +244,16 @@ export async function POST(request: Request) {
     status: 'PENDING',
   };
 
-  // 原编号返修闭环
+  // 按原稿件编号覆盖返修仅限管理员会话执行，避免免登录任意改写他人稿件
   if (data.manuscriptCode) {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json(
+        { ok: false, error: '按原稿件编号返修请联系管理员在后台更新' },
+        { status: 403 },
+      );
+    }
+
     const existing = await prisma.review.findUnique({
       where: { manuscriptCode: data.manuscriptCode },
     });
@@ -220,12 +261,6 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, error: `未找到原稿件编号 ${data.manuscriptCode}` },
         { status: 404 },
-      );
-    }
-    if (existing.authorUserId !== user.id && user.role !== 'ADMIN') {
-      return NextResponse.json(
-        { ok: false, error: '无权修改他人的稿件编号' },
-        { status: 403 },
       );
     }
 
@@ -244,7 +279,7 @@ export async function POST(request: Request) {
       status: updated.status,
       revisionCount: updated.revisionCount,
       rewardEligible: updated.rewardEligible,
-      message: `已沿用原稿件编号 ${updated.manuscriptCode} 重新提交审核`,
+      message: `已沿用原稿件编号 ${updated.manuscriptCode} 更新并重新进入审核队列`,
     });
   }
 
@@ -253,7 +288,7 @@ export async function POST(request: Request) {
     data: {
       ...commonFields,
       manuscriptCode,
-      authorUserId: user.id,
+      authorUserId: null,
     },
   });
 
@@ -265,7 +300,7 @@ export async function POST(request: Request) {
       status: created.status,
       revisionCount: created.revisionCount,
       rewardEligible: created.rewardEligible,
-      message: `投稿成功，已生成稿件编号 ${created.manuscriptCode} 并进入后台待审核队列`,
+      message: `投稿成功！已生成稿件编号 ${created.manuscriptCode} 并进入后台待审核队列`,
     },
     { status: 201 },
   );

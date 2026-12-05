@@ -28,7 +28,6 @@ model User {
   updatedAt     DateTime @updatedAt
 
   reviews       Review[]
-  votes         ReviewVote[]
   resources     CourseResource[]
   articles      Article[]
   auditLogs     AuditLog[]
@@ -241,48 +240,52 @@ model Review {
 model ReviewVote {
   id        String   @id @default(cuid())
   reviewId  String
-  userId    String
+  voterKey  String   // 匿名访客 Cookie 标识（免登录防连刷）
   value     Int      // 1 = 赞同, -1 = 反对
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([reviewId, userId])
+  @@unique([reviewId, voterKey])
   @@index([reviewId])
 }
 
 // ============================================================================
-// 5. 课程学习资料库（可挂于评价下，也可单独上传或批量导入）
+// 5. 课程学习资料库（纯外链 + 提取码索引，支持随评价附带或独立分享）
 // ============================================================================
 
 model CourseResource {
-  id              String    @id @default(cuid())
-  manuscriptCode  String?   @unique // 独立资料投稿编号，如 ZX-FILE-2026-0001
-  courseId        String
-  reviewId        String?   // 若随评价附带上传则关联 reviewId
-  uploaderUserId  String?
-  title           String
-  category        String    @default("STUDY_NOTES") // SLIDES_SYLLABUS | STUDY_NOTES | PAST_EXAMS | LAB_GUIDE | CC98_LINK | OTHER
-  resourceKind    String    @default("FILE") // FILE | EXTERNAL_LINK
-  fileName        String?
-  fileSizeBytes   Int?
-  mimeType        String?
-  storageKey      String?   // OSS/COS 对象 Key 或本地 Mock 路径
-  externalUrl     String?   // 外链地址（CC98 / 飞书 / 石墨等）
-  accessNote      String?   // 访问说明或提取码
-  term            String?   // 适用学期
-  signatureMode   String    @default("ANONYMOUS") // REAL_NAME | NICKNAME | ANONYMOUS
-  displayAuthor   String?
-  rightsConfirmed Boolean   @default(false)
-  watermarkChecked Boolean  @default(false) // 后台隐私水印核查标记
-  status          String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
-  reviewComment   String?
-  downloadCount   Int       @default(0)
-  publishedAt     DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  manuscriptCode    String?   @unique // 独立资料投稿编号，如 ZX-FILE-2026-0001
+  courseId          String
+  reviewId          String?   // 若随评价附带分享则关联 reviewId
+  uploaderUserId    String?
+  title             String
+  category          String    @default("STUDY_NOTES") // SLIDES_SYLLABUS | STUDY_NOTES | PAST_EXAMS | LAB_GUIDE | CC98_LINK | OTHER
+  resourceKind      String    @default("EXTERNAL_LINK") // EXTERNAL_LINK | FILE（历史兼容）
+  fileName          String?
+  fileSizeBytes     Int?
+  mimeType          String?
+  storageKey        String?   // 历史兼容保留字段
+  externalUrl       String?   // 外链地址（网盘 / 飞书 / 石墨 / CC98 等）
+  accessCode        String?   // 提取码 / 访问密码（独立字段便于一键复制）
+  accessNote        String?   // 访问说明（有效期、网盘类型等）
+  term              String?   // 适用学期
+  signatureMode     String    @default("ANONYMOUS") // REAL_NAME | NICKNAME | ANONYMOUS
+  displayAuthor     String?
+  internalName      String?   // 仅供后台发奖与核对，严禁下发前台
+  internalStudentId String?   // 仅供后台发奖与核对，严禁下发前台
+  internalContact   String?   // 仅供后台返修与发奖联络，严禁下发前台
+  rewardEligible    Boolean   @default(false)
+  rightsConfirmed   Boolean   @default(false)
+  watermarkChecked  Boolean   @default(false) // 后台隐私水印核查标记
+  status            String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
+  reviewComment     String?
+  downloadCount     Int       @default(0)
+  publishedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
   review   Review? @relation(fields: [reviewId], references: [id], onDelete: SetNull)

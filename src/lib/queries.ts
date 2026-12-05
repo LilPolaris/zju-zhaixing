@@ -51,9 +51,9 @@ function toPublicReview(
     recommendedResources: string | null;
     publishedAt: Date | null;
     course: { code: string; name: string };
-    votes: Array<{ userId: string; value: number }>;
+    votes: Array<{ voterKey: string; value: number }>;
   },
-  currentUserId?: string,
+  currentVoterKey?: string,
 ): PublicReviewItem {
   let upvotes = 0;
   let downvotes = 0;
@@ -62,7 +62,7 @@ function toPublicReview(
   for (const v of r.votes) {
     if (v.value > 0) upvotes += 1;
     else if (v.value < 0) downvotes += 1;
-    if (currentUserId && v.userId === currentUserId) {
+    if (currentVoterKey && v.voterKey === currentVoterKey) {
       myVote = v.value > 0 ? 1 : -1;
     }
   }
@@ -114,6 +114,7 @@ function toPublicResource(res: {
   fileSizeBytes: number | null;
   storageKey: string | null;
   externalUrl: string | null;
+  accessCode: string | null;
   accessNote: string | null;
   term: string | null;
   signatureMode: string;
@@ -129,11 +130,12 @@ function toPublicResource(res: {
     courseName: res.course.name,
     title: res.title,
     category: (res.category as ResourceCategory) || 'OTHER',
-    resourceKind: res.resourceKind === 'EXTERNAL_LINK' ? 'EXTERNAL_LINK' : 'FILE',
+    resourceKind: res.resourceKind === 'FILE' ? 'FILE' : 'EXTERNAL_LINK',
     fileName: res.fileName,
     fileSizeBytes: res.fileSizeBytes,
     storageKey: res.storageKey,
     externalUrl: res.externalUrl,
+    accessCode: res.accessCode,
     accessNote: res.accessNote,
     term: res.term,
     displayAuthor: sanitizePublicAuthor(res.signatureMode, res.displayAuthor),
@@ -147,17 +149,18 @@ export async function getShellMeta(): Promise<{
   totalCourses: number;
   pendingReviews: number;
 }> {
-  const [totalCourses, pendingReviews] = await Promise.all([
+  const [totalCourses, pendingReviews, pendingResources] = await Promise.all([
     prisma.course.count(),
     prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
+    prisma.courseResource.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
   ]);
-  return { totalCourses, pendingReviews };
+  return { totalCourses, pendingReviews: pendingReviews + pendingResources };
 }
 
 /**
  * 1. 首页总览只读查询（前端包 A 直接调用）
  */
-export async function getHomeData(currentUserId?: string): Promise<HomeData> {
+export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
   const [
     totalCourses,
     totalReviews,
@@ -178,7 +181,7 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
       take: 6,
       include: {
         course: { select: { code: true, name: true } },
-        votes: { select: { userId: true, value: true } },
+        votes: { select: { voterKey: true, value: true } },
       },
     }),
     prisma.courseResource.findMany({
@@ -313,7 +316,7 @@ export async function getHomeData(currentUserId?: string): Promise<HomeData> {
     defaultEntryYear: defaultPlan?.entryYear ?? 2025,
     availableYears,
     curriculumPreview,
-    latestReviews: latestReviewsRaw.map((r) => toPublicReview(r, currentUserId)),
+    latestReviews: latestReviewsRaw.map((r) => toPublicReview(r, currentVoterKey)),
     latestResources: latestResourcesRaw.map(toPublicResource),
     hotCourses,
   };
@@ -626,7 +629,7 @@ export async function getTeacherCourses(
  */
 export async function getCourseDetail(
   code: string,
-  currentUserId?: string,
+  currentVoterKey?: string,
 ): Promise<CourseDetailResult | null> {
   const course = await prisma.course.findUnique({
     where: { code },
@@ -662,7 +665,7 @@ export async function getCourseDetail(
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
         include: {
           course: { select: { code: true, name: true } },
-          votes: { select: { userId: true, value: true } },
+          votes: { select: { voterKey: true, value: true } },
         },
       },
       resources: {
@@ -717,7 +720,7 @@ export async function getCourseDetail(
       note: f.note,
     })),
     metrics,
-    reviews: course.reviews.map((r) => toPublicReview(r, currentUserId)),
+    reviews: course.reviews.map((r) => toPublicReview(r, currentVoterKey)),
     resources: course.resources.map(toPublicResource),
   };
 }

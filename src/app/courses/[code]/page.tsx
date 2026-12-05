@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { getVoterKey } from '@/lib/security';
 import { getCourseDetail } from '@/lib/queries';
 import { VoteButtons } from '@/components/course-detail/VoteButtons';
 import { RESOURCE_CATEGORY_LABELS, SUBMISSION_MODE_LABELS } from '@/types/domain';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * 核心开发专属目录：src/app/courses/[code]/
- * 课程详情页占位：已接通 getCourseDetail()、五维单维度 <4 保护口径与投票接口
+ * 课程详情页占位：已接通 getCourseDetail()、五维单维度 <4 保护口径与免登录投票接口
  */
 export default async function CourseDetailPage({
   params,
@@ -18,13 +18,13 @@ export default async function CourseDetailPage({
   params: Promise<{ code: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ code }, sp, user] = await Promise.all([
+  const [{ code }, sp, voterKey] = await Promise.all([
     params,
     searchParams,
-    getCurrentUser().catch(() => null),
+    getVoterKey(),
   ]);
 
-  const data = await getCourseDetail(decodeURIComponent(code), user?.id);
+  const data = await getCourseDetail(decodeURIComponent(code), voterKey);
   if (!data) {
     notFound();
   }

@@ -217,6 +217,7 @@ export interface PublicResourceItem {
   fileSizeBytes: number | null;
   storageKey: string | null;
   externalUrl: string | null;
+  accessCode: string | null;
   accessNote: string | null;
   term: string | null;
   displayAuthor: string;
@@ -350,6 +351,9 @@ export interface CreateReviewPayload {
   finalGrade?: string;
   signatureMode: SignatureMode;
   displayAuthor?: string;
+  internalName?: string;
+  internalStudentId?: string;
+  internalContact?: string;
   authorCollege?: string;
   sourceType: SourceType;
   sourceUrlOrCitation?: string;
@@ -392,4 +396,29 @@ export interface VoteReviewResponse {
   upvotes: number;
   downvotes: number;
   netVotes: number;
+}
+
+export interface CreateResourcePayload {
+  courseCode: string;
+  title: string;
+  category: ResourceCategory;
+  externalUrl: string;
+  accessCode?: string;
+  accessNote?: string;
+  term?: string;
+  signatureMode: SignatureMode;
+  displayAuthor?: string;
+  internalName?: string;
+  internalStudentId?: string;
+  internalContact?: string;
+  rightsConfirmed: boolean;
+}
+
+export interface CreateResourceResponse {
+  ok: true;
+  id: string;
+  manuscriptCode: string;
+  status: ReviewStatus;
+  rewardEligible: boolean;
+  message: string;
 }

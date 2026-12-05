@@ -16,13 +16,13 @@ export default function AboutPage() {
       <section className="space-y-2 rounded-xl border border-[#E8ECF1] bg-white p-5 text-[13.5px] leading-relaxed text-[#424D5C]">
         <h2 className="text-[15px] font-semibold text-[#16202C]">项目说明</h2>
         <p>
-          ZJU 摘星课程导航由浙江大学生物医学工程与仪器科学学院学生会出品，作为《生仪摘星手册【课程学业指导手册】（2026版）》官方配套课程评价与学习资料共享平台，面向浙江大学在校师生开放。
+          ZJU 摘星课程导航是一款低门槛、实用化的课程评价与学习资料导航平台，一期覆盖 2021–2026 级培养方案课程，对外归属抬头与鸣谢后续统一补充。
         </p>
         <ul className="list-disc space-y-1 pl-5 text-[13px]">
-          <li>进站强制校内统一身份认证（密码零接触）；</li>
+          <li>点开即用，前台免登录浏览与投稿，仅后台保留审核鉴权；</li>
           <li>以课程为唯一主体，不设教师个人评分或评论区；</li>
-          <li>前台署名可控、后台实名可溯源、先审后发；</li>
-          <li>公共课程池与「学院-年份」培养方案树解耦架构。</li>
+          <li>前台署名可控、先审后发，纯外链+提取码轻量化资料分发；</li>
+          <li>公共课程池与「学院-年份-班型」培养方案树解耦架构。</li>
         </ul>
       </section>
 

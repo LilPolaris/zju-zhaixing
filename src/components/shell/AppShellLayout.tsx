@@ -21,14 +21,14 @@ import type { AuthSessionUser } from '@/types/domain';
 
 interface AppShellLayoutProps {
   children: ReactNode;
-  user: AuthSessionUser | null;
+  admin: AuthSessionUser | null;
   totalCourses: number;
   pendingReviews: number;
 }
 
 export function AppShellLayout({
   children,
-  user,
+  admin,
   totalCourses,
   pendingReviews,
 }: AppShellLayoutProps) {
@@ -103,7 +103,7 @@ export function AppShellLayout({
               摘星课程导航
             </span>
             <span className="mt-0.5 block text-[11.5px] text-[#647080]">
-              浙江大学 · 生仪学院
+              课程评价 · 学习资料导航
             </span>
           </Link>
           <button
@@ -166,7 +166,7 @@ export function AppShellLayout({
             className={navLinkClass(pathname === '/submit' && submitMode === 'files')}
           >
             <IconUpload size={16} stroke={1.8} />
-            <span>上传资料</span>
+            <span>分享资料</span>
           </Link>
 
           <div className="px-2.5 pb-1 pt-3.5 text-[11px] font-medium tracking-[0.04em] text-[#647080]">
@@ -180,7 +180,7 @@ export function AppShellLayout({
           >
             <IconShieldCheck size={16} stroke={1.8} />
             <span>审核管理端</span>
-            {pendingReviews > 0 && (
+            {admin && pendingReviews > 0 && (
               <span className="ml-auto rounded-full border border-[#F5DFB0] bg-[#FEF6E6] px-1.5 font-mono text-[11px] font-semibold leading-[18px] text-[#C97A00]">
                 {pendingReviews}
               </span>
@@ -197,39 +197,32 @@ export function AppShellLayout({
           </Link>
         </nav>
 
-        {/* 底部登录态信息 */}
-        <div className="mt-auto border-t border-[#E8ECF1] pt-3">
-          {user ? (
+        {/* 前台免登录：仅在管理员已登录时显示轻量管理态 */}
+        {admin && (
+          <div className="mt-auto border-t border-[#E8ECF1] pt-3">
             <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#16202C]">
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#168A5C]"
-                    title={user.isMock ? '本地免登录模拟态' : '已通过浙大统一身份认证'}
+                    title={admin.isMock ? '本地后台开发直通态' : '管理员已登录'}
                   />
-                  <span className="truncate">{user.nickname || user.name}</span>
+                  <span className="truncate">{admin.nickname || admin.name}</span>
                 </div>
                 <span className="mt-0.5 block truncate font-mono text-[11px] text-[#647080]">
-                  {user.zjuId} · {user.isMock ? 'DEV_MOCK' : '统一认证'}
+                  {admin.isMock ? 'DEV_ADMIN_MOCK' : '后台管理员'}
                 </span>
               </div>
               <Link
                 href="/login"
-                title="查看登录门禁页"
+                title="管理员登录与退出"
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[#647080] hover:bg-[#F7F9FB] hover:text-[#16202C]"
               >
                 <IconLogout size={15} />
               </Link>
             </div>
-          ) : (
-            <Link
-              href="/login"
-              className="block rounded-lg bg-[#003F88] px-3 py-2 text-center text-[13px] font-medium text-white hover:bg-[#00326D]"
-            >
-              浙大统一身份认证登录
-            </Link>
-          )}
-        </div>
+          </div>
+        )}
       </aside>
 
       {/* 右侧主内容区 + 吸顶全局搜索顶栏 */}
@@ -269,7 +262,7 @@ export function AppShellLayout({
               className="inline-flex h-[34px] items-center gap-1.5 rounded-[7px] border border-[#D5DCE4] bg-white px-3 text-[13px] font-medium text-[#16202C] transition-colors hover:bg-[#F7F9FB]"
             >
               <IconUpload size={14} />
-              <span>上传资料</span>
+              <span>分享资料</span>
             </Link>
             <Link
               href="/submit?mode=review"
@@ -284,8 +277,8 @@ export function AppShellLayout({
         <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col px-5 py-7 lg:px-9">
           <div className="flex-1">{children}</div>
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8ECF1] pt-5 text-[12px] text-[#647080]">
-            <span>浙江大学生物医学工程与仪器科学学院学生会出品</span>
-            <span>仅限浙江大学统一身份认证师生访问</span>
+            <span>点开即用 · 免登录浏览与投稿</span>
+            <span>以课程为主体 · 先审后发</span>
             <span className="font-mono">ZJU 摘星课程导航 · 2026</span>
           </footer>
         </main>

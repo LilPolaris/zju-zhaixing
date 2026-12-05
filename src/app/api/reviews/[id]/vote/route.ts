@@ -1,7 +1,13 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import {
+  VOTER_COOKIE_NAME,
+  checkRateLimit,
+  getClientIp,
+  resolveOrCreateVoterKey,
+} from '@/lib/security';
 
 const voteSchema = z.object({
   value: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
@@ -9,15 +15,19 @@ const voteSchema = z.object({
 
 /**
  * POST /api/reviews/[id]/vote
- * 核心写入接口 2：单账号赞同/反对投票（一人一票防刷，传 0 取消投票）
+ * 核心写入接口 3：免登录匿名访客赞同/反对投票（基于 HttpOnly 访客 Cookie 防连刷，传 0 取消）
  */
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`vote:${ip}`, 60, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, error: `操作过于频繁，请 ${rate.retryAfterSec} 秒后再试` },
+      { status: 429 },
+    );
   }
 
   const { id: reviewId } = await context.params;
@@ -46,16 +56,21 @@ export async function POST(
     return NextResponse.json({ ok: false, error: '该评价不存在或尚未发布' }, { status: 404 });
   }
 
+  const cookieStore = await cookies();
+  const { voterKey, isNew } = resolveOrCreateVoterKey(
+    cookieStore.get(VOTER_COOKIE_NAME)?.value,
+  );
+
   const { value } = parsed.data;
   if (value === 0) {
     await prisma.reviewVote.deleteMany({
-      where: { reviewId, userId: user.id },
+      where: { reviewId, voterKey },
     });
   } else {
     await prisma.reviewVote.upsert({
-      where: { reviewId_userId: { reviewId, userId: user.id } },
+      where: { reviewId_voterKey: { reviewId, voterKey } },
       update: { value },
-      create: { reviewId, userId: user.id, value },
+      create: { reviewId, voterKey, value },
     });
   }
 
@@ -71,7 +86,7 @@ export async function POST(
     else if (v.value < 0) downvotes += 1;
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     ok: true,
     reviewId,
     myVote: value,
@@ -79,4 +94,16 @@ export async function POST(
     downvotes,
     netVotes: upvotes - downvotes,
   });
+
+  if (isNew) {
+    response.cookies.set(VOTER_COOKIE_NAME, voterKey, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+
+  return response;
 }

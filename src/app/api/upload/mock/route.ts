@@ -1,53 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
 
 /**
- * POST /api/upload/mock
- * 对象存储就绪前的本地上传兜底接口，供 /submit 拖拽上传独立联调
+ * POST /api/upload/mock（已下线）
+ * 轻量化方案取消站内文件上传，资料统一以「外链 + 提取码」提交至 POST /api/resources
  */
-export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: '请先完成校内身份认证' }, { status: 401 });
-  }
-
-  let fileName = 'unnamed.pdf';
-  let fileSizeBytes = 0;
-  let mimeType = 'application/pdf';
-
-  const contentType = request.headers.get('content-type') || '';
-  if (contentType.includes('multipart/form-data')) {
-    const formData = await request.formData();
-    const file = formData.get('file');
-    if (file instanceof File) {
-      fileName = file.name;
-      fileSizeBytes = file.size;
-      mimeType = file.type || mimeType;
-    }
-  } else {
-    const json = await request.json().catch(() => ({}));
-    if (typeof json.fileName === 'string' && json.fileName.trim()) {
-      fileName = json.fileName.trim();
-    }
-    if (typeof json.fileSizeBytes === 'number') {
-      fileSizeBytes = json.fileSizeBytes;
-    }
-    if (typeof json.mimeType === 'string') {
-      mimeType = json.mimeType;
-    }
-  }
-
-  const safeName = fileName.replace(/[^a-zA-Z0-9._\-\u4e00-\u9fa5]/g, '_');
-  const storageKey = `mock/2026/${Date.now()}-${safeName}`;
-
-  return NextResponse.json({
-    ok: true,
-    mock: true,
-    fileName,
-    fileSizeBytes,
-    mimeType,
-    storageKey,
-    url: `/mock-storage/${storageKey}`,
-    message: '本地 Mock 上传成功（生产环境将替换为 OSS/COS 预签名直传）',
-  });
+export async function POST() {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: '站内文件上传已取消，请改用 POST /api/resources 提交外部网盘/文档链接与提取码',
+    },
+    { status: 410 },
+  );
 }
