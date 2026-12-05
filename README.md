@@ -10,9 +10,9 @@
 ## 一、核心设计文档与原型入口
 
 1. **[01-网站总体设计方案](./docs/01-网站总体设计方案.md)**
-   - 平台定位与 4 条业务红线、公共课程池与学院-年份培养方案树架构、全 8 个 v2 核心界面截图与交互说明、投稿与审核规范、统一身份认证安全方案及基础设施预算。
+   - 平台定位与 4 条业务红线、公共课程池与学院-年份培养方案树架构、全 8 个 v2 核心界面截图与交互说明、投稿与审核规范、统一身份认证、部署候选及费用测算方法。
 2. **[02-网站组开发分工方案](./docs/02-网站组开发分工方案.md)**
-   - 「组长兜底底座与后台 + 核心开发 / 前端包 A / 前端包 B」四人梯度分工表、目录物理隔离与防冲突铁律、`12.5 – 12.23` 开发时间线（含 `12.18` 真实环境预检与二审发布交接）及 4 步极简 Git 协作指南。
+   - 「组长兜底底座与后台 + 核心开发 / 前端包 A / 前端包 B」四人梯度分工表、目录物理隔离与防冲突铁律、`12.12` 前初步本地版和 `12.20` 上线目标及 4 步极简 Git 协作指南。
 3. **[03-问卷—投稿页—导入工具字段对照表](./docs/03-问卷-投稿页-导入工具字段对照表.md)**
    - 基于 3 份正式问卷星 PDF 冻结的字段映射、矩阵多选清洗规则、单维度 `<4` 样本隐藏口径、“实名+仅交链接+未填学号”样稿验收规则及二期 `/articles` 字段预留。
 4. **[交互式网页原型 v2 (`prototype/index.html`)](./prototype/index.html)**
@@ -31,11 +31,11 @@
 
 ## 三、技术栈与四人并行目录边界
 
-正式站采用单一全栈仓库：**Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + PostgreSQL 16 + Prisma ORM + 阿里云 OSS / 腾讯云 COS**。
+正式站采用单一全栈仓库：**Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + PostgreSQL 16 + Prisma ORM**。网站主机和附件存放位置分别选型；组员用本地数据库、模拟上传和示例链接联调。
 
 | 角色代称 | 负责模块与路由 | 专属可写目录 |
 | :--- | :--- | :--- |
-| **组长** | 工程底座、鉴权与 OSS 接口、`/login`、`/admin/*`、合并上线 | `prisma/`、`src/lib/`、`src/types/`、`src/app/layout.tsx`、`src/app/login/`、`src/app/admin/`、`src/app/api/` |
+| **组长** | 工程底座、鉴权与资料访问接口、`/login`、`/admin/*`、合并上线 | `prisma/`、`src/lib/`、`src/types/`、`src/app/layout.tsx`、`src/app/login/`、`src/app/admin/`、`src/app/api/` |
 | **核心开发** | `/courses/[code]`（五维柱图、赞踩、资料库）、`/submit`（在线投稿） | `src/app/courses/[code]/`、`src/app/submit/`、`src/components/course-detail/`、`src/components/submit/` |
 | **前端包 A** | `/`（首页总览）、`/courses`（全校课程池筛选与视图切换） | `src/app/page.tsx`、`src/app/courses/page.tsx`、`src/components/home/`、`src/components/courses/` |
 | **前端包 B** | `/curriculum`（培养方案树）、`/teachers/[id]`、`/about` | `src/app/curriculum/`、`src/app/teachers/[id]/`、`src/app/about/`、`src/components/curriculum/` |
@@ -64,7 +64,16 @@ npm run dev
 ```
 
 - **当前阶段**：Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + Prisma 工程骨架、字段对照表、纯白 v2 左侧导航外壳、四大只读查询封装（`getHomeData` / `getCourses` / `getCurriculum` / `getTeacherCourses`）、投稿与投票写入接口契约以及一键 Seed 假数据均已就绪。
+
+首次用 Windows 和默认 SQLite 配置时，如果 `npm run setup` 在建库步骤出现 `Schema engine error`，可在项目根目录用 PowerShell 执行以下命令，再运行 `npm run setup`。
+
+```powershell
+if (-not (Test-Path -LiteralPath 'prisma/dev.db')) { New-Item -ItemType File -Path 'prisma/dev.db' | Out-Null }
+```
+
 ### PostgreSQL 16 本地联调
+
+核对真实课程的组员可从[开发资料目录](https://github.com/LilPolaris/zju-zhaixing/tree/codex/dev-reference-materials/dev-reference)取得总览工作簿、分年级方案和空白问卷。
 
 使用 Docker 的同学可在本机 `.env` 设置 `POSTGRES_PASSWORD` 为随机十六进制密码，并把 `DATABASE_URL` 改为 `postgresql://zhaixing:该密码@127.0.0.1:5432/zhaixing?schema=public`。首次创建容器时初始化数据库密码。项目根据连接串选择 Prisma 提供方，共用一份模型定义。切换提供方后重新生成 Prisma Client 并重启开发服务器。
 
