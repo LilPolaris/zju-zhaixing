@@ -6,7 +6,7 @@ import type { CurriculumResult } from '@/types/domain';
  * 学院-年份动态培养方案树占位（卡片点击携带学院与年级上下文跳转详情页）
  */
 export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
-  const collegeCode = data.selectedCollege?.code ?? 'CBEIS';
+  const collegeCode = data.selectedCollege?.code ?? '';
 
   return (
     <div className="space-y-6">

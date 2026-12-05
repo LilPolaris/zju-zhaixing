@@ -190,7 +190,7 @@ model Review {
   internalName      String? // Q10 姓名（仅供后台核对，严禁下发前台）
   internalStudentId String? // Q11 学号（仅供后台核对，严禁下发前台）
   internalContact   String? // Q12 联系方式（仅供后台核对，严禁下发前台）
-  authorCollege     String  @default("生仪学院") // Q13 所在学院
+  authorCollege     String  @default("") // Q13 所在学院
 
   // --- 稿件来源与版权 (Q14-Q16) ---
   sourceType            String  @default("ORIGINAL") // Q14 ORIGINAL | CC98_REPOST | AUTHORIZED_REPOST
@@ -329,7 +329,7 @@ model Article {
   internalName      String? // 严禁下发前台
   internalStudentId String? // 严禁下发前台
   internalContact   String? // 严禁下发前台
-  authorCollege     String  @default("生仪学院")
+  authorCollege     String  @default("")
 
   // --- 版权、提交形态与正文/文件/链接 ---
   sourceType            String  @default("ORIGINAL") // ORIGINAL | CC98_REPOST | AUTHORIZED_REPOST

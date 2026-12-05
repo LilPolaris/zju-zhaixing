@@ -36,7 +36,7 @@ const icons = {
 const icon = (name, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || ''}</svg>`;
 
 const COLLEGE = '生物医学工程与仪器科学学院';
-const CREDITS_LINE = '浙江大学生物医学工程与仪器科学学院学生会出品';
+const CREDITS_LINE = 'ZJU 摘星课程导航';
 const DEFAULT_ID = '21120430';
 const CAMPUSES = ['紫金港', '玉泉', '西溪', '华家池', '之江', '舟山', '海宁'];
 const COLLEGES = [COLLEGE, '信息与电子工程学院', '控制科学与工程学院', '计算机科学与技术学院'];
@@ -223,20 +223,20 @@ const CATEGORIES = ['全部', '课件大纲', '复习笔记', '历年练习', '�
 const sampleFiles = [
   ['m1', DEFAULT_ID, 2, 'PDF', '三极管与运放核心复习笔记（2025秋冬）.pdf', '2.4 MB', '求是小星', 126],
   ['m2', DEFAULT_ID, 2, 'PDF', '模拟电路_等效模型与反馈速查.pdf', '1.1 MB', '实验台 07', 83],
-  ['m3', DEFAULT_ID, 3, 'ZIP', '电路与模拟电子技术_历年练习与解析.zip', '8.6 MB', '生仪学习互助组', 97],
-  ['m4', DEFAULT_ID, 1, 'PDF', '电路与模拟电子技术_课程大纲.pdf', '540 KB', '生仪学习互助组', 61],
+  ['m3', DEFAULT_ID, 3, 'ZIP', '电路与模拟电子技术_历年练习与解析.zip', '8.6 MB', '课程学习互助组', 97],
+  ['m4', DEFAULT_ID, 1, 'PDF', '电路与模拟电子技术_课程大纲.pdf', '540 KB', '课程学习互助组', 61],
   ['m5', DEFAULT_ID, 1, 'PDF', '模拟电子技术_章节与考核范围.pdf', '420 KB', '玉泉同学', 42],
-  ['m6', DEFAULT_ID, 1, 'PDF', '电路分析_配套讲义索引.pdf', '640 KB', '生仪学习互助组', 37],
+  ['m6', DEFAULT_ID, 1, 'PDF', '电路分析_配套讲义索引.pdf', '640 KB', '课程学习互助组', 37],
   ['m7', DEFAULT_ID, 2, 'PDF', '戴维南等效与叠加定理_例题.pdf', '1.8 MB', '玉泉同学', 52],
   ['m8', DEFAULT_ID, 2, 'PDF', '小信号放大电路_计算思路.pdf', '2.1 MB', '求是小星', 64],
   ['m9', DEFAULT_ID, 2, 'PDF', '模拟电路_期末复习提纲.pdf', '3.2 MB', '实验台 07', 68],
   ['m10', DEFAULT_ID, 5, 'LINK', 'CC98 · 模拟电路期末复习经验讨论', '外部链接', 'CC98 授权转载', 43],
   ['m11', DEFAULT_ID, 3, 'PDF', '模拟电路_期中模拟练习.pdf', '880 KB', '玉泉同学', 50],
-  ['m12', DEFAULT_ID, 3, 'ZIP', '运算放大器_自测题与参考解.zip', '1.3 MB', '生仪学习互助组', 49],
+  ['m12', DEFAULT_ID, 3, 'ZIP', '运算放大器_自测题与参考解.zip', '1.3 MB', '课程学习互助组', 49],
   ['m13', DEFAULT_ID, 4, 'PDF', '电路实验_示波器速查指南.pdf', '1.2 MB', '实验台 07', 31],
-  ['m14', DEFAULT_ID, 4, 'PDF', '模拟电路实验_预习记录模板.pdf', '870 KB', '生仪学习互助组', 25],
+  ['m14', DEFAULT_ID, 4, 'PDF', '模拟电路实验_预习记录模板.pdf', '870 KB', '课程学习互助组', 25],
   ['s1', '21120180', 2, 'PDF', '连续与离散频域变换性质对照表.pdf', '3.1 MB', '四季青', 68],
-  ['s2', '21120450', 3, 'ZIP', '数字电路_时序逻辑与状态机练习.zip', '4.2 MB', '生仪学习互助组', 56]
+  ['s2', '21120450', 3, 'ZIP', '数字电路_时序逻辑与状态机练习.zip', '4.2 MB', '课程学习互助组', 56]
 ].map(([id, course, category, type, title, size, author, downloads]) =>
   ({ id, course, category, type, title, size, author, downloads, term: TERMS[2] })
 );
@@ -470,7 +470,7 @@ function shell(content) {
   return `<aside class="rail" id="rail" aria-label="主导航">
     <a class="brand" data-nav href="${esc(urlFor('home'))}">
       <span class="brand-title">摘星课程导航</span>
-      <span class="brand-sub">浙江大学 · 生仪学院</span>
+      <span class="brand-sub">课程评价 · 学习资料导航</span>
     </a>
     <nav class="nav">
       ${navLink('home', '首页总览', 'home')}
@@ -517,9 +517,9 @@ function loginView() {
     <main class="login-main" id="main" tabindex="-1">
       <section class="login-card">
         <header class="login-head">
-          <span class="kicker">ZJU · CBEIS 2026</span>
+          <span class="kicker">ZJU · 2026</span>
           <h1>摘星课程导航</h1>
-          <p>《生仪摘星手册（2026版）》官方配套课程评价与学习资料共享平台</p>
+          <p>浙江大学课程评价与学习资料共享导航平台</p>
         </header>
         <div class="login-body">
           <div class="login-stats">
@@ -566,7 +566,7 @@ function homeView() {
     <div class="page-head">
       <div>
         <h1>首页总览</h1>
-        <p>《生仪摘星手册》2026 版官方配套课程评价与资料库 · 按标准课程号建档，不设教师个人评分</p>
+        <p>浙江大学课程评价与学习资料库 · 按标准课程号建档，不设教师个人评分</p>
       </div>
       <span class="status-pill"><i></i>内测中，12 月 23 日面向全校统一认证开放</span>
     </div>
@@ -575,7 +575,7 @@ function homeView() {
       <div class="ledger-cell"><span class="ledger-label">已建档课程</span><div class="ledger-val">312<span class="ledger-unit">门</span></div></div>
       <div class="ledger-cell"><span class="ledger-label">过审课程评价</span><div class="ledger-val">648<span class="ledger-unit">篇</span><span class="ledger-delta">本周 +37</span></div></div>
       <div class="ledger-cell"><span class="ledger-label">共享学习资料</span><div class="ledger-val">1,240<span class="ledger-unit">份</span><span class="ledger-delta">本周 +18</span></div></div>
-      <div class="ledger-cell"><span class="ledger-label">覆盖培养方案</span><div class="ledger-val">2021–2026<span class="ledger-unit">级</span><span class="ledger-sub">生仪首发</span></div></div>
+      <div class="ledger-cell"><span class="ledger-label">覆盖培养方案</span><div class="ledger-val">2021–2026<span class="ledger-unit">级</span><span class="ledger-sub">多院系可扩展</span></div></div>
     </section>
 
     <section class="section-block" aria-label="培养方案速览">
@@ -630,7 +630,7 @@ function homeView() {
         <div class="sec-head">
           <h2>最新评价</h2>
           <div class="tabs-inline">
-            ${[['all', '全部最新'], ['core', '生仪专业课'], ['top', '高赞精选']].map(([k, l]) =>
+            ${[['all', '全部最新'], ['core', '专业核心课'], ['top', '高赞精选']].map(([k, l]) =>
               `<button type="button" class="tab-pill ${state.homeReviewFilter === k ? 'active' : ''}" data-act="home-filter" data-value="${k}">${l}</button>`
             ).join('')}
           </div>
@@ -1188,7 +1188,7 @@ function submitView() {
       ${field('CC98 相关帖子链接（选填）', inputDraft('cc98', 'https://www.cc98.org/topic/...', 'type="url"'))}
       <label class="switch" style="padding-top:8px;border-top:1px solid var(--line-soft)">
         <input type="checkbox" name="authConfirm" ${state.draft.authConfirm ? 'checked' : ''} required>
-        <span><strong>内容使用授权确认（必填）</strong>：本人确认提交内容为原创或已获合法授权、已抹除个人姓名/学号水印，同意收录于《生仪摘星手册》及配套网站。</span>
+        <span><strong>内容使用授权确认（必填）</strong>：本人确认提交内容为原创或已获合法授权、已抹除个人姓名/学号水印，同意收录于摘星课程导航平台展示。</span>
       </label>
     </section>
 
@@ -1686,7 +1686,7 @@ const actions = {
         sessionBlobs.set(rid, f);
         return { id: rid, title: f.name, type: typeFor(f.name) || 'PDF', size: formatBytes(f.size), category: 2 };
       });
-      state.posts.push({ id, course: c, author: '生仪学习互助组', signature: 'nick', account: '322010xxxx', term: TERMS[2], teacher: '未知', source: '原创', delivery: 'file', body: '', resources, attachments: resources.map(r => r.id), mode: 'files', queueType: 'staged' });
+      state.posts.push({ id, course: c, author: '课程学习互助组', signature: 'nick', account: '322010xxxx', term: TERMS[2], teacher: '未知', source: '原创', delivery: 'file', body: '', resources, attachments: resources.map(r => r.id), mode: 'files', queueType: 'staged' });
       saveState('posts', state.posts);
       toast(`已将 ${n} 份资料以待发布状态 (${id}) 导入队列，二审核对后统一发布。`);
     }

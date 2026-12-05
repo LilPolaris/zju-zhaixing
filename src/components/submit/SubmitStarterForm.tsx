@@ -44,7 +44,7 @@ export function SubmitStarterForm({
 
   // 共用字段
   const [courseCode, setCourseCode] = useState(
-    defaultCourseCode || courses[0]?.code || '21120430',
+    defaultCourseCode || courses[0]?.code || '',
   );
   const [term, setTerm] = useState('2025-2026学年秋冬');
   const [signatureMode, setSignatureMode] = useState<SignatureMode>('NICKNAME');

@@ -222,7 +222,7 @@ export async function POST(request: Request) {
     internalName: data.internalName?.trim() || null,
     internalStudentId: data.internalStudentId?.trim() || null,
     internalContact: data.internalContact?.trim() || null,
-    authorCollege: data.authorCollege || '生仪学院',
+    authorCollege: data.authorCollege?.trim() || '',
     sourceType: data.sourceType,
     sourceUrlOrCitation: data.sourceUrlOrCitation || null,
     sourceAttributionNote: data.sourceAttributionNote || null,

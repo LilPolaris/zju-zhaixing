@@ -212,7 +212,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
       },
     }),
     prisma.college.findFirst({
-      where: { isPrimary: true },
+      orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
       include: {
         curriculumPlans: {
           orderBy: [{ entryYear: 'desc' }, { track: 'asc' }],
@@ -275,7 +275,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
     .slice(0, 8);
 
   const defaultPlan = primaryCollege?.curriculumPlans[0] ?? null;
-  const availableYears = [...new Set(primaryCollege?.curriculumPlans.map((p) => p.entryYear))];
+  const availableYears = [...new Set(primaryCollege?.curriculumPlans.map((p) => p.entryYear) ?? [])];
 
   const curriculumPreview =
     defaultPlan?.modules.map((mod) => ({
@@ -312,7 +312,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
       totalResources,
       pendingReviews,
     },
-    defaultCollegeCode: primaryCollege?.code ?? 'CBEIS',
+    defaultCollegeCode: primaryCollege?.code ?? '',
     defaultEntryYear: defaultPlan?.entryYear ?? 2025,
     availableYears,
     curriculumPreview,
