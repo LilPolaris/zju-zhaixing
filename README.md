@@ -50,11 +50,11 @@
 git clone https://github.com/LilPolaris/zju-zhaixing.git
 cd zju-zhaixing
 
-# 1. 复制本地环境变量（默认开启 DEV_AUTH_MOCK=true 与零配置 SQLite 本地库）
-cp .env.example .env
+# 1. 安装锁定版本的依赖
+npm ci
 
-# 2. 安装依赖
-npm install
+# 2. 复制本地环境变量（默认开启 DEV_AUTH_MOCK=true 与零配置 SQLite 本地库）
+cp .env.example .env
 
 # 3. 一键生成 Prisma Client、建表并注入演示 Seed 假数据
 npm run setup
@@ -65,11 +65,7 @@ npm run dev
 
 - **当前阶段**：Next.js (App Router + TypeScript) + Mantine UI + Tailwind CSS + Prisma 工程骨架、字段对照表、纯白 v2 左侧导航外壳、四大只读查询封装（`getHomeData` / `getCourses` / `getCurriculum` / `getTeacherCourses`）、投稿与投票写入接口契约以及一键 Seed 假数据均已就绪。
 
-首次用 Windows 和默认 SQLite 配置时，如果 `npm run setup` 在建库步骤出现 `Schema engine error`，可在项目根目录用 PowerShell 执行以下命令，再运行 `npm run setup`。
-
-```powershell
-if (-not (Test-Path -LiteralPath 'prisma/dev.db')) { New-Item -ItemType File -Path 'prisma/dev.db' | Out-Null }
-```
+首次运行 `npm run setup` 会自动创建配置指向的 SQLite 文件。再次运行会保留已有数据库，并按唯一键写入演示数据。
 
 ### PostgreSQL 16 本地联调
 
