@@ -83,3 +83,62 @@ npm run dev
 导入工具在一个事务中写入课程目录与培养方案，可重复执行。默认普通方案和特色班按班型区分，保留同一大模块下各课程类别的修读要求。开课与教师历史记录另行导入。仅要联调演示数据时可使用 `npm run db:seed`。本地数据库由 Compose 命名卷保存；原有 SQLite 文件可以继续使用。
 
 - **分支规范**：前端包 A 使用 `feat/home-courses`，前端包 B 使用 `feat/curriculum-pages`，核心开发使用 `feat/core-detail-submit`（详见 [02-网站组开发分工方案](./docs/02-网站组开发分工方案.md#六极简-git-协同操作指南4-步上手)）。
+
+---
+
+## 五、生产入库与上线自检命令（组长工具链）
+
+正式切换到 **Vercel + Neon PostgreSQL 16** 上线前，组长可直接用以下三套脚本完成培养方案入库、批量稿件入库与线上安全核验（无需额外安装 `psql` 或 Python 数据库驱动，Windows 环境下可直接通过 Prisma 写入 Neon）：
+
+### 1. 培养方案导入（直连 Neon / 本地 SQLite / Docker）
+
+```bash
+# 先试跑解析统计（不写库，确认 197 门课程、7 个方案、599 条修读要求）
+npm run import:curriculum -- "dev-reference/培养方案/2021-2026课程总览.xlsx" --dry-run
+
+# 确认 .env 中 DATABASE_URL 已指向目标库并已执行 npm run db:generate && npm run db:push 后写入
+npm run import:curriculum -- "dev-reference/培养方案/2021-2026课程总览.xlsx"
+
+# 正式上线前需要清掉演示 seed 假数据再导入（防误删：必须同时传 --clean-demo 与 --yes）
+npm run import:curriculum -- "dev-reference/培养方案/2021-2026课程总览.xlsx" --clean-demo --yes
+```
+
+如需导出纯 SQL 交由 Neon SQL Editor 或本机 `psql` 执行，也可直接运行 Python 脚本：
+
+```bash
+# 导出事务 SQL 文件
+python scripts/import-curriculum.py "dev-reference/培养方案/2021-2026课程总览.xlsx" --emit-sql curriculum-import.sql
+
+# 或直接按 DATABASE_URL 执行（本机需已安装 psql 或 psycopg/psycopg2）
+python scripts/import-curriculum.py "dev-reference/培养方案/2021-2026课程总览.xlsx" --use-env-database-url
+```
+
+### 2. 问卷/定稿评价与资料外链批量导入
+
+严格对齐 [03-问卷-投稿页-导入工具字段对照表](./docs/03-问卷-投稿页-导入工具字段对照表.md)，支持 `.xlsx`、`.csv`（自动兼容 UTF-8 / GB18030）与 `.json`，兼容英文标准列名与问卷星中文题名：
+
+```bash
+# 预演检查课程评价表（不写库，查看异常行标红、五维评分冲突与缺学号发奖提示）
+npm run import:submissions -- "稿件汇总.xlsx" --kind review --dry-run --report import-preview.json
+
+# 正式导入至待发布队列（默认 status=STAGED，自动分配 ZX-2026-XXXX 稿号；带原稿号时自动按原号返修并递增 revisionCount）
+npm run import:submissions -- "稿件汇总.xlsx" --kind review --report import-review-report.json
+
+# 批量导入独立学习资料外链（自动分配 ZX-FILE-2026-XXXX 稿号，拦截非 http(s) 链接）
+npm run import:submissions -- "资料外链清单.csv" --kind resource --report import-resource-report.json
+```
+
+> 隐私保护：控制台输出、报告 JSON 与 `AuditLog` 均不打印 `internalName`、`internalStudentId`、`internalContact` 等内部核对字段；公开署名但未填学号的稿件仍会正常入库，并在报告的 `missingStudentIdForReward` 中提示联络组核对。
+
+### 3. Vercel + Neon 生产配置与线上接口自检
+
+```bash
+# 校验生产环境变量文件（检查 PostgreSQL 连接串、TLS、管理员口令强度、16位+签名密钥、关闭 DEV_AUTH_MOCK）
+npm run verify:prod -- --env-file .env.production
+
+# 校验线上站点健康、数据库连接与 Schema、公开页面可用性及未登录 /admin 与 /api/reviews?mine=1 隐私边界
+npm run verify:prod -- --url https://你的线上域名 --expect-real-data
+```
+
+> 注：直接使用 `node` 运行时需保留 `--` 分隔符，避免 Node 提前吞掉 `--env-file` 参数：`node --import tsx -- scripts/verify-prod.ts --env-file .env.production --json`。
+

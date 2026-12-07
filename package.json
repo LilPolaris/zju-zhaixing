@@ -13,7 +13,10 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "setup": "prisma generate && tsx prisma/prepare-sqlite.ts && prisma db push && tsx prisma/seed.ts"
+    "setup": "prisma generate && tsx prisma/prepare-sqlite.ts && prisma db push && tsx prisma/seed.ts",
+    "import:curriculum": "tsx scripts/import-curriculum-prisma.ts",
+    "import:submissions": "tsx scripts/import-submissions.ts",
+    "verify:prod": "node --import tsx -- scripts/verify-prod.ts"
   },
   "dependencies": {
     "@mantine/core": "^8.0.2",

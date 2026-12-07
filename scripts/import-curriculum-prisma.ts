@@ -1,0 +1,338 @@
+import 'dotenv/config';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+type College = { code: 'CBEIS'; name: string; shortName: string; isPrimary: boolean };
+type Course = { code: string; name: string; credits: number; departmentName: string };
+type PlanKey = { entryYear: number; track: string };
+type Plan = PlanKey & { title: string };
+type Module = PlanKey & { moduleName: string; sortOrder: number };
+type Mapping = Module & {
+  courseCode: string;
+  category: string;
+  planCredits: string | null;
+  recommendedTerm: string | null;
+  isRequired: boolean | null;
+};
+type Curriculum = { college: College; courses: Course[]; plans: Plan[]; modules: Module[]; mappings: Mapping[] };
+
+const DEMO_USER_IDS = ['3230100001', '3220100008', '3230100002'];
+const BATCH_SIZE = 100;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && !value.includes('\0');
+}
+
+function isNonemptyText(value: unknown): value is string {
+  return isText(value) && value.trim().length > 0;
+}
+
+function isPositiveInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
+}
+
+function isCollege(value: unknown): value is College {
+  return isRecord(value) && value.code === 'CBEIS' && isNonemptyText(value.name)
+    && isNonemptyText(value.shortName) && typeof value.isPrimary === 'boolean';
+}
+
+function isCourse(value: unknown): value is Course {
+  return isRecord(value) && isNonemptyText(value.code) && isNonemptyText(value.name)
+    && isText(value.departmentName) && typeof value.credits === 'number' && Number.isFinite(value.credits);
+}
+
+function isPlan(value: unknown): value is Plan {
+  return isRecord(value) && isPositiveInt(value.entryYear) && isText(value.track)
+    && isNonemptyText(value.title);
+}
+
+function isMapping(value: unknown): value is Mapping {
+  return isRecord(value) && isPositiveInt(value.entryYear) && isText(value.track)
+    && isNonemptyText(value.moduleName) && isNonemptyText(value.courseCode) && isText(value.category)
+    && (value.planCredits === null || isText(value.planCredits))
+    && (value.recommendedTerm === null || isText(value.recommendedTerm))
+    && (value.isRequired === null || typeof value.isRequired === 'boolean')
+    && isPositiveInt(value.sortOrder);
+}
+
+function readRows<T>(value: unknown, field: string, validate: (row: unknown) => row is T): T[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(field + ' 必须是非空数组。');
+  }
+  return value.map((row: unknown, index) => {
+    if (!validate(row)) throw new Error(field + ' 第 ' + (index + 1) + ' 条数据无效。');
+    return row;
+  });
+}
+
+function planKey({ entryYear, track }: PlanKey): string {
+  return JSON.stringify([entryYear, track]);
+}
+
+function moduleKey({ entryYear, track, moduleName }: Module): string {
+  return JSON.stringify([entryYear, track, moduleName]);
+}
+
+function validateCurriculum(value: unknown): Curriculum {
+  if (!isRecord(value) || !isCollege(value.college)) {
+    throw new Error('JSON 缺少有效的 CBEIS 学院信息。');
+  }
+  const { code, name, shortName, isPrimary } = value.college;
+  const college: College = { code, name, shortName, isPrimary };
+  const courses = readRows(value.courses, 'courses', isCourse);
+  const plans = readRows(value.plans, 'plans', isPlan);
+  const mappings = readRows(value.mappings, 'mappings', isMapping);
+  const courseCodes = new Set(courses.map((course) => course.code));
+  const planKeys = new Set(plans.map(planKey));
+  if (courseCodes.size !== courses.length || planKeys.size !== plans.length) {
+    throw new Error('JSON 中的课程代码或方案键有重复。');
+  }
+
+  const modules = new Map<string, Module>();
+  const mappingKeys = new Set<string>();
+  for (const [index, mapping] of mappings.entries()) {
+    const { entryYear, track, moduleName, sortOrder, courseCode, category } = mapping;
+    const key = moduleKey(mapping);
+    const mappingKey = JSON.stringify([entryYear, track, moduleName, courseCode, category]);
+    if (!courseCodes.has(courseCode) || !planKeys.has(planKey(mapping)) || mappingKeys.has(mappingKey)) {
+      throw new Error('mappings 第 ' + (index + 1) + ' 条引用不存在或与其他修读要求重复。');
+    }
+    mappingKeys.add(mappingKey);
+    const module = modules.get(key);
+    if (!module || sortOrder < module.sortOrder) {
+      modules.set(key, { entryYear, track, moduleName, sortOrder });
+    }
+  }
+  return { college, courses, plans, mappings, modules: [...modules.values()] };
+}
+
+function readWorkbook(path: string, python?: string): string {
+  const script = resolve(__dirname, 'import-curriculum.py');
+  let failure = '找不到指定的 Python 命令。';
+  for (const command of python === undefined ? ['python', 'python3'] : [python]) {
+    try {
+      return execFileSync(command, [script, path, '--emit-json', '-'], {
+        encoding: 'utf8',
+        env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+        maxBuffer: 32 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (error) {
+      if (isRecord(error) && error.code === 'ENOENT') continue;
+      const stderr = isRecord(error) && typeof error.stderr === 'string' ? error.stderr.trim() : '';
+      failure = stderr || 'Python 未能解析工作簿。';
+    }
+  }
+  throw new Error(failure);
+}
+
+function readCurriculum(path: string, python?: string): Curriculum {
+  const extension = extname(path).toLowerCase();
+  if (extension !== '.json' && extension !== '.xlsx') {
+    throw new Error('输入文件必须是 .xlsx 或 .json。');
+  }
+  const source = extension === '.json' ? readFileSync(path, 'utf8') : readWorkbook(path, python);
+  const parsed: unknown = JSON.parse(source.replace(/^\uFEFF/, ''));
+  return validateCurriculum(parsed);
+}
+
+function summarize(data: Curriculum): void {
+  console.log(
+    '课程 %d 门，方案 %d 个，模块 %d 个，修读要求 %d 条。',
+    data.courses.length, data.plans.length, data.modules.length, data.mappings.length,
+  );
+  const perPlan = new Map<string, number>();
+  for (const mapping of data.mappings) {
+    const key = planKey(mapping);
+    perPlan.set(key, (perPlan.get(key) ?? 0) + 1);
+  }
+  const plans = [...data.plans].sort((a, b) => a.entryYear - b.entryYear || a.track.localeCompare(b.track));
+  for (const plan of plans) {
+    console.log('  %d 级 %s · %d 条修读要求', plan.entryYear, plan.track || '普通班', perPlan.get(planKey(plan)) ?? 0);
+  }
+}
+
+async function clearDemo(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.reviewVote.deleteMany();
+  await tx.auditLog.deleteMany();
+  await tx.review.deleteMany();
+  await tx.courseResource.deleteMany();
+  await tx.courseRelation.deleteMany();
+  await tx.courseTeacher.deleteMany();
+  await tx.teacher.deleteMany();
+  await tx.curriculumCourse.deleteMany();
+  await tx.curriculumModule.deleteMany();
+  await tx.curriculumPlan.deleteMany();
+  await tx.course.deleteMany();
+  await tx.article.deleteMany();
+  await tx.manuscriptSequence.deleteMany();
+  await tx.user.deleteMany({ where: { zjuId: { in: DEMO_USER_IDS } } });
+}
+
+function* batches<T>(rows: T[]): Generator<T[]> {
+  for (let start = 0; start < rows.length; start += BATCH_SIZE) {
+    yield rows.slice(start, start + BATCH_SIZE);
+  }
+}
+
+function getId(ids: Map<string, string>, key: string): string {
+  const id = ids.get(key);
+  if (id === undefined) throw new Error('导入记录缺少数据库 ID。');
+  return id;
+}
+
+async function upsertCurriculum(tx: Prisma.TransactionClient, data: Curriculum): Promise<void> {
+  const { code, ...college } = data.college;
+  const { id: collegeId } = await tx.college.upsert({
+    where: { code },
+    create: data.college,
+    update: college,
+    select: { id: true },
+  });
+  const departments = await tx.college.findMany({
+    orderBy: { code: 'asc' },
+    select: { id: true, name: true, shortName: true },
+  });
+  const byName = new Map(departments.map(({ name, id }) => [name, id]));
+  const byShortName = new Map<string, string>();
+  for (const { shortName, id } of departments) {
+    if (!byShortName.has(shortName)) byShortName.set(shortName, id);
+  }
+
+  // Both providers support multi-row ON CONFLICT. This keeps remote round trips
+  // proportional to the number of batches and preserves existing record IDs.
+  const courseIds = new Map<string, string>();
+  for (const batch of batches(data.courses)) {
+    const rows = batch.map(({ code, name, credits, departmentName }) => {
+      const departmentId = byName.get(departmentName) ?? byShortName.get(departmentName) ?? null;
+      return Prisma.sql`(${randomUUID()}, ${code}, ${name}, ${credits}, ${departmentName}, ${departmentId}, CURRENT_TIMESTAMP)`;
+    });
+    const saved = await tx.$queryRaw<{ code: string; id: string }[]>`
+      INSERT INTO "Course" (id, code, name, credits, "departmentName", "departmentId", "updatedAt")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT (code) DO UPDATE SET name=excluded.name, credits=excluded.credits,
+        "departmentName"=excluded."departmentName", "departmentId"=excluded."departmentId",
+        "updatedAt"=excluded."updatedAt"
+      RETURNING id, code
+    `;
+    for (const { code, id } of saved) courseIds.set(code, id);
+  }
+
+  const planIds = new Map<string, string>();
+  for (const batch of batches(data.plans)) {
+    const rows = batch.map(({ entryYear, track, title }) =>
+      Prisma.sql`(${randomUUID()}, ${collegeId}, ${entryYear}, ${track}, ${title}, CURRENT_TIMESTAMP)`);
+    const saved = await tx.$queryRaw<(PlanKey & { id: string })[]>`
+      INSERT INTO "CurriculumPlan" (id, "collegeId", "entryYear", track, title, "updatedAt")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT ("collegeId", "entryYear", track) DO UPDATE SET
+        title=excluded.title, "updatedAt"=excluded."updatedAt"
+      RETURNING id, "entryYear", track
+    `;
+    for (const plan of saved) planIds.set(planKey(plan), plan.id);
+  }
+
+  const moduleIdsByPlan = new Map<string, Map<string, string>>();
+  for (const batch of batches(data.modules)) {
+    const rows = batch.map((module) =>
+      Prisma.sql`(${randomUUID()}, ${getId(planIds, planKey(module))}, ${module.moduleName}, ${module.sortOrder})`);
+    const saved = await tx.$queryRaw<{ id: string; planId: string; name: string }[]>`
+      INSERT INTO "CurriculumModule" (id, "planId", name, "sortOrder")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT ("planId", name) DO UPDATE SET "sortOrder"=excluded."sortOrder"
+      RETURNING id, "planId", name
+    `;
+    for (const { id, planId, name } of saved) {
+      const modules = moduleIdsByPlan.get(planId) ?? new Map<string, string>();
+      modules.set(name, id);
+      moduleIdsByPlan.set(planId, modules);
+    }
+  }
+
+  for (const batch of batches(data.mappings)) {
+    const rows = batch.map((mapping) => {
+      const { moduleName, courseCode, category, planCredits, recommendedTerm, sortOrder, isRequired } = mapping;
+      const planId = getId(planIds, planKey(mapping));
+      const moduleId = moduleIdsByPlan.get(planId)?.get(moduleName);
+      if (moduleId === undefined) throw new Error('修读要求缺少所属模块的数据库 ID。');
+      return Prisma.sql`(${randomUUID()}, ${moduleId}, ${getId(courseIds, courseCode)}, ${category},
+        ${planCredits}, ${recommendedTerm}, ${sortOrder}, ${isRequired})`;
+    });
+    await tx.$executeRaw`
+      INSERT INTO "CurriculumCourse" (id, "moduleId", "courseId", category, "planCredits",
+                                    "recommendedTerm", "sortOrder", "isRequired")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT ("moduleId", "courseId", category) DO UPDATE SET "planCredits"=excluded."planCredits",
+        "recommendedTerm"=excluded."recommendedTerm", "sortOrder"=excluded."sortOrder",
+        "isRequired"=excluded."isRequired"
+    `;
+  }
+}
+
+async function writeCurriculum(data: Curriculum, cleanDemo: boolean): Promise<void> {
+  const client = new PrismaClient();
+  try {
+    const url = process.env.DATABASE_URL ?? '';
+    const schema = /^postgres(?:ql)?:\/\//i.test(url)
+      ? new URL(url).searchParams.get('schema') ?? 'public'
+      : undefined;
+    await client.$transaction(async (tx) => {
+      if (schema !== undefined) {
+        await tx.$queryRaw`SELECT set_config('search_path', quote_ident(${schema}), true)`;
+      }
+      if (cleanDemo) await clearDemo(tx);
+      await upsertCurriculum(tx, data);
+    }, { maxWait: 15_000, timeout: 120_000 });
+  } finally {
+    await client.$disconnect();
+  }
+}
+
+const USAGE = '用法  npx tsx scripts/import-curriculum-prisma.ts <workbook.xlsx|workbook.json> '
+  + '[--dry-run] [--clean-demo --yes] [--python <cmd>]';
+
+async function main(): Promise<void> {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      'dry-run': { type: 'boolean' },
+      'clean-demo': { type: 'boolean' },
+      yes: { type: 'boolean' },
+      python: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+  if (values.help) {
+    console.log(USAGE);
+    return;
+  }
+  if (values['clean-demo'] && !values.yes) throw new Error('--clean-demo 必须同时显式传入 --yes。');
+  if (positionals.length !== 1) throw new Error(USAGE);
+
+  const data = readCurriculum(resolve(positionals[0]), values.python);
+  if (values['dry-run']) {
+    summarize(data);
+    return;
+  }
+  try {
+    await writeCurriculum(data, values['clean-demo'] === true);
+  } catch (error) {
+    const code = isRecord(error) ? error.code ?? error.errorCode : undefined;
+    const detail = typeof code === 'string' && /^P\d{4}$/.test(code) ? '（' + code + '）' : '';
+    throw new Error('数据库导入失败' + detail + '。请检查 DATABASE_URL、Prisma Client 的 provider 和目标 schema。');
+  }
+  summarize(data);
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : '导入失败。');
+  process.exitCode = 1;
+});
