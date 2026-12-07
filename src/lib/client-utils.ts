@@ -23,10 +23,10 @@ export function isSafeHttpUrl(url: string | null | undefined): url is string {
 export function isSafeDocumentUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   const trimmed = url.trim();
-  return (
-    isSafeHttpUrl(trimmed) ||
-    (trimmed.startsWith('/') && !trimmed.startsWith('//'))
-  );
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return true;
+  }
+  return isSafeHttpUrl(trimmed);
 }
 
 /**
