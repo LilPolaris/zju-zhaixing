@@ -58,7 +58,10 @@ function isSafeHttpUrl(url: string | null | undefined): url is string {
 function isSafeDocumentUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) || trimmed.startsWith('/');
+  return (
+    /^https?:\/\//i.test(trimmed) ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('//'))
+  );
 }
 
 function getMiniScoreStyle(kind: 'value' | 'pressure', score: number): string {

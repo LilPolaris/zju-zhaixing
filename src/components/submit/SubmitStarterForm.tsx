@@ -155,6 +155,12 @@ export function SubmitStarterForm({
   const [courseCode, setCourseCode] = useState(initialCourseCode);
   const [term, setTerm] = useState<string>(TERM_PRESETS[0]);
 
+  useEffect(() => {
+    if (defaultCourseCode && courses.some((c) => c.code === defaultCourseCode)) {
+      setCourseCode(defaultCourseCode);
+    }
+  }, [courses, defaultCourseCode]);
+
   const selectedCourse = useMemo(
     () => courses.find((c) => c.code === courseCode) ?? null,
     [courses, courseCode],
@@ -178,8 +184,7 @@ export function SubmitStarterForm({
   const [enrollmentRole, setEnrollmentRole] = useState<EnrollmentRole | ''>('');
   const [enrollmentRoleOther, setEnrollmentRoleOther] = useState('');
   const [finalGrade, setFinalGrade] = useState('');
-  const [authorCollegeChoice, setAuthorCollegeChoice] = useState<'生仪学院' | 'OTHER'>('生仪学院');
-  const [authorCollegeOther, setAuthorCollegeOther] = useState('');
+  const [authorCollege, setAuthorCollege] = useState('');
 
   const [sourceType, setSourceType] = useState<SourceType>('ORIGINAL');
   const [sourceUrlOrCitation, setSourceUrlOrCitation] = useState('');
@@ -325,11 +330,6 @@ export function SubmitStarterForm({
       ...(otherCampusEnabled && !selectedCampuses.includes('其他/线上') ? ['其他/线上'] : []),
     ];
 
-    const authorCollege =
-      authorCollegeChoice === '生仪学院'
-        ? '生仪学院'
-        : authorCollegeOther.trim() || '其他学院';
-
     setSubmitting(true);
     try {
       const res = await fetch('/api/reviews', {
@@ -352,7 +352,7 @@ export function SubmitStarterForm({
           internalName: internalName.trim() || undefined,
           internalStudentId: internalStudentId.trim() || undefined,
           internalContact: internalContact.trim() || undefined,
-          authorCollege,
+          authorCollege: authorCollege.trim() || undefined,
           sourceType,
           sourceUrlOrCitation:
             sourceType !== 'ORIGINAL' ? sourceUrlOrCitation.trim() || undefined : undefined,
@@ -579,7 +579,7 @@ export function SubmitStarterForm({
           <span className="font-medium text-[#16202C]">
             希望公开显示的署名 *
             <span className="ml-1.5 text-[11.5px] font-normal text-[#647080]">
-              （{signatureMode === 'REAL_NAME' ? '将公开展示于评价/资料卡片' : '可用昵称或“生仪23级同学”'}）
+              （{signatureMode === 'REAL_NAME' ? '将公开展示于评价/资料卡片' : '可用昵称或“23级同学”'}）
             </span>
           </span>
           <input
@@ -1028,51 +1028,17 @@ export function SubmitStarterForm({
                     )}
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1 text-[12.5px]">
-                      <span className="block font-medium text-[#424D5C]">投稿者所在学院</span>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setAuthorCollegeChoice('生仪学院')}
-                          className={[
-                            'rounded-lg border px-3 py-1.5 text-[12.5px]',
-                            authorCollegeChoice === '生仪学院'
-                              ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
-                              : 'border-[#D5DCE4] bg-white text-[#424D5C]',
-                          ].join(' ')}
-                        >
-                          生仪学院
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAuthorCollegeChoice('OTHER')}
-                          className={[
-                            'rounded-lg border px-3 py-1.5 text-[12.5px]',
-                            authorCollegeChoice === 'OTHER'
-                              ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
-                              : 'border-[#D5DCE4] bg-white text-[#424D5C]',
-                          ].join(' ')}
-                        >
-                          其他学院
-                        </button>
-                      </div>
-                    </div>
-
-                    {authorCollegeChoice === 'OTHER' && (
-                      <label className="block space-y-1 text-[12.5px]">
-                        <span className="font-medium text-[#424D5C]">填写学院名称</span>
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={authorCollegeOther}
-                          onChange={(e) => setAuthorCollegeOther(e.target.value)}
-                          placeholder="如：信电学院、竺可桢学院"
-                          className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-                        />
-                      </label>
-                    )}
-                  </div>
+                  <label className="block space-y-1 text-[12.5px]">
+                    <span className="font-medium text-[#424D5C]">投稿者所在学院（选填）</span>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={authorCollege}
+                      onChange={(e) => setAuthorCollege(e.target.value)}
+                      placeholder="选填，填写你所在的学院名称"
+                      className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] sm:max-w-md"
+                    />
+                  </label>
                 </div>
               )}
             </div>

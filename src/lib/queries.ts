@@ -652,12 +652,9 @@ export async function getCourseDetail(
           },
         },
       },
+      // CourseRelation 写入时统一以当前课程为 courseId、关联课程为 relatedCourseId，
+      // 再按 relationType 区分先修与后续，因此统一通过 courseId 侧关系读取后分流。
       prerequisites: {
-        where: { relationType: 'PREREQUISITE' },
-        include: { relatedCourse: { select: { code: true, name: true } } },
-      },
-      followUps: {
-        where: { relationType: 'FOLLOW_UP' },
         include: { relatedCourse: { select: { code: true, name: true } } },
       },
       reviews: {
@@ -709,16 +706,20 @@ export async function getCourseDetail(
         changeBadge: m.changeBadge,
       }))
       .sort((a, b) => b.entryYear - a.entryYear),
-    prerequisites: course.prerequisites.map((p) => ({
-      code: p.relatedCourse.code,
-      name: p.relatedCourse.name,
-      note: p.note,
-    })),
-    followUps: course.followUps.map((f) => ({
-      code: f.relatedCourse.code,
-      name: f.relatedCourse.name,
-      note: f.note,
-    })),
+    prerequisites: course.prerequisites
+      .filter((r) => r.relationType === 'PREREQUISITE')
+      .map((p) => ({
+        code: p.relatedCourse.code,
+        name: p.relatedCourse.name,
+        note: p.note,
+      })),
+    followUps: course.prerequisites
+      .filter((r) => r.relationType === 'FOLLOW_UP')
+      .map((f) => ({
+        code: f.relatedCourse.code,
+        name: f.relatedCourse.name,
+        note: f.note,
+      })),
     metrics,
     reviews: course.reviews.map((r) => toPublicReview(r, currentVoterKey)),
     resources: course.resources.map(toPublicResource),
