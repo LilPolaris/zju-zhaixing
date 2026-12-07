@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   IconAlertCircle,
   IconChevronDown,
@@ -25,6 +25,7 @@ import {
   type SignatureMode,
   type SourceType,
 } from '@/types/domain';
+import { isSafeHttpUrl } from '@/lib/client-utils';
 import { CourseSearchSelect, type CourseOption } from './CourseSearchSelect';
 import { MarkdownEditorWithPreview } from './MarkdownEditorWithPreview';
 import {
@@ -96,24 +97,15 @@ function createEmptyAttachedResource(): AttachedRecommendedResource {
   };
 }
 
-function isValidHttpUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return false;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 function formatAttachedResourcesMarkdown(items: AttachedRecommendedResource[]): string | undefined {
   const valid = items.filter((item) => item.title.trim() || item.externalUrl.trim());
   if (valid.length === 0) return undefined;
 
   const lines = valid.map((item, idx) => {
-    const label = item.title.trim() || `推荐资料 ${idx + 1}`;
-    const urlPart = item.externalUrl.trim() ? `[${label}](${item.externalUrl.trim()})` : label;
+    const rawLabel = item.title.trim() || `推荐资料 ${idx + 1}`;
+    const safeLabel = rawLabel.replace(/[[\]]/g, '\\$&');
+    const safeUrl = item.externalUrl.trim().replace(/[<>]/g, '');
+    const urlPart = safeUrl ? `[${safeLabel}](<${safeUrl}>)` : rawLabel;
     const extras = [
       item.accessCode.trim() ? `提取码：\`${item.accessCode.trim()}\`` : '',
       item.accessNote.trim(),
@@ -135,6 +127,9 @@ export function SubmitStarterForm({
   defaultCourseCode,
   defaultMode = 'review',
 }: SubmitStarterFormProps) {
+  const formTopRef = useRef<HTMLDivElement>(null);
+  const ratingsSectionRef = useRef<HTMLElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<'review' | 'files'>(defaultMode);
 
   useEffect(() => {
@@ -217,6 +212,18 @@ export function SubmitStarterForm({
     items: SubmittedManuscriptItem[];
   } | null>(null);
 
+  useEffect(() => {
+    if (successInfo) {
+      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [successInfo]);
+
+  useEffect(() => {
+    if (error && !showRatingValidation) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error, showRatingValidation]);
+
   const switchTab = (tab: 'review' | 'files') => {
     setActiveTab(tab);
     setError(null);
@@ -278,8 +285,10 @@ export function SubmitStarterForm({
     if (missingRatings) {
       setShowRatingValidation(true);
       setError('请完成五维量化评价（每项可选择 1–5 分或“不评价”）');
+      ratingsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    setShowRatingValidation(false);
 
     if (sourceType !== 'ORIGINAL' && !sourceUrlOrCitation.trim()) {
       setError('转载稿件请填写原文链接或可核对的出处');
@@ -295,14 +304,14 @@ export function SubmitStarterForm({
         setError('选择提供稿件外链时，请填写网盘或文档链接');
         return;
       }
-      if (!isValidHttpUrl(externalContentUrl)) {
+      if (!isSafeHttpUrl(externalContentUrl)) {
         setError('稿件外链地址必须以 http:// 或 https:// 开头');
         return;
       }
     }
 
     for (const item of attachedResources) {
-      if (item.externalUrl.trim() && !isValidHttpUrl(item.externalUrl)) {
+      if (item.externalUrl.trim() && !isSafeHttpUrl(item.externalUrl)) {
         setError(`附带推荐资料「${item.title || '未命名'}」的外链地址必须以 http:// 或 https:// 开头`);
         return;
       }
@@ -437,7 +446,7 @@ export function SubmitStarterForm({
         setError(`第 ${idx + 1} 条资料「${item.title.trim()}」请填写网盘或文档外链地址`);
         return;
       }
-      if (!isValidHttpUrl(item.externalUrl)) {
+      if (!isSafeHttpUrl(item.externalUrl)) {
         setError(`第 ${idx + 1} 条资料的外链地址必须以 http:// 或 https:// 开头`);
         return;
       }
@@ -675,7 +684,7 @@ export function SubmitStarterForm({
   );
 
   return (
-    <div className="space-y-5">
+    <div ref={formTopRef} className="space-y-5">
       {/* 顶部双模式切换 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
@@ -736,7 +745,7 @@ export function SubmitStarterForm({
       )}
 
       {activeTab === 'review' ? (
-        <form onSubmit={handleReviewSubmit} className="space-y-5">
+        <form onSubmit={handleReviewSubmit} noValidate className="space-y-5">
           {/* 蜜罐字段 */}
           <input
             type="text"
@@ -1045,7 +1054,10 @@ export function SubmitStarterForm({
           </section>
 
           {/* 二、五维量化评价 */}
-          <section className="space-y-3 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
+          <section
+            ref={ratingsSectionRef}
+            className="space-y-3 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6"
+          >
             <div className="border-b border-[#F0F2F5] pb-2.5">
               <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
                 二、五维量化评价
@@ -1278,6 +1290,7 @@ export function SubmitStarterForm({
 
           {error && (
             <div
+              ref={errorRef}
               role="alert"
               className="flex items-start gap-2 rounded-xl border border-[#F5C2C0] bg-[#FCECEB] px-4 py-3 text-[13px] text-[#D13D38]"
             >
@@ -1301,7 +1314,7 @@ export function SubmitStarterForm({
         </form>
       ) : (
         /* 模式 2：仅分享学习资料外链 */
-        <form onSubmit={handleResourceSubmit} className="space-y-5">
+        <form onSubmit={handleResourceSubmit} noValidate className="space-y-5">
           <input
             type="text"
             name="website"
@@ -1496,6 +1509,7 @@ export function SubmitStarterForm({
 
           {error && (
             <div
+              ref={errorRef}
               role="alert"
               className="flex items-start gap-2 rounded-xl border border-[#F5C2C0] bg-[#FCECEB] px-4 py-3 text-[13px] text-[#D13D38]"
             >

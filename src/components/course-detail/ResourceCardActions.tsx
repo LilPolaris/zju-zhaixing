@@ -9,46 +9,14 @@ import {
   IconExternalLink,
 } from '@tabler/icons-react';
 
+import { copyTextWithFallback, isSafeHttpUrl } from '@/lib/client-utils';
+
 interface ResourceCardActionsProps {
   externalUrl: string | null;
   accessCode: string | null;
   resourceTitle?: string;
   manuscriptCode?: string | null;
   courseCode?: string;
-}
-
-function isSafeHttpUrl(url: string | null): url is string {
-  if (!url) return false;
-  return /^https?:\/\//i.test(url.trim());
-}
-
-async function copyTextWithFallback(text: string): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fallback below
-    }
-  }
-  if (typeof document !== 'undefined') {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.left = '-9999px';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return ok;
-    } catch {
-      document.body.removeChild(textarea);
-      return false;
-    }
-  }
-  return false;
 }
 
 export function ResourceCardActions({

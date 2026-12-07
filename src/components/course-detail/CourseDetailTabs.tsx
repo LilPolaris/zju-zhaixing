@@ -21,6 +21,7 @@ import {
   type PublicReviewItem,
   type ResourceCategory,
 } from '@/types/domain';
+import { isSafeDocumentUrl, isSafeHttpUrl } from '@/lib/client-utils';
 import { ReviewMarkdown } from './ReviewMarkdown';
 import { ResourceCardActions } from './ResourceCardActions';
 import { VoteButtons } from './VoteButtons';
@@ -48,20 +49,6 @@ function splitTeachers(teacherNamesText: string): string[] {
     .split(/[、，,/；;]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-}
-
-function isSafeHttpUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  return /^https?:\/\//i.test(url.trim());
-}
-
-function isSafeDocumentUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  const trimmed = url.trim();
-  return (
-    /^https?:\/\//i.test(trimmed) ||
-    (trimmed.startsWith('/') && !trimmed.startsWith('//'))
-  );
 }
 
 function getMiniScoreStyle(kind: 'value' | 'pressure', score: number): string {
