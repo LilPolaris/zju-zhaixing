@@ -1,43 +1,81 @@
 'use client';
 
 import { useState } from 'react';
+import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 
-interface MappingItem {
+export interface CurriculumMappingItem {
   id: string;
   entryYear: number;
   track: string;
   moduleName: string;
   category: string;
+  collegeCode?: string;
+  collegeName?: string;
   recommendedTerm: string | null;
   changeBadge: string | null;
 }
 
-export function CurriculumMappingsList({ mappings }: { mappings: MappingItem[] }) {
-  const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? mappings : mappings.slice(0, 4);
+interface CurriculumMappingsListProps {
+  mappings: CurriculumMappingItem[];
+  title?: string;
+  previewCount?: number;
+  defaultExpanded?: boolean;
+}
+
+export function CurriculumMappingsList({
+  mappings,
+  title,
+  previewCount = 4,
+  defaultExpanded = false,
+}: CurriculumMappingsListProps) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const hasMore = mappings.length > previewCount;
+  const shown = expanded ? mappings : mappings.slice(0, previewCount);
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between">
-        <span className="font-medium text-[#16202C]">
-          各年级培养方案安排（共 {mappings.length} 条）：
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12.5px] font-semibold text-[#16202C]">
+          {title ?? `各年级培养方案安排（共 ${mappings.length} 条）`}
         </span>
-        {mappings.length > 4 && (
+        {hasMore && (
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="text-[12px] font-medium text-[#0B5CAD] hover:underline"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-medium text-[#0B5CAD] hover:bg-white"
           >
-            {expanded ? '收起' : `查看全部 ${mappings.length} 条`}
+            <span>{expanded ? '收起' : `查看全部 ${mappings.length} 条`}</span>
+            {expanded ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
           </button>
         )}
       </div>
-      {shown.map((m) => (
-        <div key={m.id}>
-          {m.entryYear}级{m.track} · {m.moduleName} {m.category} · {m.recommendedTerm ?? '见方案'}
-          {m.changeBadge ? `（${m.changeBadge}）` : ''}
-        </div>
-      ))}
+
+      <div className="space-y-1.5">
+        {shown.map((m) => (
+          <div
+            key={m.id}
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-white/80 px-2.5 py-1.5 text-[12px] text-[#424D5C] ring-1 ring-[#E8ECF1]/80"
+          >
+            <span className="rounded bg-[#EEF5FD] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#003F88]">
+              {m.entryYear}级{m.track || ''}
+            </span>
+            <span className="font-medium text-[#16202C]">{m.moduleName}</span>
+            {m.category && (
+              <span className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[11px] text-[#647080]">
+                {m.category}
+              </span>
+            )}
+            <span className="text-[#647080]">
+              建议 {m.recommendedTerm ?? '见方案'}
+            </span>
+            {m.changeBadge && (
+              <span className="rounded border border-[#F5DFB0] bg-[#FEF6E6] px-1.5 py-0.5 text-[11px] font-medium text-[#C97A00]">
+                {m.changeBadge}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

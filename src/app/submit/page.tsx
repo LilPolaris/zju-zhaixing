@@ -5,36 +5,55 @@ export const dynamic = 'force-dynamic';
 
 /**
  * 核心开发专属目录：src/app/submit/
- * 已接通免登录双模式投稿：写课程评价（POST /api/reviews）与分享资料外链（POST /api/resources）
+ * 免登录双模式投稿：写课程评价（POST /api/reviews）与分享资料外链（POST /api/resources）
  */
 export default async function SubmitPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [sp, courses] = await Promise.all([
+  const [sp, coursesRaw] = await Promise.all([
     searchParams,
     prisma.course.findMany({
       orderBy: { code: 'asc' },
-      select: { code: true, name: true },
+      select: {
+        code: true,
+        name: true,
+        departmentName: true,
+        credits: true,
+        teachers: {
+          include: {
+            teacher: {
+              select: { name: true },
+            },
+          },
+        },
+      },
     }),
   ]);
+
+  const courses = coursesRaw.map((c) => ({
+    code: c.code,
+    name: c.name,
+    departmentName: c.departmentName,
+    credits: c.credits,
+    teachers: c.teachers.map((t) => t.teacher.name),
+  }));
 
   const defaultCourseCode = typeof sp.course === 'string' ? sp.course : undefined;
   const defaultMode = sp.mode === 'files' ? 'files' : 'review';
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="max-w-4xl space-y-6">
       <div className="border-b border-[#E8ECF1] pb-4">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-          核心开发 · src/app/submit/ &amp; src/components/submit/
+        <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#0B5CAD]">
+          CONTRIBUTE · 免登录投稿与外链分享
         </span>
-        <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
-          写评价与分享学习资料
+        <h1 className="mt-1.5 font-serif text-[23px] font-bold text-[#16202C]">
+          写课程评价与分享学习资料
         </h1>
-        <p className="mt-1 text-[13px] text-[#647080]">
-          无需登录即可投稿：写课程评价进入 <code className="font-mono text-[#003F88]">POST /api/reviews</code>，分享网盘/文档资料外链进入{' '}
-          <code className="font-mono text-[#003F88]">POST /api/resources</code>，审核通过后展示于课程详情页。
+        <p className="mt-1 text-[13px] leading-relaxed text-[#647080]">
+          点开即用，无需注册登录：填写课程评价或提交网盘/文档外链与提取码，审核发布后展示在对应课程详情页。内部姓名、学号与联系方式仅后台审核与发奖可见，严禁前台公开。
         </p>
       </div>
 

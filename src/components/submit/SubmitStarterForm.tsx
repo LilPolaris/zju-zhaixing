@@ -1,30 +1,129 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  IconAlertCircle,
+  IconChevronDown,
+  IconChevronUp,
+  IconEdit,
+  IconLink,
+  IconLock,
+  IconPlus,
+  IconTrash,
+  IconUpload,
+} from '@tabler/icons-react';
+import {
+  CAMPUSES,
+  ENROLLMENT_ROLE_LABELS,
   RESOURCE_CATEGORY_LABELS,
-  REVIEW_TEMPLATE_MARKDOWN,
+  SIGNATURE_MODE_LABELS,
   SOURCE_TYPE_LABELS,
   type CreateResourceResponse,
   type CreateReviewResponse,
+  type EnrollmentRole,
   type ResourceCategory,
   type SignatureMode,
   type SourceType,
-  type SubmissionMode,
 } from '@/types/domain';
-
-const ratingQuestions = [
-  { field: 'ratingRecommend', label: '推荐程度', levels: ['非常不推荐', '不太推荐', '一般', '比较推荐', '非常推荐'] },
-  { field: 'ratingDifficulty', label: '内容难度', levels: ['非常简单', '较简单', '适中', '较困难', '非常困难'] },
-  { field: 'ratingWorkload', label: '工作量', levels: ['非常少', '较少', '适中', '较大', '非常大'] },
-  { field: 'ratingExam', label: '考核难度', levels: ['非常简单', '较简单', '适中', '较困难', '非常困难'] },
-  { field: 'ratingGain', label: '课程收获', levels: ['非常少', '较少', '一般', '较丰富', '非常丰富'] },
-] as const;
+import { CourseSearchSelect, type CourseOption } from './CourseSearchSelect';
+import { MarkdownEditorWithPreview } from './MarkdownEditorWithPreview';
+import {
+  RATING_QUESTIONS,
+  RatingMatrixInput,
+  type RatingFieldKey,
+  type RatingsState,
+} from './RatingMatrixInput';
+import { SubmitSuccessCard, type SubmittedManuscriptItem } from './SubmitSuccessCard';
 
 interface SubmitStarterFormProps {
-  courses: Array<{ code: string; name: string }>;
+  courses: CourseOption[];
   defaultCourseCode?: string;
   defaultMode?: 'review' | 'files';
+}
+
+interface AttachedRecommendedResource {
+  key: string;
+  title: string;
+  externalUrl: string;
+  accessCode: string;
+  accessNote: string;
+}
+
+interface ResourceDraftItem {
+  key: string;
+  title: string;
+  category: ResourceCategory;
+  externalUrl: string;
+  accessCode: string;
+  accessNote: string;
+}
+
+const TERM_PRESETS = [
+  '2025-2026学年秋冬',
+  '2025-2026学年春夏',
+  '2025-2026学年短',
+  '2024-2025学年秋冬',
+  '2024-2025学年春夏',
+  '2023-2024学年秋冬',
+] as const;
+
+const INITIAL_RATINGS: RatingsState = {
+  ratingRecommend: undefined,
+  ratingGain: undefined,
+  ratingDifficulty: undefined,
+  ratingWorkload: undefined,
+  ratingExam: undefined,
+};
+
+function createEmptyResourceDraft(): ResourceDraftItem {
+  return {
+    key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: '',
+    category: 'STUDY_NOTES',
+    externalUrl: '',
+    accessCode: '',
+    accessNote: '',
+  };
+}
+
+function createEmptyAttachedResource(): AttachedRecommendedResource {
+  return {
+    key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: '',
+    externalUrl: '',
+    accessCode: '',
+    accessNote: '',
+  };
+}
+
+function isValidHttpUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function formatAttachedResourcesMarkdown(items: AttachedRecommendedResource[]): string | undefined {
+  const valid = items.filter((item) => item.title.trim() || item.externalUrl.trim());
+  if (valid.length === 0) return undefined;
+
+  const lines = valid.map((item, idx) => {
+    const label = item.title.trim() || `推荐资料 ${idx + 1}`;
+    const urlPart = item.externalUrl.trim() ? `[${label}](${item.externalUrl.trim()})` : label;
+    const extras = [
+      item.accessCode.trim() ? `提取码：\`${item.accessCode.trim()}\`` : '',
+      item.accessNote.trim(),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return extras ? `- ${urlPart}（${extras}）` : `- ${urlPart}`;
+  });
+
+  return lines.join('\n');
 }
 
 /**
@@ -42,11 +141,26 @@ export function SubmitStarterForm({
     setActiveTab(defaultMode);
   }, [defaultMode]);
 
-  // 共用字段
-  const [courseCode, setCourseCode] = useState(
-    defaultCourseCode || courses[0]?.code || '',
+  // 蜜罐（正常用户不可见、不填写）
+  const [honeypot, setHoneypot] = useState('');
+
+  // 共用课程与学期
+  const initialCourseCode = useMemo(() => {
+    if (defaultCourseCode && courses.some((c) => c.code === defaultCourseCode)) {
+      return defaultCourseCode;
+    }
+    return courses[0]?.code ?? '';
+  }, [courses, defaultCourseCode]);
+
+  const [courseCode, setCourseCode] = useState(initialCourseCode);
+  const [term, setTerm] = useState<string>(TERM_PRESETS[0]);
+
+  const selectedCourse = useMemo(
+    () => courses.find((c) => c.code === courseCode) ?? null,
+    [courses, courseCode],
   );
-  const [term, setTerm] = useState('2025-2026学年秋冬');
+
+  // 共用署名与内部核对信息
   const [signatureMode, setSignatureMode] = useState<SignatureMode>('NICKNAME');
   const [displayAuthor, setDisplayAuthor] = useState('');
   const [internalName, setInternalName] = useState('');
@@ -56,83 +170,248 @@ export function SubmitStarterForm({
 
   // 评价专属字段
   const [teacherNamesText, setTeacherNamesText] = useState('');
-  const [submissionMode, setSubmissionMode] = useState<SubmissionMode>('INLINE_TEXT');
+  const [showOptionalBg, setShowOptionalBg] = useState(false);
+  const [teachingClass, setTeachingClass] = useState('');
+  const [selectedCampuses, setSelectedCampuses] = useState<string[]>([]);
+  const [otherCampusEnabled, setOtherCampusEnabled] = useState(false);
+  const [campusOther, setCampusOther] = useState('');
+  const [enrollmentRole, setEnrollmentRole] = useState<EnrollmentRole | ''>('');
+  const [enrollmentRoleOther, setEnrollmentRoleOther] = useState('');
+  const [finalGrade, setFinalGrade] = useState('');
+  const [authorCollegeChoice, setAuthorCollegeChoice] = useState<'生仪学院' | 'OTHER'>('生仪学院');
+  const [authorCollegeOther, setAuthorCollegeOther] = useState('');
+
+  const [sourceType, setSourceType] = useState<SourceType>('ORIGINAL');
+  const [sourceUrlOrCitation, setSourceUrlOrCitation] = useState('');
+  const [sourceAttributionNote, setSourceAttributionNote] = useState('');
+
+  const [ratings, setRatings] = useState<RatingsState>(INITIAL_RATINGS);
+  const [showRatingValidation, setShowRatingValidation] = useState(false);
+
+  const [submissionMode, setSubmissionMode] = useState<'INLINE_TEXT' | 'EXTERNAL_LINK'>('INLINE_TEXT');
   const [contentMarkdown, setContentMarkdown] = useState('');
   const [externalContentUrl, setExternalContentUrl] = useState('');
+  const [externalAccessCode, setExternalAccessCode] = useState('');
   const [externalAccessNote, setExternalAccessNote] = useState('');
-  const [sourceType, setSourceType] = useState<SourceType>('ORIGINAL');
 
-  // 独立资料外链专属字段
-  const [resourceTitle, setResourceTitle] = useState('');
-  const [resourceCategory, setResourceCategory] = useState<ResourceCategory>('STUDY_NOTES');
-  const [resourceUrl, setResourceUrl] = useState('');
-  const [resourceAccessCode, setResourceAccessCode] = useState('');
-  const [resourceAccessNote, setResourceAccessNote] = useState('');
+  const [attachedResources, setAttachedResources] = useState<AttachedRecommendedResource[]>([]);
+  const [internalNote, setInternalNote] = useState('');
 
+  // 独立资料外链模式字段（支持一次添加多条外链卡片）
+  const [resourceDrafts, setResourceDrafts] = useState<ResourceDraftItem[]>([
+    createEmptyResourceDraft(),
+  ]);
+
+  // 提交状态与结果
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [successInfo, setSuccessInfo] = useState<{
+    kind: 'review' | 'files';
+    courseCode: string;
+    courseName?: string;
+    items: SubmittedManuscriptItem[];
+  } | null>(null);
+
+  const switchTab = (tab: 'review' | 'files') => {
+    setActiveTab(tab);
+    setError(null);
+    setSuccessInfo(null);
+  };
+
+  const handleToggleTeacher = (name: string) => {
+    const existing = teacherNamesText
+      .split(/[、，,/]+/)
+      .map((s) => s.trim())
+      .filter((s) => Boolean(s) && s !== '未知');
+    const next = existing.includes(name)
+      ? existing.filter((t) => t !== name)
+      : [...existing, name];
+    setTeacherNamesText(next.join('、'));
+  };
+
+  const handleToggleCampus = (campus: string) => {
+    setSelectedCampuses((prev) =>
+      prev.includes(campus) ? prev.filter((c) => c !== campus) : [...prev, campus],
+    );
+  };
+
+  const handleRatingChange = (field: RatingFieldKey, val: number | 'skip' | undefined) => {
+    setRatings((prev) => ({ ...prev, [field]: val }));
+  };
+
+  const handleSkipRemainingRatings = () => {
+    setRatings((prev) => {
+      const next = { ...prev };
+      for (const { field } of RATING_QUESTIONS) {
+        if (next[field] === undefined) {
+          next[field] = 'skip';
+        }
+      }
+      return next;
+    });
+  };
 
   const handleReviewSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fields = new FormData(form);
-    const ratings = Object.fromEntries(
-      ratingQuestions.map(({ field }) => {
-        const value = fields.get(field);
-        return [field, value === 'skip' || !value ? null : Number(value)];
-      }),
-    );
+    setError(null);
+    setSuccessInfo(null);
+
+    if (!courseCode) {
+      setError('请先选择要评价的课程');
+      return;
+    }
+    if (!term.trim() || term.trim().length < 2) {
+      setError('请填写修读学年及学期');
+      return;
+    }
+    if (!teacherNamesText.trim()) {
+      setError('请填写任课教师（如不确定可点选“未知”）');
+      return;
+    }
+
+    const missingRatings = RATING_QUESTIONS.some((q) => ratings[q.field] === undefined);
+    if (missingRatings) {
+      setShowRatingValidation(true);
+      setError('请完成五维量化评价（每项可选择 1–5 分或“不评价”）');
+      return;
+    }
+
+    if (sourceType !== 'ORIGINAL' && !sourceUrlOrCitation.trim()) {
+      setError('转载稿件请填写原文链接或可核对的出处');
+      return;
+    }
+
+    if (submissionMode === 'INLINE_TEXT' && !contentMarkdown.trim()) {
+      setError('选择直接填写正文时，正文内容不能为空');
+      return;
+    }
+    if (submissionMode === 'EXTERNAL_LINK') {
+      if (!externalContentUrl.trim()) {
+        setError('选择提供稿件外链时，请填写网盘或文档链接');
+        return;
+      }
+      if (!isValidHttpUrl(externalContentUrl)) {
+        setError('稿件外链地址必须以 http:// 或 https:// 开头');
+        return;
+      }
+    }
+
+    for (const item of attachedResources) {
+      if (item.externalUrl.trim() && !isValidHttpUrl(item.externalUrl)) {
+        setError(`附带推荐资料「${item.title || '未命名'}」的外链地址必须以 http:// 或 https:// 开头`);
+        return;
+      }
+    }
+
+    if (signatureMode !== 'ANONYMOUS' && !displayAuthor.trim()) {
+      setError('选择实名或昵称署名时，必须填写公开显示的署名');
+      return;
+    }
+    if (!rightsConfirmed) {
+      setError('请先勾选内容使用授权与隐私自查确认声明');
+      return;
+    }
+
+    const combinedExternalAccessNote = [
+      externalAccessCode.trim() ? `提取码：${externalAccessCode.trim()}` : '',
+      externalAccessNote.trim(),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 300);
+
+    const campusesPayload = [
+      ...selectedCampuses,
+      ...(otherCampusEnabled && !selectedCampuses.includes('其他/线上') ? ['其他/线上'] : []),
+    ];
+
+    const authorCollege =
+      authorCollegeChoice === '生仪学院'
+        ? '生仪学院'
+        : authorCollegeOther.trim() || '其他学院';
 
     setSubmitting(true);
-    setError(null);
-    setResult(null);
-
     try {
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          website: honeypot || undefined,
           courseCode,
-          term,
-          teacherNamesText,
+          term: term.trim(),
+          teacherNamesText: teacherNamesText.trim(),
+          teachingClass: teachingClass.trim() || undefined,
+          campuses: campusesPayload.length > 0 ? campusesPayload : undefined,
+          campusOther: otherCampusEnabled ? campusOther.trim() || undefined : undefined,
+          enrollmentRole: enrollmentRole || undefined,
+          enrollmentRoleOther:
+            enrollmentRole === 'OTHER' ? enrollmentRoleOther.trim() || undefined : undefined,
+          finalGrade: finalGrade.trim() || undefined,
           signatureMode,
-          displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor,
+          displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
           internalName: internalName.trim() || undefined,
           internalStudentId: internalStudentId.trim() || undefined,
           internalContact: internalContact.trim() || undefined,
+          authorCollege,
           sourceType,
-          sourceUrlOrCitation: fields.get('sourceUrlOrCitation') || undefined,
-          sourceAttributionNote: fields.get('sourceAttributionNote') || undefined,
-          ...ratings,
+          sourceUrlOrCitation:
+            sourceType !== 'ORIGINAL' ? sourceUrlOrCitation.trim() || undefined : undefined,
+          sourceAttributionNote:
+            sourceType !== 'ORIGINAL' ? sourceAttributionNote.trim() || undefined : undefined,
+          ratingRecommend:
+            typeof ratings.ratingRecommend === 'number' ? ratings.ratingRecommend : null,
+          ratingDifficulty:
+            typeof ratings.ratingDifficulty === 'number' ? ratings.ratingDifficulty : null,
+          ratingWorkload:
+            typeof ratings.ratingWorkload === 'number' ? ratings.ratingWorkload : null,
+          ratingExam: typeof ratings.ratingExam === 'number' ? ratings.ratingExam : null,
+          ratingGain: typeof ratings.ratingGain === 'number' ? ratings.ratingGain : null,
           submissionMode,
           contentMarkdown: submissionMode === 'INLINE_TEXT' ? contentMarkdown : undefined,
-          externalContentUrl: submissionMode === 'EXTERNAL_LINK' ? externalContentUrl : undefined,
+          externalContentUrl:
+            submissionMode === 'EXTERNAL_LINK' ? externalContentUrl.trim() : undefined,
           externalAccessNote:
-            submissionMode === 'EXTERNAL_LINK' ? externalAccessNote.trim() || undefined : undefined,
+            submissionMode === 'EXTERNAL_LINK' ? combinedExternalAccessNote || undefined : undefined,
+          recommendedResources: formatAttachedResourcesMarkdown(attachedResources),
           rightsConfirmed,
+          internalNote: internalNote.trim() || undefined,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || '提交失败');
+
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        setError(json?.error || '提交失败，请检查填写内容后重试');
         return;
       }
+
       const data = json as CreateReviewResponse;
-      setResult(
-        `评价提交成功！稿件编号：${data.manuscriptCode}（状态：${data.status}，审核通过后将展示于课程详情页）`,
-      );
-      for (const { field } of ratingQuestions) {
-        const select = form.elements.namedItem(field);
-        if (select instanceof HTMLSelectElement) select.value = '';
-      }
-      setRightsConfirmed(false);
+      setSuccessInfo({
+        kind: 'review',
+        courseCode,
+        courseName: selectedCourse?.name,
+        items: [
+          {
+            manuscriptCode: data.manuscriptCode,
+            rewardEligible: data.rewardEligible,
+          },
+        ],
+      });
+
+      // 清空本次正文与打分，方便继续写下一篇
+      setRatings(INITIAL_RATINGS);
+      setShowRatingValidation(false);
       setSourceType('ORIGINAL');
+      setSourceUrlOrCitation('');
+      setSourceAttributionNote('');
       setContentMarkdown('');
       setExternalContentUrl('');
+      setExternalAccessCode('');
       setExternalAccessNote('');
+      setAttachedResources([]);
+      setInternalNote('');
+      setRightsConfirmed(false);
     } catch {
-      setError('网络请求失败，请检查网络连接');
+      setError('网络请求失败，请检查网络连接后重试');
     } finally {
       setSubmitting(false);
     }
@@ -140,508 +419,1141 @@ export function SubmitStarterForm({
 
   const handleResourceSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
-    setResult(null);
+    setSuccessInfo(null);
 
-    try {
-      const res = await fetch('/api/resources', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          courseCode,
-          title: resourceTitle,
-          category: resourceCategory,
-          externalUrl: resourceUrl,
-          accessCode: resourceAccessCode.trim() || undefined,
-          accessNote: resourceAccessNote.trim() || undefined,
-          term: term.trim() || undefined,
-          signatureMode,
-          displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor,
-          internalName: internalName.trim() || undefined,
-          internalStudentId: internalStudentId.trim() || undefined,
-          internalContact: internalContact.trim() || undefined,
-          rightsConfirmed,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || '提交失败');
+    if (!courseCode) {
+      setError('请先选择关联课程');
+      return;
+    }
+
+    for (let idx = 0; idx < resourceDrafts.length; idx += 1) {
+      const item = resourceDrafts[idx];
+      if (!item.title.trim() || item.title.trim().length < 2) {
+        setError(`第 ${idx + 1} 条资料请填写名称（至少 2 个字）`);
         return;
       }
-      const data = json as CreateResourceResponse;
-      setResult(
-        `资料外链提交成功！稿件编号：${data.manuscriptCode}（状态：${data.status}，审核通过后将展示于课程资料库）`,
-      );
-      setResourceTitle('');
-      setResourceUrl('');
-      setResourceAccessCode('');
-      setResourceAccessNote('');
+      if (!item.externalUrl.trim()) {
+        setError(`第 ${idx + 1} 条资料「${item.title.trim()}」请填写网盘或文档外链地址`);
+        return;
+      }
+      if (!isValidHttpUrl(item.externalUrl)) {
+        setError(`第 ${idx + 1} 条资料的外链地址必须以 http:// 或 https:// 开头`);
+        return;
+      }
+    }
+
+    if (signatureMode !== 'ANONYMOUS' && !displayAuthor.trim()) {
+      setError('选择实名或昵称署名时，必须填写公开显示的署名');
+      return;
+    }
+    if (!rightsConfirmed) {
+      setError('请先勾选内容授权与外链无隐私确认声明');
+      return;
+    }
+
+    setSubmitting(true);
+    const succeeded: SubmittedManuscriptItem[] = [];
+    const remaining: ResourceDraftItem[] = [];
+
+    try {
+      for (let idx = 0; idx < resourceDrafts.length; idx += 1) {
+        const item = resourceDrafts[idx];
+        const res = await fetch('/api/resources', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            website: honeypot || undefined,
+            courseCode,
+            title: item.title.trim(),
+            category: item.category,
+            externalUrl: item.externalUrl.trim(),
+            accessCode: item.accessCode.trim() || undefined,
+            accessNote: item.accessNote.trim() || undefined,
+            term: term.trim() || undefined,
+            signatureMode,
+            displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
+            internalName: internalName.trim() || undefined,
+            internalStudentId: internalStudentId.trim() || undefined,
+            internalContact: internalContact.trim() || undefined,
+            rightsConfirmed,
+          }),
+        });
+
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) {
+          remaining.push(...resourceDrafts.slice(idx));
+          const prefix =
+            succeeded.length > 0
+              ? `前 ${succeeded.length} 条已提交成功（${succeeded.map((s) => s.manuscriptCode).join('、')}）；第 ${idx + 1} 条失败：`
+              : `第 ${idx + 1} 条资料提交失败：`;
+          setError(`${prefix}${json?.error || '请检查字段后重试'}`);
+          setResourceDrafts(remaining);
+          return;
+        }
+
+        const data = json as CreateResourceResponse;
+        succeeded.push({
+          manuscriptCode: data.manuscriptCode,
+          title: item.title.trim(),
+          rewardEligible: data.rewardEligible,
+        });
+      }
+
+      setSuccessInfo({
+        kind: 'files',
+        courseCode,
+        courseName: selectedCourse?.name,
+        items: succeeded,
+      });
+      setResourceDrafts([createEmptyResourceDraft()]);
       setRightsConfirmed(false);
     } catch {
-      setError('网络请求失败，请检查网络连接');
+      if (succeeded.length > 0) {
+        setResourceDrafts(resourceDrafts.slice(succeeded.length));
+        setError(
+          `前 ${succeeded.length} 条已提交成功（${succeeded.map((s) => s.manuscriptCode).join('、')}），后续网络异常，请检查剩余条目后重试`,
+        );
+      } else {
+        setError('网络请求失败，请检查网络连接后重试');
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const switchTab = (tab: 'review' | 'files') => {
-    setActiveTab(tab);
-    setError(null);
-    setResult(null);
-  };
-
-  return (
-    <div className="space-y-4">
-      {/* 顶部模式切换 */}
-      <div className="inline-flex rounded-lg border border-[#E8ECF1] bg-[#F7F9FB] p-1 text-[13.5px]">
-        <button
-          type="button"
-          onClick={() => switchTab('review')}
-          className={[
-            'rounded-md px-4 py-1.5 font-medium transition-colors',
-            activeTab === 'review'
-              ? 'bg-white text-[#003F88] shadow-xs'
-              : 'text-[#647080] hover:text-[#16202C]',
-          ].join(' ')}
-        >
-          写课程评价
-        </button>
-        <button
-          type="button"
-          onClick={() => switchTab('files')}
-          className={[
-            'rounded-md px-4 py-1.5 font-medium transition-colors',
-            activeTab === 'files'
-              ? 'bg-white text-[#003F88] shadow-xs'
-              : 'text-[#647080] hover:text-[#16202C]',
-          ].join(' ')}
-        >
-          分享学习资料外链（免写评价）
-        </button>
+  const renderSignatureAndInternalBlock = () => (
+    <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
+      <div className="border-b border-[#F0F2F5] pb-2.5">
+        <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
+          {activeTab === 'review' ? '四、公开署名与内部核对信息' : '二、公开署名与内部核对信息'}
+        </h2>
+        <p className="mt-0.5 text-[12px] text-[#647080]">
+          支持免登录投稿：前台署名完全可控；手填内部信息仅用于审核发奖与失效补链联络。
+        </p>
       </div>
 
-      {activeTab === 'review' ? (
-        <form
-          onSubmit={handleReviewSubmit}
-          className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-6"
-        >
-          <div className="grid gap-4 md:grid-cols-3">
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">关联课程 *</span>
-              <select
-                value={courseCode}
-                onChange={(e) => setCourseCode(e.target.value)}
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5"
-              >
-                {courses.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">修读学年及学期 *</span>
-              <input
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                required
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-              />
-            </label>
-
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">任课教师 *</span>
-              <input
-                value={teacherNamesText}
-                onChange={(e) => setTeacherNamesText(e.target.value)}
-                placeholder="多位用顿号分隔，未知填“未知”"
-                required
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-              />
-            </label>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">公开署名方式 *</span>
-              <select
-                value={signatureMode}
-                onChange={(e) => setSignatureMode(e.target.value as SignatureMode)}
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5"
-              >
-                <option value="REAL_NAME">实名展示（可发奖）</option>
-                <option value="NICKNAME">显示昵称（可发奖）</option>
-                <option value="ANONYMOUS">匿名发布（物理剥离身份并放弃奖品）</option>
-              </select>
-            </label>
-
-            {signatureMode !== 'ANONYMOUS' && (
-              <label className="block space-y-1 text-[13px]">
-                <span className="font-medium text-[#16202C]">公开显示署名 *</span>
-                <input
-                  value={displayAuthor}
-                  onChange={(e) => setDisplayAuthor(e.target.value)}
-                  required
-                  className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-                />
-              </label>
-            )}
-
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">稿件提交形态 *</span>
-              <select
-                value={submissionMode}
-                onChange={(e) => setSubmissionMode(e.target.value as SubmissionMode)}
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5"
-              >
-                <option value="INLINE_TEXT">直接填写正文</option>
-                <option value="EXTERNAL_LINK">提供稿件外链（网盘/飞书/CC98）</option>
-              </select>
-            </label>
-          </div>
-
-          {/* 内部核对信息（免登录场景选填，严禁公开） */}
-          <div className="rounded-lg border border-[#F0F2F5] bg-[#F7F9FB] p-3.5">
-            <div className="text-[12.5px] font-medium text-[#16202C]">
-              内部核对信息（选填，仅后台审核发奖与返修联络使用，严禁在任何前台页面公开）
-            </div>
-            <div className="mt-2.5 grid gap-3 md:grid-cols-3">
-              <input
-                value={internalName}
-                onChange={(e) => setInternalName(e.target.value)}
-                placeholder="姓名（选填）"
-                className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-              />
-              <input
-                value={internalStudentId}
-                onChange={(e) => setInternalStudentId(e.target.value)}
-                placeholder="学号（选填，领奖建议填）"
-                className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-              />
-              <input
-                value={internalContact}
-                onChange={(e) => setInternalContact(e.target.value)}
-                placeholder="联系方式：微信 / 手机 / 邮箱（选填）"
-                className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-              />
-            </div>
-          </div>
-
-          <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-2 text-sm font-medium">五维评分（每项可选“不评价”）</legend>
-            {ratingQuestions.map(({ field, label, levels }) => (
-              <label key={field} className="grid gap-1 text-[13px]">
-                {label}
-                <select name={field} required defaultValue="" className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2">
-                  <option value="" disabled>请选择</option>
-                  {levels.map((level, index) => (
-                    <option key={level} value={index + 1}>
-                      {index + 1} · {level}
-                    </option>
-                  ))}
-                  <option value="skip">不评价</option>
-                </select>
-              </label>
-            ))}
-          </fieldset>
-
-          <label className="grid gap-1 text-[13px]">
-            稿件来源
-            <select
-              value={sourceType}
-              onChange={(e) => setSourceType(e.target.value as SourceType)}
-              className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2"
-            >
-              {Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {sourceType !== 'ORIGINAL' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1 text-[13px]">
-                原文链接或可核对的出处 *
-                <input
-                  name="sourceUrlOrCitation"
-                  required
-                  maxLength={500}
-                  className="h-9 rounded-lg border border-[#D5DCE4] px-2.5"
-                />
-              </label>
-              <label className="grid gap-1 text-[13px]">
-                原作者、署名要求及转载说明（选填）
-                <input
-                  name="sourceAttributionNote"
-                  maxLength={300}
-                  className="h-9 rounded-lg border border-[#D5DCE4] px-2.5"
-                />
-              </label>
-            </div>
-          )}
-
-          {submissionMode === 'INLINE_TEXT' ? (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-[#16202C]">
-                  稿件正文（Markdown）*
-                </span>
+      {/* 三选一公开署名分段控件 */}
+      <div className="space-y-2">
+        <span className="block text-[13px] font-medium text-[#16202C]">公开署名方式 *</span>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {(Object.entries(SIGNATURE_MODE_LABELS) as Array<[SignatureMode, string]>).map(
+            ([mode, label]) => {
+              const active = signatureMode === mode;
+              const desc =
+                mode === 'REAL_NAME'
+                  ? '前台公开姓名 · 可核发奖励'
+                  : mode === 'NICKNAME'
+                    ? '前台展示昵称 · 可核发奖励'
+                    : '隐藏作者身份 · 放弃投稿奖品';
+              return (
                 <button
+                  key={mode}
                   type="button"
-                  onClick={() => setContentMarkdown(REVIEW_TEMPLATE_MARKDOWN)}
-                  className="rounded-md border border-[#D6E6F8] bg-[#EEF5FD] px-2.5 py-1 text-[12px] font-medium text-[#003F88] hover:bg-[#D6E6F8]"
+                  onClick={() => setSignatureMode(mode)}
+                  className={[
+                    'rounded-xl border px-3.5 py-2.5 text-left transition-colors',
+                    active
+                      ? 'border-[#003F88] bg-[#EEF5FD] ring-1 ring-[#003F88]/20'
+                      : 'border-[#E8ECF1] bg-[#F7F9FB]/60 hover:border-[#D5DCE4] hover:bg-white',
+                  ].join(' ')}
                 >
-                  一键填入 8 段参考模板
-                </button>
-              </div>
-              <textarea
-                rows={7}
-                value={contentMarkdown}
-                onChange={(e) => setContentMarkdown(e.target.value)}
-                placeholder="写一两句真实修读体验就能发，也可以点右上角填入 8 段引导模板..."
-                className="w-full rounded-lg border border-[#D5DCE4] p-3 text-[13px]"
-              />
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1 text-[13px]">
-                <span className="font-medium text-[#16202C]">稿件外链地址 *</span>
-                <input
-                  type="url"
-                  required
-                  value={externalContentUrl}
-                  onChange={(e) => setExternalContentUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-                />
-              </label>
-              <label className="block space-y-1 text-[13px]">
-                <span className="font-medium text-[#16202C]">提取码 / 访问说明（选填）</span>
-                <input
-                  type="text"
-                  value={externalAccessNote}
-                  onChange={(e) => setExternalAccessNote(e.target.value)}
-                  placeholder="如：提取码 abcd，长期有效（勿填个人密码）"
-                  className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-                />
-              </label>
-            </div>
-          )}
-
-          <label className="flex items-start gap-2 text-[12.5px] text-[#424D5C]">
-            <input
-              type="checkbox"
-              required
-              checked={rightsConfirmed}
-              onChange={(e) => setRightsConfirmed(e.target.checked)}
-              className="mt-1"
-            />
-            <span>
-              我确认本次提交内容与所附外链为本人原创或已获合法授权、同意收录展示，且已自查不含个人隐私信息。
-            </span>
-          </label>
-
-          {error && (
-            <div className="rounded-lg border border-[#D13D38]/30 bg-[#FCECEB] px-3.5 py-2 text-[13px] text-[#D13D38]">
-              {error}
-            </div>
-          )}
-          {result && (
-            <div className="rounded-lg border border-[#168A5C]/30 bg-[#E8F6EF] px-3.5 py-2 text-[13px] text-[#168A5C]">
-              {result}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="h-9 rounded-lg bg-[#003F88] px-5 text-[13.5px] font-medium text-white hover:bg-[#00326D] disabled:opacity-60"
-          >
-            {submitting ? '提交中...' : '提交课程评价（进入审核队列）'}
-          </button>
-        </form>
-      ) : (
-        <form
-          onSubmit={handleResourceSubmit}
-          className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-6"
-        >
-          <div className="grid gap-4 md:grid-cols-3">
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">关联课程 *</span>
-              <select
-                value={courseCode}
-                onChange={(e) => setCourseCode(e.target.value)}
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5"
-              >
-                {courses.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">资料分类 *</span>
-              <select
-                value={resourceCategory}
-                onChange={(e) => setResourceCategory(e.target.value as ResourceCategory)}
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5"
-              >
-                {Object.entries(RESOURCE_CATEGORY_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
+                  <div
+                    className={[
+                      'text-[13px] font-semibold',
+                      active ? 'text-[#003F88]' : 'text-[#16202C]',
+                    ].join(' ')}
+                  >
                     {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  </div>
+                  <div className="mt-0.5 text-[11.5px] text-[#647080]">{desc}</div>
+                </button>
+              );
+            },
+          )}
+        </div>
+      </div>
 
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">适用学期（选填）</span>
-              <input
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                placeholder="如：2025-2026学年秋冬"
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-              />
-            </label>
-          </div>
+      {signatureMode !== 'ANONYMOUS' ? (
+        <label className="block space-y-1 text-[13px]">
+          <span className="font-medium text-[#16202C]">
+            希望公开显示的署名 *
+            <span className="ml-1.5 text-[11.5px] font-normal text-[#647080]">
+              （{signatureMode === 'REAL_NAME' ? '将公开展示于评价/资料卡片' : '可用昵称或“生仪23级同学”'}）
+            </span>
+          </span>
+          <input
+            type="text"
+            value={displayAuthor}
+            onChange={(e) => setDisplayAuthor(e.target.value)}
+            maxLength={60}
+            required
+            placeholder={signatureMode === 'REAL_NAME' ? '例如：张同学' : '例如：玉泉夜航星'}
+            className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+          />
+        </label>
+      ) : (
+        <div className="rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/70 px-3.5 py-2.5 text-[12px] text-[#424D5C]">
+          已选择「匿名发布」：公开接口将物理剥离作者标识并统一显示为「匿名同学」，同时视为自动放弃本次投稿奖品。
+        </div>
+      )}
 
-          <label className="block space-y-1 text-[13px]">
-            <span className="font-medium text-[#16202C]">资料名称 *</span>
-            <input
-              value={resourceTitle}
-              onChange={(e) => setResourceTitle(e.target.value)}
-              required
-              placeholder="如：2025 模电期末复习笔记与思维导图"
-              className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-            />
-          </label>
+      {/* 内部核对信息（仅后台可见） */}
+      <div className="rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
+        <div className="flex items-start gap-2 text-[12.5px] font-medium text-[#16202C]">
+          <IconLock size={15} className="mt-0.5 shrink-0 text-[#003F88]" />
+          <span>
+            内部核对信息（选填，仅后台审稿、返修与发奖联络可见，严禁在任何前台页面或公开接口返回）
+          </span>
+        </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            <label className="block space-y-1 text-[13px] md:col-span-2">
-              <span className="font-medium text-[#16202C]">网盘 / 文档外链地址 *</span>
-              <input
-                type="url"
-                required
-                value={resourceUrl}
-                onChange={(e) => setResourceUrl(e.target.value)}
-                placeholder="https://（支持浙大云盘、百度/夸克/123云盘、飞书、CC98 等）"
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-              />
-            </label>
-
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">提取码 / 密码（选填）</span>
-              <input
-                type="text"
-                value={resourceAccessCode}
-                onChange={(e) => setResourceAccessCode(e.target.value)}
-                placeholder="如：zju6（留空表示无需提取码）"
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3 font-mono"
-              />
-            </label>
-          </div>
-
-          <label className="block space-y-1 text-[13px]">
-            <span className="font-medium text-[#16202C]">访问说明（选填）</span>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          <label className="block space-y-1 text-[12px]">
+            <span className="text-[#424D5C]">姓名（选填）</span>
             <input
               type="text"
-              value={resourceAccessNote}
-              onChange={(e) => setResourceAccessNote(e.target.value)}
-              placeholder="如：夸克网盘分享，长期有效（请勿填写个人账号密码）"
-              className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
+              value={internalName}
+              onChange={(e) => setInternalName(e.target.value)}
+              maxLength={60}
+              placeholder="仅供后台核对"
+              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
             />
           </label>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="block space-y-1 text-[13px]">
-              <span className="font-medium text-[#16202C]">公开署名方式 *</span>
-              <select
-                value={signatureMode}
-                onChange={(e) => setSignatureMode(e.target.value as SignatureMode)}
-                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5"
-              >
-                <option value="REAL_NAME">实名展示（可发奖）</option>
-                <option value="NICKNAME">显示昵称（可发奖）</option>
-                <option value="ANONYMOUS">匿名分享（隐藏身份并放弃奖品）</option>
-              </select>
-            </label>
-
-            {signatureMode !== 'ANONYMOUS' && (
-              <label className="block space-y-1 text-[13px]">
-                <span className="font-medium text-[#16202C]">公开显示署名 *</span>
-                <input
-                  value={displayAuthor}
-                  onChange={(e) => setDisplayAuthor(e.target.value)}
-                  required
-                  className="h-9 w-full rounded-lg border border-[#D5DCE4] px-3"
-                />
-              </label>
-            )}
-          </div>
-
-          <div className="rounded-lg border border-[#F0F2F5] bg-[#F7F9FB] p-3.5">
-            <div className="text-[12.5px] font-medium text-[#16202C]">
-              内部核对信息（选填，仅后台审核发奖与失效补链联络，严禁前台公开）
-            </div>
-            <div className="mt-2.5 grid gap-3 md:grid-cols-3">
-              <input
-                value={internalName}
-                onChange={(e) => setInternalName(e.target.value)}
-                placeholder="姓名（选填）"
-                className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-              />
-              <input
-                value={internalStudentId}
-                onChange={(e) => setInternalStudentId(e.target.value)}
-                placeholder="学号（选填，领奖建议填）"
-                className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-              />
-              <input
-                value={internalContact}
-                onChange={(e) => setInternalContact(e.target.value)}
-                placeholder="联系方式：微信 / 手机 / 邮箱（选填）"
-                className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
-              />
-            </div>
-          </div>
-
-          <label className="flex items-start gap-2 text-[12.5px] text-[#424D5C]">
+          <label className="block space-y-1 text-[12px]">
+            <span className="text-[#424D5C]">学号（选填，领奖建议填）</span>
             <input
-              type="checkbox"
-              required
-              checked={rightsConfirmed}
-              onChange={(e) => setRightsConfirmed(e.target.checked)}
-              className="mt-1"
+              type="text"
+              value={internalStudentId}
+              onChange={(e) => setInternalStudentId(e.target.value)}
+              maxLength={32}
+              placeholder="10 位学号"
+              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[13px] outline-none focus:border-[#0B5CAD]"
             />
-            <span>
-              我确认所分享外链内容合法合规、不含个人隐私信息，并同意由本站收录外链索引。
-            </span>
           </label>
+          <label className="block space-y-1 text-[12px]">
+            <span className="text-[#424D5C]">联系方式（选填）</span>
+            <input
+              type="text"
+              value={internalContact}
+              onChange={(e) => setInternalContact(e.target.value)}
+              maxLength={100}
+              placeholder="微信 / 手机号 / 邮箱"
+              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+            />
+          </label>
+        </div>
+
+        {activeTab === 'review' && (
+          <label className="mt-3 block space-y-1 text-[12px]">
+            <span className="text-[#424D5C]">给编委会的补充说明或沟通需求（选填，不公开）</span>
+            <input
+              type="text"
+              value={internalNote}
+              onChange={(e) => setInternalNote(e.target.value)}
+              maxLength={2000}
+              placeholder="例如：希望保留哪些细节、返修联络备注等"
+              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+            />
+          </label>
+        )}
+      </div>
+
+      {/* 内容授权确认 */}
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E8ECF1] bg-white p-3 text-[12.5px] leading-relaxed text-[#424D5C]">
+        <input
+          type="checkbox"
+          required
+          checked={rightsConfirmed}
+          onChange={(e) => setRightsConfirmed(e.target.checked)}
+          className="mt-1 h-4 w-4 rounded border-[#D5DCE4] text-[#003F88]"
+        />
+        <span>
+          <strong className="text-[#16202C]">内容使用授权确认 *</strong>：我确认本次提交内容与所附外链为本人原创或已获合法授权、同意收录展示于摘星课程导航，且已自查外链文件不含个人学号/姓名水印与隐私信息。
+        </span>
+      </label>
+    </section>
+  );
+
+  return (
+    <div className="space-y-5">
+      {/* 顶部双模式切换 */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="投稿模式切换"
+          className="inline-flex rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-1 text-[13px]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'review'}
+            onClick={() => switchTab('review')}
+            className={[
+              'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-medium transition-colors',
+              activeTab === 'review'
+                ? 'bg-white text-[#003F88] shadow-sm'
+                : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            <IconEdit size={15} />
+            <span>写课程评价（可附资料外链）</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'files'}
+            onClick={() => switchTab('files')}
+            className={[
+              'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-medium transition-colors',
+              activeTab === 'files'
+                ? 'bg-white text-[#003F88] shadow-sm'
+                : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            <IconUpload size={15} />
+            <span>仅分享资料外链（免写评价）</span>
+          </button>
+        </div>
+
+        <span className="font-mono text-[11.5px] text-[#647080]">
+          免登录直投 · 仅存外链+提取码 · 先审后发
+        </span>
+      </div>
+
+      {/* 提交成功卡片 */}
+      {successInfo && (
+        <SubmitSuccessCard
+          kind={successInfo.kind}
+          courseCode={successInfo.courseCode}
+          courseName={successInfo.courseName}
+          items={successInfo.items}
+          onContinue={() => setSuccessInfo(null)}
+          onSwitchToFiles={() => {
+            setSuccessInfo(null);
+            setActiveTab('files');
+          }}
+        />
+      )}
+
+      {activeTab === 'review' ? (
+        <form onSubmit={handleReviewSubmit} className="space-y-5">
+          {/* 蜜罐字段 */}
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+            className="hidden"
+            aria-hidden="true"
+          />
+
+          {/* 一、投稿基本信息 */}
+          <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
+            <div className="border-b border-[#F0F2F5] pb-2.5">
+              <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
+                一、投稿基本信息
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#647080]">
+                按标准课程号归档；任课教师仅作修读背景参考，不设教师个人评分。
+              </p>
+            </div>
+
+            <div className="space-y-1 text-[13px]">
+              <span className="block font-medium text-[#16202C]">关联课程 *</span>
+              <CourseSearchSelect
+                courses={courses}
+                value={courseCode}
+                onChange={setCourseCode}
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5 text-[13px]">
+                <span className="block font-medium text-[#16202C]">修读学年及学期 *</span>
+                <input
+                  type="text"
+                  value={term}
+                  onChange={(e) => setTerm(e.target.value)}
+                  required
+                  maxLength={60}
+                  placeholder="例如：2025-2026学年秋冬"
+                  className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {TERM_PRESETS.slice(0, 4).map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setTerm(preset)}
+                      className={[
+                        'rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors',
+                        term === preset
+                          ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                          : 'border-[#E8ECF1] bg-[#F7F9FB] text-[#647080] hover:text-[#16202C]',
+                      ].join(' ')}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 text-[13px]">
+                <span className="block font-medium text-[#16202C]">
+                  任课教师 *
+                  <span className="ml-1.5 text-[11.5px] font-normal text-[#8C96A4]">
+                    仅作修读背景参考
+                  </span>
+                </span>
+                <input
+                  type="text"
+                  value={teacherNamesText}
+                  onChange={(e) => setTeacherNamesText(e.target.value)}
+                  required
+                  maxLength={120}
+                  placeholder="多位请用顿号分隔，未知可点下方“未知”"
+                  className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(selectedCourse?.teachers ?? []).map((tName) => {
+                    const active = teacherNamesText
+                      .split(/[、，,/]+/)
+                      .map((s) => s.trim())
+                      .includes(tName);
+                    return (
+                      <button
+                        key={tName}
+                        type="button"
+                        onClick={() => handleToggleTeacher(tName)}
+                        className={[
+                          'rounded-full border px-2.5 py-0.5 text-[11.5px] transition-colors',
+                          active
+                            ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                            : 'border-[#E8ECF1] bg-[#F7F9FB] text-[#424D5C] hover:border-[#0B5CAD]',
+                        ].join(' ')}
+                      >
+                        {active ? `✓ ${tName}` : `+ ${tName}`}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setTeacherNamesText('未知')}
+                    className={[
+                      'rounded-full border px-2.5 py-0.5 text-[11.5px] transition-colors',
+                      teacherNamesText.trim() === '未知'
+                        ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                        : 'border-[#E8ECF1] bg-white text-[#647080] hover:text-[#16202C]',
+                    ].join(' ')}
+                  >
+                    未知
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 稿件来源 */}
+            <div className="space-y-2 pt-1">
+              <span className="block text-[13px] font-medium text-[#16202C]">稿件来源 *</span>
+              <div className="flex flex-wrap gap-2">
+                {(Object.entries(SOURCE_TYPE_LABELS) as Array<[SourceType, string]>).map(
+                  ([type, label]) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setSourceType(type)}
+                      className={[
+                        'rounded-lg border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors',
+                        sourceType === type
+                          ? 'border-[#003F88] bg-[#EEF5FD] text-[#003F88]'
+                          : 'border-[#E8ECF1] bg-[#F7F9FB] text-[#424D5C] hover:bg-white',
+                      ].join(' ')}
+                    >
+                      {label}
+                    </button>
+                  ),
+                )}
+              </div>
+
+              {sourceType !== 'ORIGINAL' && (
+                <div className="grid gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-3.5 sm:grid-cols-2">
+                  <label className="block space-y-1 text-[12.5px]">
+                    <span className="font-medium text-[#16202C]">原文链接或可核对的出处 *</span>
+                    <input
+                      type="text"
+                      required
+                      maxLength={500}
+                      value={sourceUrlOrCitation}
+                      onChange={(e) => setSourceUrlOrCitation(e.target.value)}
+                      placeholder="https://www.cc98.org/topic/... 或出处说明"
+                      className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-[12.5px]">
+                    <span className="font-medium text-[#16202C]">原作者、署名要求及转载说明（选填）</span>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={sourceAttributionNote}
+                      onChange={(e) => setSourceAttributionNote(e.target.value)}
+                      placeholder="例如：已获 CC98 原作者授权转载"
+                      className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* 可折叠：补充修读背景 */}
+            <div className="border-t border-[#F0F2F5] pt-3">
+              <button
+                type="button"
+                onClick={() => setShowOptionalBg((prev) => !prev)}
+                aria-expanded={showOptionalBg}
+                className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#0B5CAD] hover:text-[#003F88]"
+              >
+                {showOptionalBg ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
+                <span>
+                  {showOptionalBg
+                    ? '收起选填修读背景'
+                    : '展开选填修读背景（教学班、上课校区、修读身份、最终成绩、所在学院）'}
+                </span>
+              </button>
+
+              {showOptionalBg && (
+                <div className="mt-3 space-y-3.5 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB]/80 p-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="block space-y-1 text-[12.5px]">
+                      <span className="font-medium text-[#424D5C]">教学班（选填）</span>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={teachingClass}
+                        onChange={(e) => setTeachingClass(e.target.value)}
+                        placeholder="如：001 班"
+                        className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
+                      />
+                    </label>
+
+                    <label className="block space-y-1 text-[12.5px]">
+                      <span className="font-medium text-[#424D5C]">修读身份（选填）</span>
+                      <select
+                        value={enrollmentRole}
+                        onChange={(e) => setEnrollmentRole(e.target.value as EnrollmentRole | '')}
+                        className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                      >
+                        <option value="">不填写</option>
+                        {(
+                          Object.entries(ENROLLMENT_ROLE_LABELS) as Array<[EnrollmentRole, string]>
+                        ).map(([role, label]) => (
+                          <option key={role} value={role}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1 text-[12.5px]">
+                      <span className="font-medium text-[#424D5C]">最终成绩（选填）</span>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        value={finalGrade}
+                        onChange={(e) => setFinalGrade(e.target.value)}
+                        placeholder="如：94/4.8、90-94、不公开"
+                        className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
+                      />
+                    </label>
+                  </div>
+
+                  {enrollmentRole === 'OTHER' && (
+                    <label className="block space-y-1 text-[12.5px]">
+                      <span className="font-medium text-[#424D5C]">其他修读身份说明</span>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={enrollmentRoleOther}
+                        onChange={(e) => setEnrollmentRoleOther(e.target.value)}
+                        placeholder="请补充修读身份"
+                        className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
+                      />
+                    </label>
+                  )}
+
+                  <div className="space-y-1.5 text-[12.5px]">
+                    <span className="block font-medium text-[#424D5C]">上课校区（选填，可多选）</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CAMPUSES.map((c) => {
+                        const active = selectedCampuses.includes(c);
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => handleToggleCampus(c)}
+                            className={[
+                              'rounded-full border px-2.5 py-1 text-[12px] transition-colors',
+                              active
+                                ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                                : 'border-[#D5DCE4] bg-white text-[#424D5C] hover:border-[#0B5CAD]',
+                            ].join(' ')}
+                          >
+                            {c}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => setOtherCampusEnabled((prev) => !prev)}
+                        className={[
+                          'rounded-full border px-2.5 py-1 text-[12px] transition-colors',
+                          otherCampusEnabled
+                            ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                            : 'border-[#D5DCE4] bg-white text-[#424D5C] hover:border-[#0B5CAD]',
+                        ].join(' ')}
+                      >
+                        其他 / 线上
+                      </button>
+                    </div>
+                    {otherCampusEnabled && (
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={campusOther}
+                        onChange={(e) => setCampusOther(e.target.value)}
+                        placeholder="请填写校区或线上教学形式"
+                        className="mt-1.5 h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
+                      />
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1 text-[12.5px]">
+                      <span className="block font-medium text-[#424D5C]">投稿者所在学院</span>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAuthorCollegeChoice('生仪学院')}
+                          className={[
+                            'rounded-lg border px-3 py-1.5 text-[12.5px]',
+                            authorCollegeChoice === '生仪学院'
+                              ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                              : 'border-[#D5DCE4] bg-white text-[#424D5C]',
+                          ].join(' ')}
+                        >
+                          生仪学院
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAuthorCollegeChoice('OTHER')}
+                          className={[
+                            'rounded-lg border px-3 py-1.5 text-[12.5px]',
+                            authorCollegeChoice === 'OTHER'
+                              ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                              : 'border-[#D5DCE4] bg-white text-[#424D5C]',
+                          ].join(' ')}
+                        >
+                          其他学院
+                        </button>
+                      </div>
+                    </div>
+
+                    {authorCollegeChoice === 'OTHER' && (
+                      <label className="block space-y-1 text-[12.5px]">
+                        <span className="font-medium text-[#424D5C]">填写学院名称</span>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={authorCollegeOther}
+                          onChange={(e) => setAuthorCollegeOther(e.target.value)}
+                          placeholder="如：信电学院、竺可桢学院"
+                          className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* 二、五维量化评价 */}
+          <section className="space-y-3 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
+            <div className="border-b border-[#F0F2F5] pb-2.5">
+              <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
+                二、五维量化评价
+              </h2>
+            </div>
+            <RatingMatrixInput
+              values={ratings}
+              onChange={handleRatingChange}
+              onSkipRemaining={handleSkipRemainingRatings}
+              showValidationError={showRatingValidation}
+            />
+          </section>
+
+          {/* 三、稿件提交形态、正文与推荐资料外链 */}
+          <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
+            <div className="border-b border-[#F0F2F5] pb-2.5">
+              <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
+                三、稿件提交形态与推荐资料外链
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#647080]">
+                可直接填写 Markdown 正文，或直接提交网盘/飞书/CC98 评价稿件外链（过审后同样展示在课程评价栏并保留署名）。
+              </p>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setSubmissionMode('INLINE_TEXT')}
+                className={[
+                  'rounded-xl border px-4 py-2.5 text-left transition-colors',
+                  submissionMode === 'INLINE_TEXT'
+                    ? 'border-[#003F88] bg-[#EEF5FD] ring-1 ring-[#003F88]/20'
+                    : 'border-[#E8ECF1] bg-[#F7F9FB]/60 hover:bg-white',
+                ].join(' ')}
+              >
+                <div
+                  className={[
+                    'text-[13px] font-semibold',
+                    submissionMode === 'INLINE_TEXT' ? 'text-[#003F88]' : 'text-[#16202C]',
+                  ].join(' ')}
+                >
+                  直接填写正文（支持短评或 8 段模板）
+                </div>
+                <div className="mt-0.5 text-[11.5px] text-[#647080]">
+                  写几句真实感受也能提交，可一键展开 8 段参考标题
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubmissionMode('EXTERNAL_LINK')}
+                className={[
+                  'rounded-xl border px-4 py-2.5 text-left transition-colors',
+                  submissionMode === 'EXTERNAL_LINK'
+                    ? 'border-[#003F88] bg-[#EEF5FD] ring-1 ring-[#003F88]/20'
+                    : 'border-[#E8ECF1] bg-[#F7F9FB]/60 hover:bg-white',
+                ].join(' ')}
+              >
+                <div
+                  className={[
+                    'text-[13px] font-semibold',
+                    submissionMode === 'EXTERNAL_LINK' ? 'text-[#003F88]' : 'text-[#16202C]',
+                  ].join(' ')}
+                >
+                  提供稿件外链（网盘 / 飞书 / CC98）
+                </div>
+                <div className="mt-0.5 text-[11.5px] text-[#647080]">
+                  站内免传大文件，粘贴外链 + 提取码即可
+                </div>
+              </button>
+            </div>
+
+            {submissionMode === 'INLINE_TEXT' ? (
+              <MarkdownEditorWithPreview
+                value={contentMarkdown}
+                onChange={setContentMarkdown}
+              />
+            ) : (
+              <div className="space-y-3 rounded-xl border border-[#D6E6F8] bg-[#EEF5FD]/40 p-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label className="block space-y-1 text-[13px] sm:col-span-2">
+                    <span className="font-medium text-[#16202C]">稿件外链地址 *</span>
+                    <input
+                      type="url"
+                      required
+                      maxLength={500}
+                      value={externalContentUrl}
+                      onChange={(e) => setExternalContentUrl(e.target.value)}
+                      placeholder="https://（飞书文档、CC98 帖子、百度/夸克网盘等）"
+                      className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1 text-[13px]">
+                    <span className="font-medium text-[#16202C]">提取码 / 密码（选填）</span>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={externalAccessCode}
+                      onChange={(e) => setExternalAccessCode(e.target.value)}
+                      placeholder="如：zju6"
+                      className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[13px] outline-none focus:border-[#0B5CAD]"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1 text-[13px]">
+                  <span className="font-medium text-[#16202C]">访问说明（选填）</span>
+                  <input
+                    type="text"
+                    maxLength={240}
+                    value={externalAccessNote}
+                    onChange={(e) => setExternalAccessNote(e.target.value)}
+                    placeholder="如：公开只读链接 / CC98 校内直连（请勿填写个人账号密码）"
+                    className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                  />
+                </label>
+              </div>
+            )}
+
+            {/* 选填附带推荐资料外链 */}
+            <div className="space-y-2.5 border-t border-[#F0F2F5] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[13px] font-medium text-[#16202C]">
+                    附带推荐资料外链（选填）
+                  </span>
+                  <span className="ml-2 text-[11.5px] text-[#647080]">
+                    如评价中想顺便推荐笔记/网盘/CC98 帖，可填在这里
+                  </span>
+                </div>
+                {attachedResources.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAttachedResources((prev) => [...prev, createEmptyAttachedResource()])
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D5DCE4] bg-[#F7F9FB] px-2.5 py-1 text-[12px] font-medium text-[#16202C] hover:border-[#0B5CAD] hover:text-[#003F88]"
+                  >
+                    <IconPlus size={13} />
+                    <span>添加一条推荐资料外链</span>
+                  </button>
+                )}
+              </div>
+
+              {attachedResources.map((res, idx) => (
+                <div
+                  key={res.key}
+                  className="space-y-2.5 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB]/70 p-3.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#16202C]">
+                      <IconLink size={13} className="text-[#0B5CAD]" />
+                      <span>附带资料 #{idx + 1}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAttachedResources((prev) => prev.filter((item) => item.key !== res.key))
+                      }
+                      className="inline-flex items-center gap-1 text-[11.5px] text-[#647080] hover:text-[#D13D38]"
+                    >
+                      <IconTrash size={13} />
+                      <span>移除</span>
+                    </button>
+                  </div>
+
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={res.title}
+                      onChange={(e) =>
+                        setAttachedResources((prev) =>
+                          prev.map((item) =>
+                            item.key === res.key ? { ...item, title: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder="资料名称（如：期末速查笔记）"
+                      className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px]"
+                    />
+                    <input
+                      type="url"
+                      value={res.externalUrl}
+                      onChange={(e) =>
+                        setAttachedResources((prev) =>
+                          prev.map((item) =>
+                            item.key === res.key ? { ...item, externalUrl: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder="https:// 网盘或文档外链"
+                      className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px]"
+                    />
+                    <input
+                      type="text"
+                      value={res.accessCode}
+                      onChange={(e) =>
+                        setAttachedResources((prev) =>
+                          prev.map((item) =>
+                            item.key === res.key ? { ...item, accessCode: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder="提取码（选填）"
+                      className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[12.5px]"
+                    />
+                  </div>
+
+                  <input
+                    type="text"
+                    value={res.accessNote}
+                    onChange={(e) =>
+                      setAttachedResources((prev) =>
+                        prev.map((item) =>
+                          item.key === res.key ? { ...item, accessNote: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    placeholder="访问说明（选填，如：夸克网盘分享，长期有效）"
+                    className="h-[34px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px]"
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 四、署名与内部核对 */}
+          {renderSignatureAndInternalBlock()}
 
           {error && (
-            <div className="rounded-lg border border-[#D13D38]/30 bg-[#FCECEB] px-3.5 py-2 text-[13px] text-[#D13D38]">
-              {error}
-            </div>
-          )}
-          {result && (
-            <div className="rounded-lg border border-[#168A5C]/30 bg-[#E8F6EF] px-3.5 py-2 text-[13px] text-[#168A5C]">
-              {result}
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-[#F5C2C0] bg-[#FCECEB] px-4 py-3 text-[13px] text-[#D13D38]"
+            >
+              <IconAlertCircle size={17} className="mt-0.5 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="h-9 rounded-lg bg-[#003F88] px-5 text-[13.5px] font-medium text-white hover:bg-[#00326D] disabled:opacity-60"
-          >
-            {submitting ? '提交中...' : '提交学习资料外链（进入审核队列）'}
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
+            <span className="text-[12px] text-[#647080]">
+              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>）并进入后台待审核队列。
+            </span>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#003F88] px-6 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00326D] disabled:opacity-60"
+            >
+              <span>{submitting ? '正在提交评价...' : '提交课程评价（进入审核队列）'}</span>
+            </button>
+          </div>
+        </form>
+      ) : (
+        /* 模式 2：仅分享学习资料外链 */
+        <form onSubmit={handleResourceSubmit} className="space-y-5">
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+            className="hidden"
+            aria-hidden="true"
+          />
+
+          <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F2F5] pb-2.5">
+              <div>
+                <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
+                  一、关联课程与资料外链（支持一次添加多条）
+                </h2>
+                <p className="mt-0.5 text-[12px] text-[#647080]">
+                  站内不托管大文件，统一登记网盘/飞书/CC98 外链 + 提取码，每条将分配独立稿号。
+                </p>
+              </div>
+              {resourceDrafts.length < 5 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setResourceDrafts((prev) => [...prev, createEmptyResourceDraft()])
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D6E6F8] bg-[#EEF5FD] px-3 py-1.5 text-[12px] font-medium text-[#003F88] hover:bg-[#D6E6F8]"
+                >
+                  <IconPlus size={14} />
+                  <span>再加一条资料外链</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1 text-[13px]">
+                <span className="block font-medium text-[#16202C]">关联课程 *</span>
+                <CourseSearchSelect
+                  courses={courses}
+                  value={courseCode}
+                  onChange={setCourseCode}
+                />
+              </div>
+
+              <div className="space-y-1.5 text-[13px]">
+                <span className="block font-medium text-[#16202C]">适用学年学期（选填）</span>
+                <input
+                  type="text"
+                  value={term}
+                  onChange={(e) => setTerm(e.target.value)}
+                  maxLength={60}
+                  placeholder="如：2025-2026学年秋冬"
+                  className="h-10 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3.5 pt-1">
+              {resourceDrafts.map((item, idx) => (
+                <div
+                  key={item.key}
+                  className="space-y-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB]/70 p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[12px] font-semibold text-[#003F88]">
+                      资料外链 #{idx + 1}
+                    </span>
+                    {resourceDrafts.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setResourceDrafts((prev) => prev.filter((r) => r.key !== item.key))
+                        }
+                        className="inline-flex items-center gap-1 text-[12px] text-[#647080] hover:text-[#D13D38]"
+                      >
+                        <IconTrash size={13} />
+                        <span>删除本条</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="block space-y-1 text-[13px] md:col-span-2">
+                      <span className="font-medium text-[#16202C]">资料名称 *</span>
+                      <input
+                        type="text"
+                        required
+                        maxLength={120}
+                        value={item.title}
+                        onChange={(e) =>
+                          setResourceDrafts((prev) =>
+                            prev.map((r) =>
+                              r.key === item.key ? { ...r, title: e.target.value } : r,
+                            ),
+                          )
+                        }
+                        placeholder="如：2025 模电期末复习笔记与思维导图"
+                        className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                      />
+                    </label>
+
+                    <label className="block space-y-1 text-[13px]">
+                      <span className="font-medium text-[#16202C]">资料分类 *</span>
+                      <select
+                        value={item.category}
+                        onChange={(e) =>
+                          setResourceDrafts((prev) =>
+                            prev.map((r) =>
+                              r.key === item.key
+                                ? { ...r, category: e.target.value as ResourceCategory }
+                                : r,
+                            ),
+                          )
+                        }
+                        className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+                      >
+                        {(
+                          Object.entries(RESOURCE_CATEGORY_LABELS) as Array<[ResourceCategory, string]>
+                        ).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="block space-y-1 text-[13px] md:col-span-2">
+                      <span className="font-medium text-[#16202C]">网盘 / 文档外链地址 *</span>
+                      <input
+                        type="url"
+                        required
+                        maxLength={600}
+                        value={item.externalUrl}
+                        onChange={(e) =>
+                          setResourceDrafts((prev) =>
+                            prev.map((r) =>
+                              r.key === item.key ? { ...r, externalUrl: e.target.value } : r,
+                            ),
+                          )
+                        }
+                        placeholder="https://（支持浙大云盘、百度/夸克/123云盘、飞书、CC98 等）"
+                        className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                      />
+                    </label>
+
+                    <label className="block space-y-1 text-[13px]">
+                      <span className="font-medium text-[#16202C]">提取码 / 密码（选填）</span>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        value={item.accessCode}
+                        onChange={(e) =>
+                          setResourceDrafts((prev) =>
+                            prev.map((r) =>
+                              r.key === item.key ? { ...r, accessCode: e.target.value } : r,
+                            ),
+                          )
+                        }
+                        placeholder="如：zju6（留空表示无需提取码）"
+                        className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[13px] outline-none focus:border-[#0B5CAD]"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1 text-[13px]">
+                    <span className="font-medium text-[#16202C]">访问说明（选填）</span>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={item.accessNote}
+                      onChange={(e) =>
+                        setResourceDrafts((prev) =>
+                          prev.map((r) =>
+                            r.key === item.key ? { ...r, accessNote: e.target.value } : r,
+                          ),
+                        )
+                      }
+                      placeholder="如：夸克网盘分享，长期有效（请勿填写个人账号密码）"
+                      className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 二、署名与内部核对 */}
+          {renderSignatureAndInternalBlock()}
+
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-[#F5C2C0] bg-[#FCECEB] px-4 py-3 text-[13px] text-[#D13D38]"
+            >
+              <IconAlertCircle size={17} className="mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
+            <span className="text-[12px] text-[#647080]">
+              每条资料将独立生成稿件编号（<span className="font-mono">ZX-FILE-2026-XXXX</span>）并进入审核队列。
+            </span>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#003F88] px-6 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00326D] disabled:opacity-60"
+            >
+              <span>
+                {submitting
+                  ? '正在提交资料外链...'
+                  : `提交学习资料外链（共 ${resourceDrafts.length} 条）`}
+              </span>
+            </button>
+          </div>
         </form>
       )}
     </div>
