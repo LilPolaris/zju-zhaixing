@@ -13,7 +13,10 @@ export default async function CoursesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const pick = (k: string) => (typeof sp[k] === 'string' ? sp[k] : undefined);
+  const pick = (k: string): string | undefined => {
+    const v = sp[k];
+    return typeof v === 'string' && v.trim() !== '' ? v : undefined;
+  };
   const pickNumber = (k: string): number | undefined => {
     const raw = pick(k);
     if (raw === undefined) return undefined;
@@ -32,5 +35,6 @@ export default async function CoursesPage({
   };
 
   const result = await getCourses(filters);
-  return <CoursePoolView result={result} filters={filters} />;
+  const initialView = pick('view') === 'list' ? 'list' : 'grid';
+  return <CoursePoolView result={result} filters={filters} initialView={initialView} />;
 }
