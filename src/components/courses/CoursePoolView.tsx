@@ -63,6 +63,18 @@ export function CoursePoolView({
             </option>
           ))}
         </select>
+        <select
+          name="credits"
+          defaultValue={filters.credits !== undefined ? String(filters.credits) : ''}
+          className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+        >
+          <option value="">全部学分</option>
+          {result.facets.credits.map((c) => (
+            <option key={c} value={c}>
+              {Number.isInteger(c) ? c : c.toFixed(1)} 学分
+            </option>
+          ))}
+        </select>
         <button
           type="submit"
           className="h-9 rounded-lg bg-[#003F88] px-4 text-[13px] font-medium text-white hover:bg-[#00326D]"

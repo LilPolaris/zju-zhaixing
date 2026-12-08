@@ -14,11 +14,18 @@ export default async function CoursesPage({
 }) {
   const sp = await searchParams;
   const pick = (k: string) => (typeof sp[k] === 'string' ? sp[k] : undefined);
+  const pickNumber = (k: string): number | undefined => {
+    const raw = pick(k);
+    if (raw === undefined) return undefined;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : undefined;
+  };
 
   const filters: CoursesFilterParams = {
     q: pick('q'),
     department: pick('department'),
     campus: pick('campus'),
+    credits: pickNumber('credits'),
     hasReviews: pick('hasReviews') === '1',
     hasResources: pick('hasResources') === '1',
     sort: (pick('sort') as CoursesFilterParams['sort']) || 'hot',
