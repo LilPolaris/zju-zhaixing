@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconLayoutGrid, IconList } from '@tabler/icons-react';
 import type { CoursesFilterParams, CoursesResult } from '@/types/domain';
@@ -19,6 +19,10 @@ export function CoursePoolView({
   initialView?: 'grid' | 'list';
 }) {
   const [view, setView] = useState<'grid' | 'list'>(initialView);
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
 
   /** 切换视图：同步到地址栏（view=list），筛选提交后由服务端回灌，不会丢回卡片 */
   const changeView = (next: 'grid' | 'list') => {
@@ -44,6 +48,25 @@ export function CoursePoolView({
 
   const campusText = (campuses: string[]) =>
     campuses.length > 0 ? campuses.join(' / ') : '暂无校区记录';
+
+  const hasCampusOptions = result.facets.campuses.length > 0;
+  const hasActiveFilters = Boolean(
+    filters.q ||
+      filters.department ||
+      filters.campus ||
+      filters.credits !== undefined ||
+      filters.hasReviews ||
+      filters.hasResources,
+  );
+  const resetHref = view === 'list' ? '/courses?view=list' : '/courses';
+  const filterFormKey = [
+    filters.q ?? '',
+    filters.department ?? '',
+    filters.campus ?? '',
+    filters.credits !== undefined ? String(filters.credits) : '',
+    filters.hasReviews ? '1' : '0',
+    filters.hasResources ? '1' : '0',
+  ].join('|');
 
   return (
     <div className="space-y-6">
@@ -81,12 +104,13 @@ export function CoursePoolView({
 
       {/* GET 组合筛选条：院系 / 校区 / 学分 / 有评价 / 有资料 */}
       <form
+        key={filterFormKey}
         method="GET"
         action="/courses"
         className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-3.5"
       >
         {/* 视图状态跟着表单一起提交，筛选后保持当前视图 */}
-        <input type="hidden" name="view" value={view} />
+        {view === 'list' && <input type="hidden" name="view" value="list" />}
         <input
           type="text"
           name="q"
@@ -109,9 +133,14 @@ export function CoursePoolView({
         <select
           name="campus"
           defaultValue={filters.campus ?? ''}
-          className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+          disabled={!hasCampusOptions && !filters.campus}
+          title={!hasCampusOptions ? '当前课程库暂无校区记录' : undefined}
+          className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] disabled:cursor-not-allowed disabled:bg-[#F0F2F5] disabled:text-[#8C96A4]"
         >
-          <option value="">全部校区</option>
+          <option value="">{hasCampusOptions ? '全部校区' : '校区（暂无记录）'}</option>
+          {filters.campus && !result.facets.campuses.includes(filters.campus) && (
+            <option value={filters.campus}>{filters.campus}</option>
+          )}
           {result.facets.campuses.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -156,6 +185,14 @@ export function CoursePoolView({
         >
           筛选
         </button>
+        {hasActiveFilters && (
+          <Link
+            href={resetHref}
+            className="inline-flex h-9 items-center rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] text-[#424D5C] hover:bg-[#F7F9FB]"
+          >
+            清空筛选
+          </Link>
+        )}
       </form>
 
       {result.items.length === 0 ? (
@@ -164,6 +201,16 @@ export function CoursePoolView({
           <div className="mt-1.5 text-[13px] text-[#8C96A4]">
             试试放宽筛选条件，或清空筛选后浏览全部课程。
           </div>
+          {hasActiveFilters && (
+            <div className="mt-4">
+              <Link
+                href={resetHref}
+                className="inline-flex h-9 items-center rounded-lg border border-[#D5DCE4] bg-white px-4 text-[13px] font-medium text-[#003F88] hover:bg-[#F7F9FB]"
+              >
+                清空筛选并查看全部课程
+              </Link>
+            </div>
+          )}
         </div>
       ) : view === 'grid' ? (
         <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
@@ -225,7 +272,7 @@ export function CoursePoolView({
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#E8ECF1]">
+        <div className="overflow-x-auto rounded-xl border border-[#E8ECF1] bg-white">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-[#E8ECF1] bg-[#F7F9FB] text-[12px] text-[#647080]">
               <tr>

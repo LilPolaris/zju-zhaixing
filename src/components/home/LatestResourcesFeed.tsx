@@ -28,6 +28,7 @@ function formatDate(value: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -53,60 +54,74 @@ export function LatestResourcesFeed({ resources }: { resources: PublicResourceIt
         </div>
       ) : (
         <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-xl border border-[#E8ECF1] bg-white">
-          {resources.map((res) => (
-            <article key={res.id} className="px-4 py-3.5">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <Link
-                  href={`/courses/${res.courseCode}`}
-                  className="text-[13.5px] font-semibold text-[#16202C] hover:text-[#003F88]"
-                >
-                  {res.courseName}
-                </Link>
-                <span className="font-mono text-[11.5px] text-[#647080]">{res.courseCode}</span>
-                <span
-                  className={[
-                    'rounded border px-1.5 py-0.5 text-[11px] font-medium',
-                    CATEGORY_BADGE_STYLES[res.category],
-                  ].join(' ')}
-                >
-                  {RESOURCE_CATEGORY_LABELS[res.category]}
-                </span>
-                {res.term && (
-                  <span className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[11px] text-[#647080]">
-                    {res.term}
+          {resources.map((res) => {
+            const publishedDate = formatDate(res.publishedAt);
+            const courseFilesHref = `/courses/${res.courseCode}?tab=files`;
+            return (
+              <article key={res.id} className="px-4 py-3.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <Link
+                    href={courseFilesHref}
+                    className="text-[13.5px] font-semibold text-[#16202C] hover:text-[#003F88]"
+                  >
+                    {res.courseName}
+                  </Link>
+                  <span className="font-mono text-[11.5px] text-[#647080]">{res.courseCode}</span>
+                  <span
+                    className={[
+                      'rounded border px-1.5 py-0.5 text-[11px] font-medium',
+                      CATEGORY_BADGE_STYLES[res.category],
+                    ].join(' ')}
+                  >
+                    {RESOURCE_CATEGORY_LABELS[res.category]}
                   </span>
-                )}
-                <span className="ml-auto text-[11.5px] text-[#8C96A4]">
-                  {res.displayAuthor} · {formatDate(res.publishedAt)}
-                </span>
-              </div>
+                  {res.term && (
+                    <span className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[11px] text-[#647080]">
+                      {res.term}
+                    </span>
+                  )}
+                  <span className="ml-auto text-[11.5px] text-[#8C96A4]">
+                    {res.displayAuthor}
+                    {publishedDate ? ` · ${publishedDate}` : ''}
+                  </span>
+                </div>
 
-              <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] leading-5 text-[#424D5C]">
-                {res.resourceKind === 'FILE' ? (
-                  <IconFileText size={14} className="shrink-0 text-[#647080]" />
-                ) : (
-                  <IconExternalLink size={14} className="shrink-0 text-[#647080]" />
-                )}
-                <span className="truncate">{res.title}</span>
-              </p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] leading-5 text-[#424D5C]">
+                  {res.resourceKind === 'FILE' ? (
+                    <IconFileText size={14} className="shrink-0 text-[#647080]" />
+                  ) : (
+                    <IconExternalLink size={14} className="shrink-0 text-[#647080]" />
+                  )}
+                  <span className="truncate">{res.title}</span>
+                </p>
 
-              <div className="mt-1.5 flex items-center gap-3 text-[11.5px] text-[#647080]">
-                <span className="inline-flex items-center gap-1">
-                  <IconDownload size={13} />
-                  {res.resourceKind === 'FILE' ? `${res.downloadCount} 次下载` : '外链资料'}
-                </span>
-                {res.accessCode && (
-                  <span className="font-mono text-[11px] text-[#8C96A4]">提取码 {res.accessCode}</span>
-                )}
-                <Link
-                  href={`/courses/${res.courseCode}`}
-                  className="ml-auto text-[#0B5CAD] hover:underline"
-                >
-                  查看详情 →
-                </Link>
-              </div>
-            </article>
-          ))}
+                <div className="mt-1.5 flex items-center gap-3 text-[11.5px] text-[#647080]">
+                  <span className="inline-flex items-center gap-1">
+                    {res.resourceKind === 'FILE' ? (
+                      <>
+                        <IconDownload size={13} />
+                        {res.downloadCount} 次下载
+                      </>
+                    ) : (
+                      <>
+                        <IconExternalLink size={13} />
+                        外链资料
+                      </>
+                    )}
+                  </span>
+                  {res.accessCode && (
+                    <span className="font-mono text-[11px] text-[#8C96A4]">提取码 {res.accessCode}</span>
+                  )}
+                  <Link
+                    href={courseFilesHref}
+                    className="ml-auto text-[#0B5CAD] hover:underline"
+                  >
+                    查看详情 →
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>

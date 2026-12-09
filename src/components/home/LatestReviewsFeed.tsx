@@ -14,6 +14,7 @@ function formatDate(value: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -27,7 +28,9 @@ function toPlainSummary(markdown: string | null) {
     .replace(/```[\s\S]*?```/g, ' ') // 代码块
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ') // 图片
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // 链接只留文字
-    .replace(/[#>*_`~-]/g, ' ') // 标题/粗斜体/分隔线符号
+    .replace(/^\s*[-*_]{3,}\s*$/gm, ' ') // 分隔线
+    .replace(/^\s*[-*+]\s+/gm, ' ') // 无序列表前缀
+    .replace(/[#>*_`~]/g, ' ') // 标题/引用/粗斜体/行内代码符号
     .replace(/\s+/g, ' ')
     .trim();
   return plain.length > 120 ? `${plain.slice(0, 120)}…` : plain;
@@ -54,6 +57,7 @@ export function LatestReviewsFeed({ reviews }: { reviews: PublicReviewItem[] }) 
         <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-xl border border-[#E8ECF1] bg-white">
           {reviews.map((review) => {
             const summary = toPlainSummary(review.contentMarkdown);
+            const publishedDate = formatDate(review.publishedAt);
             return (
               <article key={review.id} className="px-4 py-3.5">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -68,7 +72,8 @@ export function LatestReviewsFeed({ reviews }: { reviews: PublicReviewItem[] }) 
                     {review.term}
                   </span>
                   <span className="ml-auto text-[11.5px] text-[#8C96A4]">
-                    {review.displayAuthor} · {formatDate(review.publishedAt)}
+                    {review.displayAuthor}
+                    {publishedDate ? ` · ${publishedDate}` : ''}
                   </span>
                 </div>
                 <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-5 text-[#424D5C]">
