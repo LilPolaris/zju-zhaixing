@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { LatestReviewsFeed } from '@/components/home/LatestReviewsFeed';
+import { LatestResourcesFeed } from '@/components/home/LatestResourcesFeed';
 import type { HomeData } from '@/types/domain';
 
 /**
@@ -109,6 +111,12 @@ export function HomeOverview({ data }: { data: HomeData }) {
           ))}
         </div>
       </section>
+
+      {/* 最新过审评价（任务 2） */}
+      <LatestReviewsFeed reviews={data.latestReviews} />
+
+      {/* 近期新增资料（任务 3） */}
+      <LatestResourcesFeed resources={data.latestResources} />
 
       {/* 热门课程表 */}
       <section className="space-y-3">

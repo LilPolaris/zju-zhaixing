@@ -1,37 +1,92 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
+import { IconLayoutGrid, IconList } from '@tabler/icons-react';
 import type { CoursesFilterParams, CoursesResult } from '@/types/domain';
 
 /**
  * 前端包 A 专属目录：src/components/courses/
- * 可自由扩展为网格/列表视图一键切换与组合筛选器
+ * 网格/列表视图一键切换 + 组合筛选器（院系/校区/学分/有评价/有资料）
  */
 export function CoursePoolView({
   result,
   filters,
+  initialView = 'grid',
 }: {
   result: CoursesResult;
   filters: CoursesFilterParams;
+  initialView?: 'grid' | 'list';
 }) {
+  const [view, setView] = useState<'grid' | 'list'>(initialView);
+
+  /** 切换视图：同步到地址栏（view=list），筛选提交后由服务端回灌，不会丢回卡片 */
+  const changeView = (next: 'grid' | 'list') => {
+    setView(next);
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (next === 'list') params.set('view', 'list');
+    else params.delete('view');
+    const qs = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${qs ? `?${qs}` : ''}`,
+    );
+  };
+
+  const toggleClass = (active: boolean) =>
+    `inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-medium transition-colors ${
+      active
+        ? 'border-[#003F88] bg-[#003F88] text-white'
+        : 'border-[#D5DCE4] bg-white text-[#424D5C] hover:bg-[#F7F9FB]'
+    }`;
+
+  const campusText = (campuses: string[]) =>
+    campuses.length > 0 ? campuses.join(' / ') : '暂无校区记录';
+
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E8ECF1] pb-4">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-          前端包 A · src/app/courses/page.tsx & src/components/courses/
-        </span>
-        <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
-          全部课程 — 全校公共课程池（{result.total}）
-        </h1>
-        <p className="mt-1 text-[13px] text-[#647080]">
-          已接入 <code className="font-mono text-[#003F88]">getCourses(params)</code>，支持按关键词、开课院系、校区、学分及有无评价/资料筛选。
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
+        <div>
+          <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
+            前端包 A · src/app/courses/page.tsx & src/components/courses/
+          </span>
+          <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
+            全部课程 — 全校公共课程池（{result.total}）
+          </h1>
+          <p className="mt-1 text-[13px] text-[#647080]">
+            支持按关键词、开课院系、校区、学分及有无评价/资料组合筛选，卡片与列表视图一键切换。
+          </p>
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => changeView('grid')}
+            className={toggleClass(view === 'grid')}
+            aria-pressed={view === 'grid'}
+          >
+            <IconLayoutGrid size={15} /> 卡片
+          </button>
+          <button
+            type="button"
+            onClick={() => changeView('list')}
+            className={toggleClass(view === 'list')}
+            aria-pressed={view === 'list'}
+          >
+            <IconList size={15} /> 列表
+          </button>
+        </div>
       </div>
 
-      {/* 基础 GET 筛选条示例 */}
+      {/* GET 组合筛选条：院系 / 校区 / 学分 / 有评价 / 有资料 */}
       <form
         method="GET"
         action="/courses"
         className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-3.5"
       >
+        {/* 视图状态跟着表单一起提交，筛选后保持当前视图 */}
+        <input type="hidden" name="view" value={view} />
         <input
           type="text"
           name="q"
@@ -63,6 +118,38 @@ export function CoursePoolView({
             </option>
           ))}
         </select>
+        <select
+          name="credits"
+          defaultValue={filters.credits !== undefined ? String(filters.credits) : ''}
+          className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+        >
+          <option value="">全部学分</option>
+          {result.facets.credits.map((c) => (
+            <option key={c} value={c}>
+              {Number.isInteger(c) ? c : c.toFixed(1)} 学分
+            </option>
+          ))}
+        </select>
+        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#424D5C]">
+          <input
+            type="checkbox"
+            name="hasReviews"
+            value="1"
+            defaultChecked={!!filters.hasReviews}
+            className="h-3.5 w-3.5 accent-[#003F88]"
+          />
+          有评价
+        </label>
+        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#424D5C]">
+          <input
+            type="checkbox"
+            name="hasResources"
+            value="1"
+            defaultChecked={!!filters.hasResources}
+            className="h-3.5 w-3.5 accent-[#003F88]"
+          />
+          有资料
+        </label>
         <button
           type="submit"
           className="h-9 rounded-lg bg-[#003F88] px-4 text-[13px] font-medium text-white hover:bg-[#00326D]"
@@ -71,60 +158,122 @@ export function CoursePoolView({
         </button>
       </form>
 
-      <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-        {result.items.map((course) => (
-          <div
-            key={course.code}
-            className="flex flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-4 transition-colors hover:border-[#D5DCE4]"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[12px] text-[#647080]">
-                  {course.code}
-                </span>
-                <span className="rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
-                  {course.credits.toFixed(1)} 学分
-                </span>
-              </div>
-              <Link
-                href={`/courses/${course.code}`}
-                className="mt-1.5 block text-[15px] font-semibold text-[#16202C] hover:text-[#003F88]"
-              >
-                {course.name}
-              </Link>
-              <div className="mt-1 text-[12px] text-[#647080]">
-                {course.departmentName} · {course.campuses.join(' / ') || '校内'}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {course.teachers.map((t) => (
-                  <Link
-                    key={t.id}
-                    href={`/teachers/${t.id}`}
-                    className="rounded-full border border-[#E8ECF1] bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C] hover:border-[#0B5CAD] hover:text-[#003F88]"
-                  >
-                    {t.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-[#F0F2F5] pt-2.5 text-[12px]">
-              <span className="font-mono">
-                {course.recommendAverage !== null ? (
-                  <span className="font-semibold text-[#C97A00]">
-                    推荐 {course.recommendAverage.toFixed(1)}
-                  </span>
-                ) : (
-                  <span className="text-[#8C96A4]">有效打分不足 4 份</span>
-                )}
-              </span>
-              <span className="font-mono text-[#647080]">
-                {course.reviewCount} 评 · {course.resourceCount} 资料
-              </span>
-            </div>
+      {result.items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[#D5DCE4] bg-white px-5 py-14 text-center">
+          <div className="text-[15px] font-medium text-[#424D5C]">没有符合条件的课程</div>
+          <div className="mt-1.5 text-[13px] text-[#8C96A4]">
+            试试放宽筛选条件，或清空筛选后浏览全部课程。
           </div>
-        ))}
-      </div>
+        </div>
+      ) : view === 'grid' ? (
+        <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+          {result.items.map((course) => (
+            <div
+              key={course.code}
+              className="flex flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-4 transition-colors hover:border-[#D5DCE4]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[12px] text-[#647080]">
+                    {course.code}
+                  </span>
+                  <span className="rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
+                    {course.credits.toFixed(1)} 学分
+                  </span>
+                </div>
+                <Link
+                  href={`/courses/${course.code}`}
+                  className="mt-1.5 block text-[15px] font-semibold text-[#16202C] hover:text-[#003F88]"
+                >
+                  {course.name}
+                </Link>
+                <div className="mt-1 text-[12px] text-[#647080]">
+                  {course.departmentName} · {campusText(course.campuses)}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {course.teachers.length > 0 ? (
+                    course.teachers.map((t) => (
+                      <Link
+                        key={t.id}
+                        href={`/teachers/${t.id}`}
+                        className="rounded-full border border-[#E8ECF1] bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C] hover:border-[#0B5CAD] hover:text-[#003F88]"
+                      >
+                        {t.name}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className="text-[11.5px] text-[#8C96A4]">暂无教师记录</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-[#F0F2F5] pt-2.5 text-[12px]">
+                <span className="font-mono">
+                  {course.recommendAverage !== null ? (
+                    <span className="font-semibold text-[#C97A00]">
+                      推荐 {course.recommendAverage.toFixed(1)}
+                    </span>
+                  ) : (
+                    <span className="text-[#8C96A4]">有效打分不足 4 份</span>
+                  )}
+                </span>
+                <span className="font-mono text-[#647080]">
+                  {course.reviewCount} 评 · {course.resourceCount} 资料
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-[#E8ECF1]">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-[#E8ECF1] bg-[#F7F9FB] text-[12px] text-[#647080]">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">课程号 / 课程名</th>
+                <th className="px-4 py-2.5 font-medium">开课院系</th>
+                <th className="px-4 py-2.5 font-medium">学分</th>
+                <th className="px-4 py-2.5 font-medium">校区</th>
+                <th className="px-4 py-2.5 font-medium">推荐程度</th>
+                <th className="px-4 py-2.5 font-medium">评价 / 资料</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0F2F5]">
+              {result.items.map((course) => (
+                <tr key={course.code} className="hover:bg-[#F7F9FB]">
+                  <td className="px-4 py-2.5">
+                    <Link
+                      href={`/courses/${course.code}`}
+                      className="font-medium text-[#16202C] hover:text-[#003F88]"
+                    >
+                      <span className="mr-2 font-mono text-[12px] text-[#647080]">
+                        {course.code}
+                      </span>
+                      {course.name}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-2.5 text-[#647080]">{course.departmentName}</td>
+                  <td className="px-4 py-2.5 font-mono">{course.credits.toFixed(1)}</td>
+                  <td className="px-4 py-2.5 text-[12.5px] text-[#647080]">
+                    {campusText(course.campuses)}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono">
+                    {course.recommendAverage !== null ? (
+                      <span className="font-semibold text-[#C97A00]">
+                        {course.recommendAverage.toFixed(1)} / 5.0
+                      </span>
+                    ) : (
+                      <span className="text-[12px] text-[#8C96A4]">不足 4 份</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-[#647080]">
+                    {course.reviewCount} 评 · {course.resourceCount} 资料
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
