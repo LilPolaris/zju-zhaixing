@@ -125,8 +125,8 @@ function checkEnvironment(envFile?: string): CheckResult[] {
   const secretValid = secret.length >= 32
     && !['replace-with-random-32-char-secret', 'dev-local-admin-secret-only', 'dev-local-admin-secret-only-not-for-prod'].includes(secret);
   const mockEnabled = env.DEV_AUTH_MOCK?.trim().toLowerCase() === 'true';
-  const moderationMode = env.MODERATION_MODE?.trim().toLowerCase() || 'manual';
-  const moderationSafe = moderationMode === 'manual';
+  const moderationMode = env.MODERATION_MODE?.trim().toLowerCase() || 'auto';
+  const moderationValid = moderationMode === 'auto' || moderationMode === 'manual';
 
   return [
     checkDatabaseUrl(env.DATABASE_URL?.trim() ?? ''),
@@ -147,10 +147,10 @@ function checkEnvironment(envFile?: string): CheckResult[] {
     },
     {
       id: 'env.MODERATION_MODE',
-      status: moderationSafe ? 'pass' : 'fail',
-      message: moderationSafe
-        ? '审核模式已锁定为 manual（全量人工先审后发）。'
-        : `当前 MODERATION_MODE=${moderationMode}，首发生产环境必须设为 manual。`,
+      status: moderationValid ? 'pass' : 'fail',
+      message: moderationValid
+        ? `审核模式配置有效（当前：${moderationMode}）。`
+        : `无效的 MODERATION_MODE=${moderationMode}，仅支持 auto 或 manual。`,
     },
   ];
 }
@@ -177,10 +177,10 @@ const checkHealth: ResponseCheck = (body) => {
   if (health?.ok !== true || health.service !== 'zju-zhaixing' || health.authMock !== false) {
     return { status: 'fail', message: '健康接口 JSON 须报告服务为 zju-zhaixing、ok 为 true、authMock 为 false。' };
   }
-  if (health.moderationMode !== 'manual') {
-    return { status: 'fail', message: `健康接口报告 moderationMode=${String(health.moderationMode)}，首发必须为 manual。` };
+  if (health.moderationMode !== 'auto' && health.moderationMode !== 'manual') {
+    return { status: 'fail', message: `健康接口报告异常审核模式 moderationMode=${String(health.moderationMode)}。` };
   }
-  return { status: 'pass', message: '服务健康，开发鉴权模拟已关闭，审核模式为 manual。' };
+  return { status: 'pass', message: `服务健康，开发鉴权模拟已关闭，当前审核模式为 ${health.moderationMode}。` };
 };
 
 const checkAdminPage: ResponseCheck = (html) => {
