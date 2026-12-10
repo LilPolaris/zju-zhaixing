@@ -21,7 +21,7 @@ COLLEGE = {
     "isPrimary": True,
 }
 DEMO_TABLES = (
-    "ReviewVote", "AuditLog", "Review", "CourseResource", "CourseRelation",
+    "ContentReport", "ReviewVote", "AuditLog", "Review", "CourseResource", "CourseRelation",
     "CourseTeacher", "Teacher", "CurriculumCourse", "CurriculumModule",
     "CurriculumPlan", "Course", "Article", "ManuscriptSequence",
 )
@@ -118,12 +118,21 @@ def insert_rows(table, records, fields):
     return f"INSERT INTO {table} VALUES\n(" + "),\n(".join(rows) + ");\n"
 
 
-def build_sql(data, clean_demo=False, schema=None):
+def build_sql(data, clean_demo=False, schema=None, allow_wipe_submissions=False):
     sql = "BEGIN;\n"
     if schema is not None:
         identifier = '"' + schema.replace('"', '""') + '"'
         sql += f"SET LOCAL search_path TO {identifier};\n"
     if clean_demo:
+        if not allow_wipe_submissions:
+            sql += (
+                "DO $$\nBEGIN\n"
+                "  IF EXISTS (SELECT 1 FROM \"Review\")\n"
+                "     OR EXISTS (SELECT 1 FROM \"CourseResource\")\n"
+                "     OR EXISTS (SELECT 1 FROM \"AuditLog\") THEN\n"
+                "    RAISE EXCEPTION '拒绝执行 --clean-demo：目标库已包含评价/资料/审计日志，如确为演示库需显式传入 --force-wipe-submissions';\n"
+                "  END IF;\nEND $$;\n"
+            )
         sql += "".join(f'DELETE FROM "{table}";\n' for table in DEMO_TABLES)
         users = ", ".join(map(sql_value, DEMO_USER_IDS))
         sql += f'DELETE FROM "User" WHERE "zjuId" IN ({users});\n'
@@ -304,6 +313,7 @@ def main():
     mode.add_argument("--emit-sql", type=Path, metavar="PATH")
     mode.add_argument("--emit-json", type=Path, metavar="PATH")
     parser.add_argument("--clean-demo", action="store_true")
+    parser.add_argument("--force-wipe-submissions", action="store_true")
     parser.add_argument("--yes", action="store_true")
     args = parser.parse_args()
     if args.clean_demo and not args.yes:
@@ -315,17 +325,18 @@ def main():
             emit(args.emit_json, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
             return
         if args.emit_sql is not None:
-            emit(args.emit_sql, build_sql(data, args.clean_demo))
+            emit(args.emit_sql, build_sql(data, args.clean_demo, allow_wipe_submissions=args.force_wipe_submissions))
             return
         if args.database_url is not None or args.use_env_database_url:
             url = read_database_url() if args.use_env_database_url else args.database_url
             url, schema = postgres_connection(url)
-            execute_postgres(url, build_sql(data, args.clean_demo, schema))
+            execute_postgres(url, build_sql(data, args.clean_demo, schema, args.force_wipe_submissions))
         else:
             subprocess.run(
                 ["docker", "compose", "exec", "-T", "db", "psql", "-X", "-v", "ON_ERROR_STOP=1",
                  "-U", "zhaixing", "-d", "zhaixing"],
-                input=build_sql(data, args.clean_demo).encode("utf-8"), cwd=PROJECT_ROOT, check=True,
+                input=build_sql(data, args.clean_demo, allow_wipe_submissions=args.force_wipe_submissions).encode("utf-8"),
+                cwd=PROJECT_ROOT, check=True,
             )
     except (KeyError, ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"导入失败：{error}\n")
