@@ -40,6 +40,7 @@ interface SubmitStarterFormProps {
   courses: CourseOption[];
   defaultCourseCode?: string;
   defaultMode?: 'review' | 'files';
+  rewardCollectionEnabled?: boolean;
 }
 
 interface AttachedRecommendedResource {
@@ -126,6 +127,7 @@ export function SubmitStarterForm({
   courses,
   defaultCourseCode,
   defaultMode = 'review',
+  rewardCollectionEnabled = true,
 }: SubmitStarterFormProps) {
   const formTopRef = useRef<HTMLDivElement>(null);
   const ratingsSectionRef = useRef<HTMLElement>(null);
@@ -358,9 +360,13 @@ export function SubmitStarterForm({
           finalGrade: finalGrade.trim() || undefined,
           signatureMode,
           displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
-          internalName: internalName.trim() || undefined,
-          internalStudentId: internalStudentId.trim() || undefined,
-          internalContact: internalContact.trim() || undefined,
+          internalName: rewardCollectionEnabled ? internalName.trim() || undefined : undefined,
+          internalStudentId: rewardCollectionEnabled
+            ? internalStudentId.trim() || undefined
+            : undefined,
+          internalContact: rewardCollectionEnabled
+            ? internalContact.trim() || undefined
+            : undefined,
           authorCollege: authorCollege.trim() || undefined,
           sourceType,
           sourceUrlOrCitation:
@@ -482,9 +488,13 @@ export function SubmitStarterForm({
             term: term.trim() || undefined,
             signatureMode,
             displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
-            internalName: internalName.trim() || undefined,
-            internalStudentId: internalStudentId.trim() || undefined,
-            internalContact: internalContact.trim() || undefined,
+            internalName: rewardCollectionEnabled ? internalName.trim() || undefined : undefined,
+            internalStudentId: rewardCollectionEnabled
+              ? internalStudentId.trim() || undefined
+              : undefined,
+            internalContact: rewardCollectionEnabled
+              ? internalContact.trim() || undefined
+              : undefined,
             rightsConfirmed,
           }),
         });
@@ -607,60 +617,66 @@ export function SubmitStarterForm({
         </div>
       )}
 
-      {/* 内部核对信息（仅后台可见） */}
+      {/* 内部核对信息（仅后台可见；首发默认关闭个人身份收集） */}
       <div className="rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
         <div className="flex items-start gap-2 text-[12.5px] font-medium text-[#16202C]">
           <IconLock size={15} className="mt-0.5 shrink-0 text-[#003F88]" />
           <span>
-            内部核对信息（选填，仅后台审稿、返修与发奖联络可见，严禁在任何前台页面或公开接口返回）
+            {rewardCollectionEnabled
+              ? '内部核对信息（选填，仅后台审稿、返修与发奖联络可见，严禁在任何前台页面或公开接口返回）'
+              : '隐私保护提示：网页端当前暂不收集姓名、学号与联系方式（核奖另走学院统一渠道）'}
           </span>
         </div>
 
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <label className="block space-y-1 text-[12px]">
-            <span className="text-[#424D5C]">姓名（选填）</span>
-            <input
-              type="text"
-              value={internalName}
-              onChange={(e) => setInternalName(e.target.value)}
-              maxLength={60}
-              placeholder="仅供后台核对"
-              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
-            />
-          </label>
-          <label className="block space-y-1 text-[12px]">
-            <span className="text-[#424D5C]">学号（选填，领奖建议填）</span>
-            <input
-              type="text"
-              value={internalStudentId}
-              onChange={(e) => setInternalStudentId(e.target.value)}
-              maxLength={32}
-              placeholder="10 位学号"
-              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[13px] outline-none focus:border-[#0B5CAD]"
-            />
-          </label>
-          <label className="block space-y-1 text-[12px]">
-            <span className="text-[#424D5C]">联系方式（选填）</span>
-            <input
-              type="text"
-              value={internalContact}
-              onChange={(e) => setInternalContact(e.target.value)}
-              maxLength={100}
-              placeholder="微信 / 手机号 / 邮箱"
-              className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
-            />
-          </label>
-        </div>
+        {rewardCollectionEnabled && (
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+            <label className="block space-y-1 text-[12px]">
+              <span className="text-[#424D5C]">姓名（选填）</span>
+              <input
+                type="text"
+                value={internalName}
+                onChange={(e) => setInternalName(e.target.value)}
+                maxLength={60}
+                placeholder="仅供后台核对"
+                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+              />
+            </label>
+            <label className="block space-y-1 text-[12px]">
+              <span className="text-[#424D5C]">学号（选填，领奖建议填）</span>
+              <input
+                type="text"
+                value={internalStudentId}
+                onChange={(e) => setInternalStudentId(e.target.value)}
+                maxLength={32}
+                placeholder="10 位学号"
+                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[13px] outline-none focus:border-[#0B5CAD]"
+              />
+            </label>
+            <label className="block space-y-1 text-[12px]">
+              <span className="text-[#424D5C]">联系方式（选填）</span>
+              <input
+                type="text"
+                value={internalContact}
+                onChange={(e) => setInternalContact(e.target.value)}
+                maxLength={100}
+                placeholder="微信 / 手机号 / 邮箱"
+                className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
+              />
+            </label>
+          </div>
+        )}
 
         {activeTab === 'review' && (
           <label className="mt-3 block space-y-1 text-[12px]">
-            <span className="text-[#424D5C]">给编委会的补充说明或沟通需求（选填，不公开）</span>
+            <span className="text-[#424D5C]">
+              给编委会的补充说明（选填，不公开，请勿填写学号/手机号等个人敏感信息）
+            </span>
             <input
               type="text"
               value={internalNote}
               onChange={(e) => setInternalNote(e.target.value)}
               maxLength={2000}
-              placeholder="例如：希望保留哪些细节、返修联络备注等"
+              placeholder="例如：希望保留哪些细节、课程号备注等"
               className="h-9 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
             />
           </label>

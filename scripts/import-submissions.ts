@@ -22,6 +22,8 @@ type Options = {
   sheet?: string;
   headerRow: string;
   dryRun: boolean;
+  stripRewardIdentity: boolean;
+  allowOverwrite: boolean;
   report?: string;
   python?: string;
 };
@@ -31,7 +33,7 @@ class ImportError extends Error {}
 const USAGE = '用法  npx tsx scripts/import-submissions.ts <input.xlsx|input.csv|input.json> '
   + '--kind <review|resource> [--status <PENDING|STAGED|PUBLISHED>] '
   + '[--batch-id <id>] [--year <int>] [--sheet <name>] [--header-row <int|auto>] '
-  + '[--dry-run] [--report <path>] [--python <cmd>]';
+  + '[--strip-reward-identity] [--allow-overwrite] [--dry-run] [--report <path>] [--python <cmd>]';
 
 function readOptions(): Options | null {
   const { values, positionals } = parseArgs({
@@ -43,6 +45,8 @@ function readOptions(): Options | null {
       year: { type: 'string', default: '2026' },
       sheet: { type: 'string' },
       'header-row': { type: 'string', default: '1' },
+      'strip-reward-identity': { type: 'boolean', default: false },
+      'allow-overwrite': { type: 'boolean', default: false },
       'dry-run': { type: 'boolean', default: false },
       report: { type: 'string' },
       python: { type: 'string' },
@@ -76,8 +80,20 @@ function readOptions(): Options | null {
   const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format().replaceAll('-', '');
   const batchId = values['batch-id'] ?? `batch-${date}-${randomBytes(3).toString('hex')}`;
   if (!batchId.trim() || /[\u0000-\u001f\u007f]/.test(batchId)) throw new ImportError('--batch-id 无效。');
-  return { input, kind: values.kind === 'review' ? 'REVIEW' : 'RESOURCE', status, batchId,
-    year: Number(year), sheet, headerRow, dryRun: values['dry-run'], report, python };
+  return {
+    input,
+    kind: values.kind === 'review' ? 'REVIEW' : 'RESOURCE',
+    status,
+    batchId,
+    year: Number(year),
+    sheet,
+    headerRow,
+    dryRun: values['dry-run'],
+    stripRewardIdentity: values['strip-reward-identity'],
+    allowOverwrite: values['allow-overwrite'],
+    report,
+    python,
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -436,14 +452,20 @@ function signatureFields(row: Row, options: Options, flag: Flag) {
   const signatureMode = enumValue(raw, SIGNATURE_MODE_LABELS, {
     实名: 'REAL_NAME', 昵称: 'NICKNAME', 匿名: 'ANONYMOUS',
   }, 'ANONYMOUS', '公开署名方式', flag) ?? 'ANONYMOUS';
-  const rewardEligible = signatureMode !== 'ANONYMOUS';
-  const displayAuthor = rewardEligible ? field(row, 'displayAuthor') : null;
-  if (rewardEligible && !displayAuthor) flag('实名或昵称投稿缺少公开署名。');
+  const hasPublicAuthor = signatureMode !== 'ANONYMOUS';
+  const displayAuthor = hasPublicAuthor ? field(row, 'displayAuthor') : null;
+  if (hasPublicAuthor && !displayAuthor) flag('实名或昵称投稿缺少公开署名。');
+  const keepIdentity = !options.stripRewardIdentity;
+  const rewardEligible = keepIdentity && hasPublicAuthor;
   return {
-    signatureMode, rewardEligible, displayAuthor,
-    internalName: field(row, 'internalName'),
-    internalStudentId: field(row, 'internalStudentId')?.replace(/\s/g, '') || null,
-    internalContact: field(row, 'internalContact'),
+    signatureMode,
+    rewardEligible,
+    displayAuthor,
+    internalName: keepIdentity ? field(row, 'internalName') : null,
+    internalStudentId: keepIdentity
+      ? field(row, 'internalStudentId')?.replace(/\s/g, '') || null
+      : null,
+    internalContact: keepIdentity ? field(row, 'internalContact') : null,
   };
 }
 
@@ -697,7 +719,9 @@ async function runBatch(tx: Prisma.TransactionClient, rows: Row[], options: Opti
   const { prepared, flaggedForReview } = prepareRows(rows, courses, options);
   const imported: Entry[] = [];
   const updated: Entry[] = [];
+  const skipped: Entry[] = [];
   const missingStudentIdForReward: Array<{ rowNumber: number; manuscriptCode: string | null; reason: string }> = [];
+  const missingExplicitCodeRows = prepared.filter((row) => !row.manuscript).length;
   const revisions = new Map<string, number>();
   const publishedAt = options.status === 'PUBLISHED' ? new Date() : null;
   if (!options.dryRun) await reserveExplicitNumbers(tx, options.kind, prepared);
@@ -705,7 +729,23 @@ async function runBatch(tx: Prisma.TransactionClient, rows: Row[], options: Opti
     let manuscriptCode = row.manuscript?.code ?? null;
     const priorRevision = manuscriptCode === null ? undefined
       : revisions.get(manuscriptCode) ?? (await byManuscriptCode(tx, options.kind, manuscriptCode))?.revisionCount;
-    const isUpdate = priorRevision !== undefined;
+    const existsInDb = priorRevision !== undefined;
+    // 默认幂等模式：已有稿号的重跑直接跳过（零新增、零状态回退、不把已发布稿打回 STAGED）；
+    // 仅显式传入 --allow-overwrite 时才执行原号覆盖返修。
+    if (existsInDb && !options.allowOverwrite) {
+      const entry: Entry = {
+        rowNumber: row.rowNumber,
+        courseCode: row.course.code,
+        manuscriptCode,
+        revisionCount: priorRevision,
+        status: options.status,
+        rewardEligible: row.data.rewardEligible,
+      };
+      if (options.dryRun) entry.preview = preview(row);
+      skipped.push(entry);
+      continue;
+    }
+    const isUpdate = existsInDb;
     let revisionCount = isUpdate ? priorRevision + 1 : 0;
     if (!options.dryRun) {
       manuscriptCode ??= await allocateManuscriptCode(tx, options.kind, options.year);
@@ -721,17 +761,25 @@ async function runBatch(tx: Prisma.TransactionClient, rows: Row[], options: Opti
     }
   }
   const counts = {
-    totalRows: rows.length, imported: imported.length, updated: updated.length,
+    totalRows: rows.length, imported: imported.length, updated: updated.length, skipped: skipped.length,
+    missingExplicitCodeRows,
     flaggedForReview: flaggedForReview.length, blocked: flaggedForReview.filter(({ blocking }) => blocking).length,
     missingStudentIdForReward: missingStudentIdForReward.length,
   };
-  if (!options.dryRun && prepared.length > 0) {
+  if (!options.dryRun && (imported.length > 0 || updated.length > 0)) {
     await tx.auditLog.create({ data: {
       action: 'BATCH_IMPORTED', targetType: options.kind, targetId: options.batchId, summary: JSON.stringify(counts),
     } });
   }
-  const summary = { batchId: options.batchId, kind: options.kind, status: options.status, dryRun: options.dryRun, ...counts };
-  return { summary, imported, updated, flaggedForReview, missingStudentIdForReward };
+  const summary = {
+    batchId: options.batchId,
+    kind: options.kind,
+    status: options.status,
+    dryRun: options.dryRun,
+    allowOverwrite: options.allowOverwrite,
+    ...counts,
+  };
+  return { summary, imported, updated, skipped, flaggedForReview, missingStudentIdForReward };
 }
 
 async function executeBatch(rows: Row[], options: Options): Promise<Awaited<ReturnType<typeof runBatch>>> {

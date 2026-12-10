@@ -160,7 +160,25 @@ function summarize(data: Curriculum): void {
   }
 }
 
-async function clearDemo(tx: Prisma.TransactionClient): Promise<void> {
+async function clearDemo(
+  tx: Prisma.TransactionClient,
+  allowWipeSubmissions: boolean,
+): Promise<void> {
+  const [reviewCount, resourceCount, reportCount, auditCount] = await Promise.all([
+    tx.review.count(),
+    tx.courseResource.count(),
+    tx.contentReport.count(),
+    tx.auditLog.count(),
+  ]);
+  const hasUserContent = reviewCount + resourceCount + reportCount + auditCount > 0;
+  if (hasUserContent && !allowWipeSubmissions) {
+    throw new Error(
+      `拒绝执行 --clean-demo：目标库已包含评价(${reviewCount})/资料(${resourceCount})/举报(${reportCount})/审计日志(${auditCount})。` +
+        '为防止误删真实稿件，默认禁止清库；仅确认是演示库且确需整表清空时，再额外传入 --force-wipe-submissions。',
+    );
+  }
+
+  await tx.contentReport.deleteMany();
   await tx.reviewVote.deleteMany();
   await tx.auditLog.deleteMany();
   await tx.review.deleteMany();
@@ -277,7 +295,11 @@ async function upsertCurriculum(tx: Prisma.TransactionClient, data: Curriculum):
   }
 }
 
-async function writeCurriculum(data: Curriculum, cleanDemo: boolean): Promise<void> {
+async function writeCurriculum(
+  data: Curriculum,
+  cleanDemo: boolean,
+  allowWipeSubmissions: boolean,
+): Promise<void> {
   const client = new PrismaClient();
   try {
     const url = process.env.DATABASE_URL ?? '';
@@ -288,7 +310,7 @@ async function writeCurriculum(data: Curriculum, cleanDemo: boolean): Promise<vo
       if (schema !== undefined) {
         await tx.$queryRaw`SELECT set_config('search_path', quote_ident(${schema}), true)`;
       }
-      if (cleanDemo) await clearDemo(tx);
+      if (cleanDemo) await clearDemo(tx, allowWipeSubmissions);
       await upsertCurriculum(tx, data);
     }, { maxWait: 15_000, timeout: 120_000 });
   } finally {
@@ -297,7 +319,7 @@ async function writeCurriculum(data: Curriculum, cleanDemo: boolean): Promise<vo
 }
 
 const USAGE = '用法  npx tsx scripts/import-curriculum-prisma.ts <workbook.xlsx|workbook.json> '
-  + '[--dry-run] [--clean-demo --yes] [--python <cmd>]';
+  + '[--dry-run] [--clean-demo --yes [--force-wipe-submissions]] [--python <cmd>]';
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -305,6 +327,7 @@ async function main(): Promise<void> {
     options: {
       'dry-run': { type: 'boolean' },
       'clean-demo': { type: 'boolean' },
+      'force-wipe-submissions': { type: 'boolean' },
       yes: { type: 'boolean' },
       python: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -323,8 +346,15 @@ async function main(): Promise<void> {
     return;
   }
   try {
-    await writeCurriculum(data, values['clean-demo'] === true);
+    await writeCurriculum(
+      data,
+      values['clean-demo'] === true,
+      values['force-wipe-submissions'] === true,
+    );
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith('拒绝执行 --clean-demo')) {
+      throw error;
+    }
     const code = isRecord(error) ? error.code ?? error.errorCode : undefined;
     const detail = typeof code === 'string' && /^P\d{4}$/.test(code) ? '（' + code + '）' : '';
     throw new Error('数据库导入失败' + detail + '。请检查 DATABASE_URL、Prisma Client 的 provider 和目标 schema。');

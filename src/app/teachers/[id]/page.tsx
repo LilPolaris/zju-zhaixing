@@ -28,6 +28,9 @@ export default async function TeacherCoursesPage({
         <p className="mt-1 text-[13px] text-[#647080]">
           {data.teacher.departmentName ?? '浙江大学'} · 仅客观展示关联课程入口，不设教师个人评分或评论区。
         </p>
+        <p className="mt-1 text-[12px] text-[#8C96A4]">
+          每门课程汇总其已发布评价，样本可来自不同学期和任课教师；达到 4 份有效推荐评分后显示课程推荐度。
+        </p>
       </div>
 
       {data.courses.length > 0 ? (
@@ -50,7 +53,7 @@ export default async function TeacherCoursesPage({
               <div className="mt-3 flex items-center justify-between text-[12px] text-[#647080]">
                 <span className="font-mono text-[#C97A00]">
                   {course.recommendAverage !== null
-                    ? `推荐 ${course.recommendAverage.toFixed(1)}`
+                    ? `课程推荐度 ${course.recommendAverage.toFixed(1)}`
                     : '有效打分不足 4 份'}
                 </span>
                 <span className="font-mono">

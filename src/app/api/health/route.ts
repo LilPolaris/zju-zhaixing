@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getModerationMode } from '@/lib/moderation';
+import { getAdminSession } from '@/lib/auth';
+import { getModerationMode, isRewardIdentityCollectionEnabled } from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
@@ -7,6 +8,7 @@ export async function GET(request: NextRequest) {
   const devMockActive =
     process.env.NODE_ENV !== 'production' && process.env.DEV_AUTH_MOCK === 'true';
   const moderationMode = getModerationMode();
+  const rewardIdentityCollection = isRewardIdentityCollectionEnabled();
 
   if (!checkDb) {
     return NextResponse.json({
@@ -14,15 +16,33 @@ export async function GET(request: NextRequest) {
       service: 'zju-zhaixing',
       authMock: devMockActive,
       moderationMode,
+      rewardIdentityCollection,
       timestamp: new Date().toISOString(),
     });
   }
 
+  // 数据库深度检查仅对管理员会话开放，避免公有接口成为数据库探测/压测入口
+  const admin = await getAdminSession().catch(() => null);
+  if (!admin) {
+    return NextResponse.json(
+      { ok: false, error: '需要管理员登录后查看数据库健康详情' },
+      { status: 401 },
+    );
+  }
+
   try {
-    // 除课程与方案外，主动探测新版 schema 关键字段，防止库表落后漏报
-    const [courseCount, planCount, reviewCount, resourceCount] = await Promise.all([
+    const [
+      courseCount,
+      planCount,
+      moduleCount,
+      mappingCount,
+      reviewCount,
+      resourceCount,
+    ] = await Promise.all([
       prisma.course.count(),
       prisma.curriculumPlan.count(),
+      prisma.curriculumModule.count(),
+      prisma.curriculumCourse.count(),
       prisma.review.count(),
       prisma.courseResource.count(),
       prisma.review.findFirst({ select: { id: true, tagsJson: true, reportCount: true } }),
@@ -38,22 +58,25 @@ export async function GET(request: NextRequest) {
       database: 'connected',
       schemaVerified: true,
       moderationMode,
+      rewardIdentityCollection,
       counts: {
         courses: courseCount,
         curriculumPlans: planCount,
+        curriculumModules: moduleCount,
+        curriculumCourses: mappingCount,
         reviews: reviewCount,
         resources: resourceCount,
       },
       authMock: devMockActive,
       timestamp: new Date().toISOString(),
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
         ok: false,
         service: 'zju-zhaixing',
         database: 'error',
-        error: error instanceof Error ? error.message : 'Database connection or schema check failed',
+        error: 'Database connection or schema check failed',
         timestamp: new Date().toISOString(),
       },
       { status: 500 },

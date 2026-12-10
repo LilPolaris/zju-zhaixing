@@ -1,8 +1,10 @@
 /**
- * 第二轮分层审核防线：
- * - MODERATION_MODE=auto（默认）：常规纯文字评价直发上线，仅命中风控规则/含外链/高频投稿时自动转入 PENDING 人工复核；
- *   学习资料外链对可信域名白名单直发，其余网盘/外链进入 PENDING；
- * - MODERATION_MODE=manual：一键切回全量人工先审后发。
+ * 审核与合规开关：
+ * - MODERATION_MODE 默认 manual（缺省或拼写错误一律回退到全量人工先审后发，严禁未审内容直发）；
+ *   仅显式设置 MODERATION_MODE=auto 时才启用分层自动直发；
+ * - ENABLE_REWARD_IDENTITY_COLLECTION 默认 false（fail-closed：仅显式设置为 true 时才开启
+ *   网页端姓名/学号/联系方式选填收集，防止环境变量缺失或拼写错误误收个人身份信息）；
+ * - 匿名举报仅做记录、标红与排队，不自动下架或暂隐已发布内容。
  */
 
 export type ModerationMode = 'auto' | 'manual';
@@ -42,18 +44,14 @@ const SPAM_OR_CONTACT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 
 export function getModerationMode(): ModerationMode {
   const raw = process.env.MODERATION_MODE?.trim().toLowerCase();
-  return raw === 'manual' ? 'manual' : 'auto';
+  return raw === 'auto' ? 'auto' : 'manual';
 }
 
-export function getReportHideThreshold(): number {
-  const raw = Number(process.env.REPORT_HIDE_THRESHOLD);
-  if (Number.isInteger(raw) && raw >= 1 && raw <= 20) {
-    return raw;
-  }
-  return 3;
+export function isRewardIdentityCollectionEnabled(): boolean {
+  return process.env.ENABLE_REWARD_IDENTITY_COLLECTION?.trim().toLowerCase() === 'true';
 }
 
-function isTrustedResourceHost(hostname: string): boolean {
+export function isTrustedResourceHost(hostname: string): boolean {
   const normalized = hostname.toLowerCase().replace(/\.$/, '');
   return TRUSTED_RESOURCE_DOMAINS.some(
     (domain) => normalized === domain || normalized.endsWith(`.${domain}`),
@@ -65,6 +63,11 @@ export function evaluateReviewModeration(input: {
   contentMarkdown?: string | null;
   recommendedResources?: string | null;
   externalContentUrl?: string | null;
+  externalAccessNote?: string | null;
+  displayAuthor?: string | null;
+  teacherNamesText?: string | null;
+  sourceUrlOrCitation?: string | null;
+  sourceAttributionNote?: string | null;
   sourceType?: string | null;
   softRateExceeded?: boolean;
 }): ModerationDecision {
@@ -86,7 +89,15 @@ export function evaluateReviewModeration(input: {
     reasons.push('短时间投稿频次较高，转入人工复核');
   }
 
-  const combinedText = [input.contentMarkdown ?? '', input.recommendedResources ?? ''].join('\n');
+  const combinedText = [
+    input.contentMarkdown ?? '',
+    input.recommendedResources ?? '',
+    input.externalAccessNote ?? '',
+    input.displayAuthor ?? '',
+    input.teacherNamesText ?? '',
+    input.sourceUrlOrCitation ?? '',
+    input.sourceAttributionNote ?? '',
+  ].join('\n');
 
   if (URL_LIKE_PATTERN.test(combinedText) || Boolean(input.externalContentUrl?.trim())) {
     reasons.push('正文中包含外部链接，需人工核验');
@@ -110,6 +121,7 @@ export function evaluateResourceModeration(input: {
   externalUrl: string;
   title?: string | null;
   accessNote?: string | null;
+  displayAuthor?: string | null;
   softRateExceeded?: boolean;
 }): ModerationDecision {
   if (getModerationMode() === 'manual') {
@@ -122,7 +134,11 @@ export function evaluateResourceModeration(input: {
     reasons.push('短时间分享频次较高，转入人工复核');
   }
 
-  const combinedText = [input.title ?? '', input.accessNote ?? ''].join('\n');
+  const combinedText = [
+    input.title ?? '',
+    input.accessNote ?? '',
+    input.displayAuthor ?? '',
+  ].join('\n');
   for (const rule of SPAM_OR_CONTACT_PATTERNS) {
     if (rule.regex.test(combinedText)) {
       reasons.push(`触发风控复核（${rule.label}）`);

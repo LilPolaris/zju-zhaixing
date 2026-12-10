@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { getAdminSession } from '@/lib/auth';
 import { sanitizeCourseTags } from '@/lib/course-search';
 import { allocateManuscriptCode, manuscriptTransaction } from '@/lib/manuscript';
-import { evaluateReviewModeration } from '@/lib/moderation';
+import {
+  evaluateReviewModeration,
+  isRewardIdentityCollectionEnabled,
+} from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
@@ -164,7 +167,8 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rate = checkRateLimit(`review:${ip}`, 10, 10 * 60 * 1000);
+  // 校园网共享出口下应用层仅作宽松兜底，入口硬限流由 Vercel WAF 统一执行
+  const rate = checkRateLimit(`review:${ip}`, 60, 10 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { ok: false, error: `提交过于频繁，请 ${rate.retryAfterSec} 秒后再试` },
@@ -210,6 +214,7 @@ export async function POST(request: Request) {
   }
 
   const isAnonymous = data.signatureMode === 'ANONYMOUS';
+  const collectRewardIdentity = isRewardIdentityCollectionEnabled();
   const cleanTags = sanitizeCourseTags(data.tags);
   const softRate = checkRateLimit(`review-auto:${ip}`, 3, 10 * 60 * 1000);
   const moderation = evaluateReviewModeration({
@@ -217,6 +222,11 @@ export async function POST(request: Request) {
     contentMarkdown: data.contentMarkdown,
     recommendedResources: data.recommendedResources,
     externalContentUrl: data.externalContentUrl,
+    externalAccessNote: data.externalAccessNote,
+    displayAuthor: isAnonymous ? null : data.displayAuthor,
+    teacherNamesText: data.teacherNamesText,
+    sourceUrlOrCitation: data.sourceUrlOrCitation,
+    sourceAttributionNote: data.sourceAttributionNote,
     sourceType: data.sourceType,
     softRateExceeded: !softRate.allowed,
   });
@@ -234,9 +244,9 @@ export async function POST(request: Request) {
     finalGrade: data.finalGrade || null,
     signatureMode: data.signatureMode,
     displayAuthor: isAnonymous ? null : data.displayAuthor?.trim() || null,
-    internalName: data.internalName?.trim() || null,
-    internalStudentId: data.internalStudentId?.trim() || null,
-    internalContact: data.internalContact?.trim() || null,
+    internalName: collectRewardIdentity ? data.internalName?.trim() || null : null,
+    internalStudentId: collectRewardIdentity ? data.internalStudentId?.trim() || null : null,
+    internalContact: collectRewardIdentity ? data.internalContact?.trim() || null : null,
     authorCollege: data.authorCollege?.trim() || '',
     sourceType: data.sourceType,
     sourceUrlOrCitation: data.sourceUrlOrCitation || null,
@@ -256,74 +266,17 @@ export async function POST(request: Request) {
     tagsJson: JSON.stringify(cleanTags),
     rightsConfirmed: true,
     internalNote: data.internalNote || null,
-    rewardEligible: !isAnonymous,
+    rewardEligible: collectRewardIdentity && !isAnonymous,
     status: moderation.status,
     publishedAt,
   };
 
-  // 按原稿件编号覆盖返修仅限管理员会话执行，避免免登录任意改写他人稿件
+  // 首发停用旧版按稿号覆写入口，所有原编号返修统一走带原子版本校验的 /admin 后台接口
   if (data.manuscriptCode) {
-    const admin = await getAdminSession();
-    if (!admin) {
-      return NextResponse.json(
-        { ok: false, error: '按原稿件编号返修请联系管理员在后台更新' },
-        { status: 403 },
-      );
-    }
-
-    const updated = await manuscriptTransaction(async (tx) => {
-      const existing = await tx.review.findUnique({
-        where: { manuscriptCode: data.manuscriptCode },
-      });
-      if (!existing) {
-        return null;
-      }
-
-      const next = await tx.review.update({
-        where: { id: existing.id },
-        data: {
-          ...commonFields,
-          status: 'PENDING',
-          publishedAt: existing.publishedAt,
-          reviewComment: null,
-          revisionCount: existing.revisionCount + 1,
-        },
-      });
-
-      await tx.auditLog.create({
-        data: {
-          actorUserId: null,
-          action: 'REVIEW_REVISED',
-          targetType: 'REVIEW',
-          targetId: next.id,
-          summary: JSON.stringify({
-            actor: admin.name,
-            manuscriptCode: next.manuscriptCode,
-            status: next.status,
-            revisionCount: next.revisionCount,
-          }),
-        },
-      });
-
-      return next;
-    });
-
-    if (!updated) {
-      return NextResponse.json(
-        { ok: false, error: `未找到原稿件编号 ${data.manuscriptCode}` },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      id: updated.id,
-      manuscriptCode: updated.manuscriptCode,
-      status: updated.status,
-      revisionCount: updated.revisionCount,
-      rewardEligible: updated.rewardEligible,
-      message: `已沿用原稿件编号 ${updated.manuscriptCode} 更新并重新进入审核队列`,
-    });
+    return NextResponse.json(
+      { ok: false, error: '按原稿件编号返修请统一在 /admin 后台执行（带并发版本冲突校验）' },
+      { status: 403 },
+    );
   }
 
   const created = await manuscriptTransaction(async (tx) => {

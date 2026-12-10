@@ -17,6 +17,8 @@ const moderateSchema = z
     externalUrl: z.string().trim().max(600).optional(),
     accessCode: z.string().trim().max(40).optional(),
     accessNote: z.string().trim().max(300).optional(),
+    // 复核时仅关闭管理员本次实际审阅过的举报 ID，防止并发新举报被误删
+    ackReportIds: z.array(z.string().min(1)).max(200).optional(),
   })
   .superRefine((data, ctx) => {
     if ((data.action === 'RETURN' || data.action === 'REJECT') && !data.reason?.trim()) {
@@ -107,8 +109,21 @@ export async function POST(request: Request) {
                   ? 'PENDING'
                   : existing.status;
 
-        const updated = await tx.review.update({
-          where: { id: existing.id },
+        const ackIds = data.ackReportIds ?? [];
+        if (willPublish && ackIds.length > 0) {
+          await tx.contentReport.deleteMany({
+            where: { targetType: 'REVIEW', targetId: existing.id, id: { in: ackIds } },
+          });
+        }
+        const remainingReports = willPublish
+          ? await tx.contentReport.count({
+              where: { targetType: 'REVIEW', targetId: existing.id },
+            })
+          : existing.reportCount;
+
+        const nextRevision = existing.revisionCount + 1;
+        const casResult = await tx.review.updateMany({
+          where: { id: existing.id, revisionCount: data.revisionCount },
           data: {
             contentMarkdown: nextContent,
             externalContentUrl: nextUrl,
@@ -120,22 +135,20 @@ export async function POST(request: Request) {
                 : null,
             reviewedAt: now,
             publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
-            revisionCount: existing.revisionCount + 1,
-            ...(willPublish ? { reportCount: 0 } : {}),
-          },
-          select: {
-            id: true,
-            manuscriptCode: true,
-            status: true,
-            revisionCount: true,
+            revisionCount: nextRevision,
+            ...(willPublish ? { reportCount: remainingReports } : {}),
           },
         });
-
-        if (willPublish && existing.reportCount > 0) {
-          await tx.contentReport.deleteMany({
-            where: { targetType: 'REVIEW', targetId: existing.id },
-          });
+        if (casResult.count === 0) {
+          throw new Error('STALE');
         }
+
+        const updated = {
+          id: existing.id,
+          manuscriptCode: existing.manuscriptCode,
+          status: nextStatus,
+          revisionCount: nextRevision,
+        };
 
         await tx.auditLog.create({
           data: {
@@ -191,8 +204,21 @@ export async function POST(request: Request) {
                 ? 'PENDING'
                 : existing.status;
 
-      const updated = await tx.courseResource.update({
-        where: { id: existing.id },
+      const ackIds = data.ackReportIds ?? [];
+      if (willPublish && ackIds.length > 0) {
+        await tx.contentReport.deleteMany({
+          where: { targetType: 'RESOURCE', targetId: existing.id, id: { in: ackIds } },
+        });
+      }
+      const remainingReports = willPublish
+        ? await tx.contentReport.count({
+            where: { targetType: 'RESOURCE', targetId: existing.id },
+          })
+        : existing.reportCount;
+
+      const nextRevision = existing.revisionCount + 1;
+      const casResult = await tx.courseResource.updateMany({
+        where: { id: existing.id, revisionCount: data.revisionCount },
         data: {
           title: nextTitle,
           externalUrl: nextUrl,
@@ -204,22 +230,20 @@ export async function POST(request: Request) {
               ? data.reason || null
               : null,
           publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
-          revisionCount: existing.revisionCount + 1,
-          ...(willPublish ? { reportCount: 0 } : {}),
-        },
-        select: {
-          id: true,
-          manuscriptCode: true,
-          status: true,
-          revisionCount: true,
+          revisionCount: nextRevision,
+          ...(willPublish ? { reportCount: remainingReports } : {}),
         },
       });
-
-      if (willPublish && existing.reportCount > 0) {
-        await tx.contentReport.deleteMany({
-          where: { targetType: 'RESOURCE', targetId: existing.id },
-        });
+      if (casResult.count === 0) {
+        throw new Error('STALE');
       }
+
+      const updated = {
+        id: existing.id,
+        manuscriptCode: existing.manuscriptCode,
+        status: nextStatus,
+        revisionCount: nextRevision,
+      };
 
       await tx.auditLog.create({
         data: {

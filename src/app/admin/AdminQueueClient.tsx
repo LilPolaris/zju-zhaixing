@@ -4,15 +4,24 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { isSafeHttpUrl } from '@/lib/client-utils';
 import {
+  REPORT_REASON_LABELS,
   RESOURCE_CATEGORY_LABELS,
   REVIEW_STATUS_LABELS,
   SIGNATURE_MODE_LABELS,
   SUBMISSION_MODE_LABELS,
+  type ReportReason,
   type ResourceCategory,
   type ReviewStatus,
   type SignatureMode,
   type SubmissionMode,
 } from '@/types/domain';
+
+export interface AdminReportDetail {
+  id: string;
+  reason: string;
+  detail: string | null;
+  createdAt: string;
+}
 
 export interface AdminReviewItem {
   id: string;
@@ -36,6 +45,7 @@ export interface AdminReviewItem {
   status: string;
   revisionCount: number;
   reportCount: number;
+  reports: AdminReportDetail[];
   reviewComment: string | null;
   createdAt: string;
   publishedAt: string | null;
@@ -61,20 +71,25 @@ export interface AdminResourceItem {
   status: string;
   revisionCount: number;
   reportCount: number;
+  reports: AdminReportDetail[];
   reviewComment: string | null;
   createdAt: string;
   publishedAt: string | null;
 }
 
 interface Props {
+  lookupCode?: string;
   reviews: AdminReviewItem[];
   resources: AdminResourceItem[];
 }
 
-export function AdminQueueClient({ reviews, resources }: Props) {
+export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props) {
   const router = useRouter();
-  const [filter, setFilter] = useState<'QUEUE' | 'REVISION' | 'PUBLISHED'>('QUEUE');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [filter, setFilter] = useState<'QUEUE' | 'REPORTED' | 'REVISION' | 'PUBLISHED'>(
+    lookupCode ? 'PUBLISHED' : 'QUEUE',
+  );
+  const [searchQuery, setSearchQuery] = useState(lookupCode);
+  const [directCode, setDirectCode] = useState(lookupCode);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [returnTargetId, setReturnTargetId] = useState<string | null>(null);
@@ -90,15 +105,18 @@ export function AdminQueueClient({ reviews, resources }: Props) {
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const matchesStatus = (status: string) =>
+  const matchesStatus = (status: string, reportCount: number) =>
     filter === 'QUEUE'
       ? status === 'PENDING' || status === 'STAGED'
-      : filter === 'REVISION'
-        ? status === 'NEEDS_REVISION'
-        : status === 'PUBLISHED';
+      : filter === 'REPORTED'
+        ? reportCount > 0
+        : filter === 'REVISION'
+          ? status === 'NEEDS_REVISION'
+          : status === 'PUBLISHED';
 
   const visibleReviews = reviews.filter((r) => {
-    if (!matchesStatus(r.status)) return false;
+    if (lookupCode && r.manuscriptCode.toUpperCase() === lookupCode) return true;
+    if (!matchesStatus(r.status, r.reportCount)) return false;
     if (!normalizedQuery) return true;
     const haystack = [
       r.manuscriptCode,
@@ -117,7 +135,8 @@ export function AdminQueueClient({ reviews, resources }: Props) {
   });
 
   const visibleResources = resources.filter((r) => {
-    if (!matchesStatus(r.status)) return false;
+    if (lookupCode && (r.manuscriptCode ?? '').toUpperCase() === lookupCode) return true;
+    if (!matchesStatus(r.status, r.reportCount)) return false;
     if (!normalizedQuery) return true;
     const haystack = [
       r.manuscriptCode,
@@ -197,6 +216,21 @@ export function AdminQueueClient({ reviews, resources }: Props) {
           </button>
           <button
             type="button"
+            onClick={() => setFilter('REPORTED')}
+            className={[
+              'rounded-md px-3 py-1.5 font-medium transition-colors',
+              filter === 'REPORTED'
+                ? 'bg-white text-[#D13D38] shadow-xs'
+                : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            被举报待核（
+            {reviews.filter((r) => r.reportCount > 0).length +
+              resources.filter((r) => r.reportCount > 0).length}
+            ）
+          </button>
+          <button
+            type="button"
             onClick={() => setFilter('PUBLISHED')}
             className={[
               'rounded-md px-3 py-1.5 font-medium transition-colors',
@@ -216,10 +250,47 @@ export function AdminQueueClient({ reviews, resources }: Props) {
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="筛选稿号 / 课程号 / 课程名 / 标题 / 署名 / 学号"
+          placeholder="当前页筛选：稿号 / 课程 / 署名"
           aria-label="筛选后台稿件"
-          className="h-9 w-full max-w-[300px] rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] outline-none placeholder:text-[#8C96A4] focus:border-[#0B5CAD]"
+          className="h-9 w-full max-w-[240px] rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] outline-none placeholder:text-[#8C96A4] focus:border-[#0B5CAD]"
         />
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const code = directCode.trim().toUpperCase();
+            router.push(code ? `/admin?code=${encodeURIComponent(code)}` : '/admin');
+          }}
+          className="flex items-center gap-1.5"
+        >
+          <input
+            type="text"
+            value={directCode}
+            onChange={(e) => setDirectCode(e.target.value)}
+            placeholder="按稿号全库直达（如 ZX-2026-0001）"
+            aria-label="按稿号全库直达"
+            className="h-9 w-[230px] rounded-lg border border-[#D5DCE4] bg-white px-3 font-mono text-[12px] text-[#16202C] outline-none placeholder:text-[#8C96A4] focus:border-[#0B5CAD]"
+          />
+          <button
+            type="submit"
+            className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12px] font-medium text-[#16202C] hover:bg-[#F7F9FB]"
+          >
+            直达旧稿
+          </button>
+          {lookupCode && (
+            <button
+              type="button"
+              onClick={() => {
+                setDirectCode('');
+                setSearchQuery('');
+                router.push('/admin');
+              }}
+              className="h-9 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6] px-2.5 text-[12px] text-[#9A5B00]"
+            >
+              清除定位
+            </button>
+          )}
+        </form>
 
         {feedback && (
           <div
@@ -308,6 +379,20 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                     </div>
                   </div>
 
+                  {item.reports.length > 0 && (
+                    <div className="space-y-1 rounded-lg border border-[#F5C2C0] bg-[#FCECEB]/70 px-3 py-2 text-[12px] text-[#A82723]">
+                      <div className="font-semibold">
+                        访客举报明细（共 {item.reportCount} 条，仅标记排队，由管理员决定是否下架）：
+                      </div>
+                      {item.reports.map((rep) => (
+                        <div key={rep.id}>
+                          • {REPORT_REASON_LABELS[rep.reason as ReportReason] ?? rep.reason}
+                          {rep.detail ? `：${rep.detail}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {item.reviewComment && (
                     <div className="rounded-lg border border-[#F5DFB0] bg-[#FEF6E6] px-3 py-2 text-[12px] text-[#9A5B00]">
                       上次退回意见：{item.reviewComment}
@@ -368,6 +453,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                                 id: item.id,
                                 revisionCount: item.revisionCount,
                                 action: 'REVISE_AND_PUBLISH',
+                                ackReportIds: item.reports.map((rep) => rep.id),
                                 contentMarkdown: draft.contentMarkdown,
                                 externalUrl: draft.externalUrl,
                                 accessNote: draft.accessNote,
@@ -525,6 +611,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                                 id: item.id,
                                 revisionCount: item.revisionCount,
                                 action: 'PUBLISH',
+                                ackReportIds: item.reports.map((rep) => rep.id),
                               },
                               item.id,
                             )
@@ -532,6 +619,27 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
                         >
                           通过并发布
+                        </button>
+                      )}
+                      {item.status === 'PUBLISHED' && item.reports.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'REVIEW',
+                                id: item.id,
+                                revisionCount: item.revisionCount,
+                                action: 'PUBLISH',
+                                ackReportIds: item.reports.map((rep) => rep.id),
+                              },
+                              item.id,
+                            )
+                          }
+                          className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                        >
+                          确认无违规（标记已核）
                         </button>
                       )}
                       <button
@@ -638,6 +746,20 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                     </div>
                   </div>
 
+                  {res.reports.length > 0 && (
+                    <div className="space-y-1 rounded-lg border border-[#F5C2C0] bg-[#FCECEB]/70 px-3 py-2 text-[12px] text-[#A82723]">
+                      <div className="font-semibold">
+                        访客举报明细（共 {res.reportCount} 条，仅标记排队，由管理员决定是否下架）：
+                      </div>
+                      {res.reports.map((rep) => (
+                        <div key={rep.id}>
+                          • {REPORT_REASON_LABELS[rep.reason as ReportReason] ?? rep.reason}
+                          {rep.detail ? `：${rep.detail}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {res.reviewComment && (
                     <div className="rounded-lg border border-[#F5DFB0] bg-[#FEF6E6] px-3 py-2 text-[12px] text-[#9A5B00]">
                       上次退回意见：{res.reviewComment}
@@ -703,6 +825,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                                 id: res.id,
                                 revisionCount: res.revisionCount,
                                 action: 'REVISE_AND_PUBLISH',
+                                ackReportIds: res.reports.map((rep) => rep.id),
                                 title: draft.title,
                                 externalUrl: draft.externalUrl,
                                 accessCode: draft.accessCode,
@@ -830,6 +953,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                                 id: res.id,
                                 revisionCount: res.revisionCount,
                                 action: 'PUBLISH',
+                                ackReportIds: res.reports.map((rep) => rep.id),
                               },
                               res.id,
                             )
@@ -837,6 +961,27 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
                         >
                           通过并发布
+                        </button>
+                      )}
+                      {res.status === 'PUBLISHED' && res.reports.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={busyId === res.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'RESOURCE',
+                                id: res.id,
+                                revisionCount: res.revisionCount,
+                                action: 'PUBLISH',
+                                ackReportIds: res.reports.map((rep) => rep.id),
+                              },
+                              res.id,
+                            )
+                          }
+                          className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                        >
+                          确认无违规（标记已核）
                         </button>
                       )}
                       <button

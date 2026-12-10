@@ -2,7 +2,6 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { manuscriptTransaction } from '@/lib/manuscript';
-import { getReportHideThreshold } from '@/lib/moderation';
 import {
   VOTER_COOKIE_NAME,
   checkRateLimit,
@@ -19,11 +18,12 @@ const reportSchema = z.object({
 
 /**
  * POST /api/reports
- * 前台免登录举报接口：按匿名访客 Cookie 去重，达到阈值后自动将已发布内容降级为 PENDING 暂隐
+ * 前台免登录举报接口：按访客标识去重记录举报并同步计数、在后台标红排队，不自动下架或暂隐公开内容
  */
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rate = checkRateLimit(`report:${ip}`, 20, 10 * 60 * 1000);
+  // 校园网共享出口下应用层仅作宽松兜底，入口硬限流由 Vercel WAF 统一执行
+  const rate = checkRateLimit(`report:${ip}`, 80, 10 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { ok: false, error: `操作过于频繁，请 ${rate.retryAfterSec} 秒后再试` },
@@ -51,7 +51,6 @@ export async function POST(request: Request) {
   const { voterKey, isNew } = resolveOrCreateVoterKey(
     cookieStore.get(VOTER_COOKIE_NAME)?.value,
   );
-  const threshold = getReportHideThreshold();
 
   try {
     const result = await manuscriptTransaction(async (tx) => {
@@ -85,37 +84,12 @@ export async function POST(request: Request) {
           where: { targetType, targetId },
         });
 
-        const autoHidden = reportCount >= threshold;
         await tx.review.update({
           where: { id: targetId },
-          data: {
-            reportCount,
-            ...(autoHidden
-              ? {
-                  status: 'PENDING',
-                  reviewComment: `收到 ${reportCount} 位访客举报（最新原因：${reason}），已自动暂隐待管理员复核`,
-                }
-              : {}),
-          },
+          data: { reportCount },
         });
 
-        if (autoHidden) {
-          await tx.auditLog.create({
-            data: {
-              actorUserId: null,
-              action: 'AUTO_HIDDEN_BY_REPORTS',
-              targetType: 'REVIEW',
-              targetId,
-              summary: JSON.stringify({
-                manuscriptCode: target.manuscriptCode,
-                reportCount,
-                latestReason: reason,
-              }),
-            },
-          });
-        }
-
-        return { reportCount, autoHidden };
+        return { reportCount, autoHidden: false };
       }
 
       // RESOURCE
@@ -148,37 +122,12 @@ export async function POST(request: Request) {
         where: { targetType, targetId },
       });
 
-      const autoHidden = reportCount >= threshold;
       await tx.courseResource.update({
         where: { id: targetId },
-        data: {
-          reportCount,
-          ...(autoHidden
-            ? {
-                status: 'PENDING',
-                reviewComment: `收到 ${reportCount} 位访客举报（最新原因：${reason}），已自动暂隐待管理员复核`,
-              }
-            : {}),
-        },
+        data: { reportCount },
       });
 
-      if (autoHidden) {
-        await tx.auditLog.create({
-          data: {
-            actorUserId: null,
-            action: 'AUTO_HIDDEN_BY_REPORTS',
-            targetType: 'RESOURCE',
-            targetId,
-            summary: JSON.stringify({
-              manuscriptCode: target.manuscriptCode,
-              reportCount,
-              latestReason: reason,
-            }),
-          },
-        });
-      }
-
-      return { reportCount, autoHidden };
+      return { reportCount, autoHidden: false };
     });
 
     const response = NextResponse.json({
@@ -186,10 +135,8 @@ export async function POST(request: Request) {
       targetType,
       targetId,
       reportCount: result.reportCount,
-      autoHidden: result.autoHidden,
-      message: result.autoHidden
-        ? '已收到你的反馈，该内容已达到暂隐阈值并转入管理员复核队列'
-        : '已收到你的反馈，管理员将在后台尽快核查处理',
+      autoHidden: false,
+      message: '已收到你的反馈，已标记给管理员尽快核查处理',
     });
 
     if (isNew) {

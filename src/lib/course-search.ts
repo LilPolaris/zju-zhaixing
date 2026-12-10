@@ -65,7 +65,6 @@ export function resolveCourseAliases(code: string, name: string): string[] {
 
 export interface SearchableCourseRecord {
   card: CourseCardItem;
-  reviewSnippets: string[];
   tagList: string[];
 }
 
@@ -77,12 +76,11 @@ interface IndexedCourse {
   aliasPinyinFull: string[];
   aliasPinyinInitials: string[];
   teacherNames: string;
-  reviewText: string;
 }
 
 /**
- * 四层搜课模糊匹配引擎：
- * L0 课程号/名称直配 → L1 俗称别名词典 → L2 拼音全拼/首字母 → L3 评价标签/正文关键词 → L4 Fuse.js 错别字模糊容错
+ * 轻量搜课模糊匹配引擎（严禁扫描评价正文，正文检索留待后续建索引再开放）：
+ * L0 课程号/名称直配 → L1 俗称别名词典 → L2 拼音全拼/首字母 → L3 特征标签 → L4 Fuse.js 错别字模糊容错
  */
 export function searchCourseItems(
   records: SearchableCourseRecord[],
@@ -108,7 +106,6 @@ export function searchCourseItems(
       aliasPinyinFull: aliasPys.map((p) => p.full),
       aliasPinyinInitials: aliasPys.map((p) => p.initials),
       teacherNames: record.card.teachers.map((t) => t.name).join(' '),
-      reviewText: record.reviewSnippets.join(' ').slice(0, 4000),
     };
   });
 
@@ -186,14 +183,10 @@ export function searchCourseItems(
       }
     }
 
-    // L3: 特征标签或已发布评价正文关键词命中（如 开卷 / 不点名 / 大作业）
+    // L3: 特征标签命中（如 开卷 / 不点名 / 大作业）
     const hitTag = tagList.find((t) => t.toLowerCase().includes(q));
     if (hitTag) {
       upsertMatch(card, 74, `特征标签：${hitTag}`);
-      continue;
-    }
-    if (q.length >= 2 && item.reviewText.toLowerCase().includes(q)) {
-      upsertMatch(card, 64, '评价关键词命中');
     }
   }
 

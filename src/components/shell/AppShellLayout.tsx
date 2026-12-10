@@ -81,6 +81,7 @@ export function AppShellLayout({
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [isComposing, setIsComposing] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchBoxRef = useRef<HTMLFormElement>(null);
 
@@ -113,8 +114,11 @@ export function AppShellLayout({
   }, []);
 
   useEffect(() => {
+    if (isComposing) {
+      return;
+    }
     const trimmed = searchValue.trim();
-    if (!trimmed) {
+    if (!trimmed || (/^[a-z0-9\s-]+$/i.test(trimmed) && trimmed.length < 2)) {
       setSuggestions([]);
       setSuggestLoading(false);
       setActiveIndex(-1);
@@ -142,13 +146,13 @@ export function AppShellLayout({
           setSuggestLoading(false);
         }
       }
-    }, 180);
+    }, 220);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [searchValue]);
+  }, [searchValue, isComposing]);
 
   if (isBareRoute) {
     return <>{children}</>;
@@ -355,6 +359,11 @@ export function AppShellLayout({
               type="text"
               value={searchValue}
               onFocus={() => setSuggestOpen(true)}
+              onCompositionStart={() => setIsComposing(true)}
+              onCompositionEnd={(e) => {
+                setIsComposing(false);
+                setSearchValue(e.currentTarget.value);
+              }}
               onChange={(e) => {
                 setSearchValue(e.target.value);
                 setSuggestOpen(true);
@@ -374,7 +383,7 @@ export function AppShellLayout({
                   setSuggestOpen(false);
                 }
               }}
-              placeholder="搜课程号、俗称（高数/模电）、拼音首字母或关键词（开卷）"
+              placeholder="搜课程号、课程名、俗称（高数/模电）或拼音首字母"
               role="combobox"
               aria-label="全局课程搜索"
               aria-autocomplete="list"
@@ -427,15 +436,8 @@ export function AppShellLayout({
                               {item.departmentName} · {item.credits.toFixed(1)} 学分
                             </div>
                           </div>
-                          <div className="shrink-0 text-right font-mono text-[11.5px]">
-                            <div className="text-[#C97A00]">
-                              {item.recommendAverage !== null
-                                ? `推荐 ${item.recommendAverage.toFixed(1)}`
-                                : '样本<4'}
-                            </div>
-                            <div className="text-[#8C96A4]">
-                              {item.reviewCount}评·{item.resourceCount}资
-                            </div>
+                          <div className="shrink-0 text-right font-mono text-[11.5px] text-[#647080]">
+                            {item.reviewCount} 评 · {item.resourceCount} 资
                           </div>
                         </button>
                       </li>

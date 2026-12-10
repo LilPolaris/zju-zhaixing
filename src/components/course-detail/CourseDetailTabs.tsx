@@ -359,11 +359,6 @@ export function CourseDetailTabs({
                             {ENROLLMENT_ROLE_LABELS[rev.enrollmentRole]}
                           </span>
                         )}
-                        {rev.finalGrade && (
-                          <span className="rounded border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 font-mono text-[11px] font-medium text-[#C97A00]">
-                            成绩 {rev.finalGrade}
-                          </span>
-                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#647080]">

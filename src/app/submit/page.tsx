@@ -1,3 +1,4 @@
+import { isRewardIdentityCollectionEnabled } from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 import { SubmitStarterForm } from '@/components/submit/SubmitStarterForm';
 
@@ -42,6 +43,7 @@ export default async function SubmitPage({
 
   const defaultCourseCode = typeof sp.course === 'string' ? sp.course : undefined;
   const defaultMode = sp.mode === 'files' ? 'files' : 'review';
+  const rewardCollectionEnabled = isRewardIdentityCollectionEnabled();
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -53,7 +55,9 @@ export default async function SubmitPage({
           写课程评价与分享学习资料
         </h1>
         <p className="mt-1 text-[13px] leading-relaxed text-[#647080]">
-          点开即用，无需注册登录：填写课程评价或提交网盘/文档外链与提取码，审核发布后展示在对应课程详情页。内部姓名、学号与联系方式仅后台审核与发奖可见，严禁前台公开。
+          {rewardCollectionEnabled
+            ? '点开即用，无需注册登录：填写课程评价或提交网盘/文档外链与提取码，审核发布后展示在对应课程详情页。内部姓名、学号与联系方式仅后台审核与发奖可见，严禁前台公开。'
+            : '点开即用，无需注册登录：填写课程评价或提交网盘/文档外链与提取码，经管理员人工审核后展示在对应课程详情页。网页端当前暂不收集姓名、学号与联系方式。'}
         </p>
       </div>
 
@@ -61,6 +65,7 @@ export default async function SubmitPage({
         courses={courses}
         defaultCourseCode={defaultCourseCode}
         defaultMode={defaultMode}
+        rewardCollectionEnabled={rewardCollectionEnabled}
       />
     </div>
   );

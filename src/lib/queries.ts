@@ -1,7 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import {
   aggregateTopTags,
-  computeGradeDistribution,
   searchCourseItems,
   type SearchableCourseRecord,
 } from '@/lib/course-search';
@@ -38,7 +37,6 @@ function toPublicReview(
     campusesJson: string;
     campusOther: string | null;
     enrollmentRole: string | null;
-    finalGrade: string | null;
     signatureMode: string;
     displayAuthor: string | null;
     sourceType: string;
@@ -86,7 +84,6 @@ function toPublicReview(
     campuses: parseJsonArray(r.campusesJson),
     campusOther: r.campusOther,
     enrollmentRole: (r.enrollmentRole as EnrollmentRole | null) ?? null,
-    finalGrade: r.finalGrade,
     signatureMode: normalizeSignatureMode(r.signatureMode),
     displayAuthor: sanitizePublicAuthor(r.signatureMode, r.displayAuthor),
     sourceType: (r.sourceType as SourceType) || 'ORIGINAL',
@@ -336,7 +333,6 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
           ratingExam: true,
           ratingGain: true,
           tagsJson: true,
-          contentMarkdown: true,
         },
       },
       resources: {
@@ -378,9 +374,6 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
     return {
       card,
       tagList: topTags.map((t) => t.tag),
-      reviewSnippets: c.reviews
-        .map((r) => (r.contentMarkdown ?? '').slice(0, 600))
-        .filter(Boolean),
     };
   });
 
@@ -433,8 +426,71 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
 }
 
 /**
- * 2b. 实时联想搜课只读查询（供 GET /api/courses/search、顶栏 Typeahead 与 /submit 复用）
+ * 2b. 实时联想搜课轻量目录查询（严禁读取评价正文，仅查课程目录与聚合计数，并带 60s 进程缓存）
  */
+const QUICK_CATALOG_TTL_MS = 60 * 1000;
+let quickCatalogCache: { expiresAt: number; records: SearchableCourseRecord[] } | null = null;
+
+async function getQuickSearchCatalog(): Promise<SearchableCourseRecord[]> {
+  const now = Date.now();
+  if (quickCatalogCache && quickCatalogCache.expiresAt > now) {
+    return quickCatalogCache.records;
+  }
+
+  const [coursesRaw, reviewAggs, resourceAggs] = await Promise.all([
+    prisma.course.findMany({
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        departmentName: true,
+        credits: true,
+        campusesJson: true,
+        teachers: {
+          select: {
+            teacher: { select: { id: true, name: true } },
+          },
+        },
+      },
+      orderBy: { code: 'asc' },
+    }),
+    prisma.review.groupBy({
+      by: ['courseId'],
+      where: { status: 'PUBLISHED' },
+      _count: { _all: true },
+    }),
+    prisma.courseResource.groupBy({
+      by: ['courseId'],
+      where: { status: 'PUBLISHED' },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const reviewMap = new Map(reviewAggs.map((row) => [row.courseId, row._count._all]));
+  const resourceMap = new Map(resourceAggs.map((row) => [row.courseId, row._count._all]));
+
+  const records: SearchableCourseRecord[] = coursesRaw.map((c) => ({
+    card: {
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      departmentName: c.departmentName,
+      credits: c.credits,
+      campuses: parseJsonArray(c.campusesJson),
+      teachers: c.teachers.map((t) => t.teacher),
+      recommendAverage: null,
+      recommendValidCount: 0,
+      reviewCount: reviewMap.get(c.id) ?? 0,
+      resourceCount: resourceMap.get(c.id) ?? 0,
+      topTags: [],
+    },
+    tagList: [],
+  }));
+
+  quickCatalogCache = { expiresAt: now + QUICK_CATALOG_TTL_MS, records };
+  return records;
+}
+
 export async function searchCoursesQuick(
   query: string,
   limit = 8,
@@ -442,17 +498,18 @@ export async function searchCoursesQuick(
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  const result = await getCourses({ q: trimmed, sort: 'relevance' });
-  return result.items.slice(0, limit).map((item) => ({
-    code: item.code,
-    name: item.name,
-    departmentName: item.departmentName,
-    credits: item.credits,
-    recommendAverage: item.recommendAverage,
-    reviewCount: item.reviewCount,
-    resourceCount: item.resourceCount,
-    matchReason: item.matchReason ?? null,
-  }));
+  const catalog = await getQuickSearchCatalog();
+  return searchCourseItems(catalog, trimmed)
+    .slice(0, limit)
+    .map(({ card: item }) => ({
+      code: item.code,
+      name: item.name,
+      departmentName: item.departmentName,
+      credits: item.credits,
+      reviewCount: item.reviewCount,
+      resourceCount: item.resourceCount,
+      matchReason: item.matchReason ?? null,
+    }));
 }
 
 /**
@@ -629,22 +686,24 @@ export async function getTeacherCourses(
     return null;
   }
 
-  const courses: CourseCardItem[] = teacher.courses.map(({ course: c }) => {
-    const metrics = computeCourseMetrics(c.reviews);
-    return {
-      id: c.id,
-      code: c.code,
-      name: c.name,
-      departmentName: c.departmentName,
-      credits: c.credits,
-      campuses: parseJsonArray(c.campusesJson),
-      teachers: c.teachers.map((t) => t.teacher),
-      recommendAverage: metrics.recommendAverage,
-      recommendValidCount: metrics.recommendValidCount,
-      reviewCount: c.reviews.length,
-      resourceCount: c.resources.length,
-    };
-  });
+  const courses: CourseCardItem[] = teacher.courses
+    .map(({ course: c }) => {
+      const metrics = computeCourseMetrics(c.reviews);
+      return {
+        id: c.id,
+        code: c.code,
+        name: c.name,
+        departmentName: c.departmentName,
+        credits: c.credits,
+        campuses: parseJsonArray(c.campusesJson),
+        teachers: c.teachers.map((t) => t.teacher),
+        recommendAverage: metrics.recommendAverage,
+        recommendValidCount: metrics.recommendValidCount,
+        reviewCount: c.reviews.length,
+        resourceCount: c.resources.length,
+      };
+    })
+    .sort((a, b) => a.code.localeCompare(b.code));
 
   return {
     teacher: {
@@ -759,9 +818,12 @@ export async function getCourseDetail(
       course.reviews.map((r) => parseJsonArray(r.tagsJson)),
       6,
     ),
-    gradeDistribution: computeGradeDistribution(
-      course.reviews.map((r) => r.finalGrade),
-    ),
+    // 首发暂不公开单篇原始成绩与成绩分布，待分桶清洗与隐私回归完成后于 12.20 后开放
+    gradeDistribution: {
+      validCount: 0,
+      hidden: true,
+      items: [],
+    },
     reviews: course.reviews.map((r) => toPublicReview(r, currentVoterKey)),
     resources: course.resources.map(toPublicResource),
   };

@@ -10,8 +10,13 @@ export const dynamic = 'force-dynamic';
  * 组长专属目录：src/app/admin/
  * 后台审核工作台与批量导入管理端（受管理员会话保护，严禁未鉴权暴露 internal* 字段）
  */
-export default async function AdminPage() {
-  const admin = await getAdminSession().catch(() => null);
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [admin, sp] = await Promise.all([getAdminSession().catch(() => null), searchParams]);
+  const lookupCode = typeof sp.code === 'string' ? sp.code.trim().toUpperCase() : '';
 
   if (!admin) {
     return (
@@ -32,11 +37,35 @@ export default async function AdminPage() {
     );
   }
 
+  // 待核举报队列直接以 ContentReport 实际记录为准，不依赖缓存计数字段，避免并发漏投诉
+  const activeReports = await prisma.contentReport.findMany({
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      targetType: true,
+      targetId: true,
+      reason: true,
+      detail: true,
+      createdAt: true,
+    },
+  });
+
+  const reportedReviewIds = Array.from(
+    new Set(activeReports.filter((r) => r.targetType === 'REVIEW').map((r) => r.targetId)),
+  );
+  const reportedResourceIds = Array.from(
+    new Set(activeReports.filter((r) => r.targetType === 'RESOURCE').map((r) => r.targetId)),
+  );
+
   const [
     queueReviews,
     publishedReviews,
+    reportedReviews,
+    lookupReview,
     queueResources,
     publishedResources,
+    reportedResources,
+    lookupResource,
     publishedCounts,
     stagedArticles,
   ] = await Promise.all([
@@ -51,6 +80,18 @@ export default async function AdminPage() {
       take: 200,
       include: { course: { select: { code: true, name: true } } },
     }),
+    reportedReviewIds.length > 0
+      ? prisma.review.findMany({
+          where: { id: { in: reportedReviewIds } },
+          include: { course: { select: { code: true, name: true } } },
+        })
+      : Promise.resolve([]),
+    lookupCode
+      ? prisma.review.findUnique({
+          where: { manuscriptCode: lookupCode },
+          include: { course: { select: { code: true, name: true } } },
+        })
+      : Promise.resolve(null),
     prisma.courseResource.findMany({
       where: { status: { in: ['PENDING', 'STAGED', 'NEEDS_REVISION'] } },
       orderBy: { createdAt: 'desc' },
@@ -62,6 +103,18 @@ export default async function AdminPage() {
       take: 200,
       include: { course: { select: { code: true, name: true } } },
     }),
+    reportedResourceIds.length > 0
+      ? prisma.courseResource.findMany({
+          where: { id: { in: reportedResourceIds } },
+          include: { course: { select: { code: true, name: true } } },
+        })
+      : Promise.resolve([]),
+    lookupCode
+      ? prisma.courseResource.findUnique({
+          where: { manuscriptCode: lookupCode },
+          include: { course: { select: { code: true, name: true } } },
+        })
+      : Promise.resolve(null),
     Promise.all([
       prisma.review.count({ where: { status: 'PUBLISHED' } }),
       prisma.courseResource.count({ where: { status: 'PUBLISHED' } }),
@@ -69,8 +122,43 @@ export default async function AdminPage() {
     prisma.article.count(),
   ]);
 
-  const allReviews = [...queueReviews, ...publishedReviews];
-  const allResources = [...queueResources, ...publishedResources];
+  const dedupeById = <T extends { id: string }>(items: Array<T | null>): T[] => {
+    const map = new Map<string, T>();
+    for (const item of items) {
+      if (item && !map.has(item.id)) map.set(item.id, item);
+    }
+    return Array.from(map.values());
+  };
+
+  const allReviews = dedupeById([
+    lookupReview,
+    ...reportedReviews,
+    ...queueReviews,
+    ...publishedReviews,
+  ]);
+  const allResources = dedupeById([
+    lookupResource,
+    ...reportedResources,
+    ...queueResources,
+    ...publishedResources,
+  ]);
+
+  const reportsByKey = new Map<
+    string,
+    Array<{ id: string; reason: string; detail: string | null; createdAt: string }>
+  >();
+  for (const rep of activeReports) {
+    const key = `${rep.targetType}:${rep.targetId}`;
+    const list = reportsByKey.get(key) ?? [];
+    list.push({
+      id: rep.id,
+      reason: rep.reason,
+      detail: rep.detail,
+      createdAt: rep.createdAt.toISOString(),
+    });
+    reportsByKey.set(key, list);
+  }
+
   const moderationMode = getModerationMode();
 
   return (
@@ -102,18 +190,11 @@ export default async function AdminPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="/api/admin/export-rewards?scope=published"
+            href="/api/admin/export-rewards"
             download
             className="inline-flex h-8 items-center rounded-lg bg-[#003F88] px-3 text-[12.5px] font-medium text-white hover:bg-[#00326D]"
           >
-            导出已发布发奖 CSV
-          </a>
-          <a
-            href="/api/admin/export-rewards?scope=all"
-            download
-            className="inline-flex h-8 items-center rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] hover:bg-[#F7F9FB]"
-          >
-            导出全部核奖 CSV
+            导出已发布核奖 CSV
           </a>
           <Link
             href="/login"
@@ -125,6 +206,7 @@ export default async function AdminPage() {
       </div>
 
       <AdminQueueClient
+        lookupCode={lookupCode}
         reviews={allReviews.map((item) => ({
           id: item.id,
           manuscriptCode: item.manuscriptCode,
@@ -146,7 +228,8 @@ export default async function AdminPage() {
           sourceUrlOrCitation: item.sourceUrlOrCitation,
           status: item.status,
           revisionCount: item.revisionCount,
-          reportCount: item.reportCount,
+          reportCount: (reportsByKey.get(`REVIEW:${item.id}`) ?? []).length,
+          reports: reportsByKey.get(`REVIEW:${item.id}`) ?? [],
           reviewComment: item.reviewComment,
           createdAt: item.createdAt.toISOString(),
           publishedAt: item.publishedAt ? item.publishedAt.toISOString() : null,
@@ -170,7 +253,8 @@ export default async function AdminPage() {
           internalContact: res.internalContact,
           status: res.status,
           revisionCount: res.revisionCount,
-          reportCount: res.reportCount,
+          reportCount: (reportsByKey.get(`RESOURCE:${res.id}`) ?? []).length,
+          reports: reportsByKey.get(`RESOURCE:${res.id}`) ?? [],
           reviewComment: res.reviewComment,
           createdAt: res.createdAt.toISOString(),
           publishedAt: res.publishedAt ? res.publishedAt.toISOString() : null,

@@ -3,8 +3,13 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { AuthSessionUser, UserRole } from '@/types/domain';
 
 export const ADMIN_COOKIE_NAME = 'zx_admin_session';
+export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 24;
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+function getSessionVersion(): string {
+  return process.env.ADMIN_SESSION_VERSION?.trim() || '1';
+}
 
 function isValidRole(value: string | undefined): value is UserRole {
   return value === 'USER' || value === 'REVIEWER' || value === 'ADMIN';
@@ -12,18 +17,18 @@ function isValidRole(value: string | undefined): value is UserRole {
 
 /**
  * 读取签名密钥：
- * - 生产环境必须配置独立的 ADMIN_SESSION_SECRET，严禁回退到硬编码默认密钥；
+ * - 生产环境必须配置至少 32 位的独立 ADMIN_SESSION_SECRET，严禁回退到硬编码默认密钥；
  * - 仅非生产本地开发可回退到开发默认密钥。
  */
 function getSigningSecret(): string | null {
   const secret = process.env.ADMIN_SESSION_SECRET?.trim();
-  if (secret && secret.length >= 16) {
+  if (secret && secret.length >= 32) {
     return secret;
   }
   if (IS_PRODUCTION) {
     return null;
   }
-  return secret || 'dev-local-admin-secret-only';
+  return secret || 'dev-local-admin-secret-only-not-for-prod';
 }
 
 function signPayload(payloadB64: string, secret: string): string {
@@ -37,7 +42,8 @@ export function createAdminSessionToken(label = '审核管理员'): string | nul
   const payload = {
     role: 'ADMIN' as const,
     name: label,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    v: getSessionVersion(),
+    exp: Date.now() + ADMIN_SESSION_TTL_SECONDS * 1000,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = signPayload(payloadB64, secret);
@@ -63,9 +69,13 @@ export function verifyAdminSessionToken(token: string | undefined): AuthSessionU
     const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
       role?: string;
       name?: string;
+      v?: string;
       exp?: number;
     };
     if (!parsed.exp || Date.now() > parsed.exp) {
+      return null;
+    }
+    if ((parsed.v ?? '1') !== getSessionVersion()) {
       return null;
     }
     const role: UserRole = isValidRole(parsed.role) ? parsed.role : 'ADMIN';
@@ -96,7 +106,7 @@ export function verifyAdminPassword(input: string): { ok: boolean; error?: strin
   if (!getSigningSecret()) {
     return {
       ok: false,
-      error: '生产环境必须配置至少 16 位的 ADMIN_SESSION_SECRET 签名密钥，已拒绝签发会话',
+      error: '生产环境必须配置至少 32 位的 ADMIN_SESSION_SECRET 签名密钥，已拒绝签发会话',
     };
   }
   const a = Buffer.from(input);

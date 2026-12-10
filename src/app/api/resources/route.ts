@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { allocateManuscriptCode, manuscriptTransaction } from '@/lib/manuscript';
-import { evaluateResourceModeration } from '@/lib/moderation';
+import {
+  evaluateResourceModeration,
+  isRewardIdentityCollectionEnabled,
+} from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
@@ -57,7 +60,8 @@ const createResourceSchema = z
  */
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rate = checkRateLimit(`resource:${ip}`, 15, 10 * 60 * 1000);
+  // 校园网共享出口下应用层仅作宽松兜底，入口硬限流由 Vercel WAF 统一执行
+  const rate = checkRateLimit(`resource:${ip}`, 60, 10 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { ok: false, error: `提交过于频繁，请 ${rate.retryAfterSec} 秒后再试` },
@@ -103,11 +107,13 @@ export async function POST(request: Request) {
   }
 
   const isAnonymous = data.signatureMode === 'ANONYMOUS';
+  const collectRewardIdentity = isRewardIdentityCollectionEnabled();
   const softRate = checkRateLimit(`resource-auto:${ip}`, 5, 10 * 60 * 1000);
   const moderation = evaluateResourceModeration({
     externalUrl: data.externalUrl,
     title: data.title,
     accessNote: data.accessNote,
+    displayAuthor: isAnonymous ? null : data.displayAuthor,
     softRateExceeded: !softRate.allowed,
   });
   const publishedAt = moderation.status === 'PUBLISHED' ? new Date() : null;
@@ -128,10 +134,10 @@ export async function POST(request: Request) {
         term: data.term?.trim() || null,
         signatureMode: data.signatureMode,
         displayAuthor: isAnonymous ? null : data.displayAuthor?.trim() || null,
-        internalName: data.internalName?.trim() || null,
-        internalStudentId: data.internalStudentId?.trim() || null,
-        internalContact: data.internalContact?.trim() || null,
-        rewardEligible: !isAnonymous,
+        internalName: collectRewardIdentity ? data.internalName?.trim() || null : null,
+        internalStudentId: collectRewardIdentity ? data.internalStudentId?.trim() || null : null,
+        internalContact: collectRewardIdentity ? data.internalContact?.trim() || null : null,
+        rewardEligible: collectRewardIdentity && !isAnonymous,
         rightsConfirmed: true,
         status: moderation.status,
         publishedAt,

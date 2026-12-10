@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
@@ -46,10 +46,10 @@ function buildRewardAlert(
 }
 
 /**
- * GET /api/admin/export-rewards?scope=published|all
- * 仅后台管理员可访问：导出发奖核对 CSV（含稿号、署名、内部核对字段与缺学号提醒）
+ * GET /api/admin/export-rewards
+ * 仅后台管理员可访问：只导出已发布且参与核奖的记录，并记录导出审计日志
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
   const admin = await getAdminSession();
   if (!admin) {
     return NextResponse.json(
@@ -58,16 +58,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const scope =
-    request.nextUrl.searchParams.get('scope') === 'all' ? 'all' : 'published';
-  const statusFilter =
-    scope === 'all'
-      ? { in: ['PENDING', 'STAGED', 'NEEDS_REVISION', 'PUBLISHED'] }
-      : 'PUBLISHED';
-
   const [reviews, resources] = await Promise.all([
     prisma.review.findMany({
-      where: { status: statusFilter },
+      where: { status: 'PUBLISHED', rewardEligible: true },
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       select: {
         manuscriptCode: true,
@@ -85,7 +78,7 @@ export async function GET(request: NextRequest) {
       },
     }),
     prisma.courseResource.findMany({
-      where: { status: statusFilter },
+      where: { status: 'PUBLISHED', rewardEligible: true },
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       select: {
         id: true,
@@ -179,12 +172,27 @@ export async function GET(request: NextRequest) {
     ...rows.map((row) => row.cells.map(escapeCsvCell).join(',')),
   ].join('\r\n');
 
+  await prisma.auditLog.create({
+    data: {
+      actorUserId: null,
+      action: 'REWARDS_EXPORTED',
+      targetType: 'REWARD_EXPORT',
+      targetId: admin.name,
+      summary: JSON.stringify({
+        actor: admin.name,
+        scope: 'published_eligible',
+        reviewCount: reviews.length,
+        resourceCount: resources.length,
+      }),
+    },
+  });
+
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai',
   })
     .format(new Date())
     .replace(/-/g, '');
-  const filename = `zhaixing-rewards-${scope}-${today}.csv`;
+  const filename = `zhaixing-rewards-published-${today}.csv`;
 
   return new NextResponse(`\uFEFF${csvBody}`, {
     status: 200,

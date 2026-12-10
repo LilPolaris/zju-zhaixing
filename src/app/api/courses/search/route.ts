@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     ? Math.min(20, Math.max(1, Math.floor(rawLimit)))
     : 8;
 
-  if (!q) {
+  if (!q || q.length > 60 || (/^[a-z0-9\s-]+$/i.test(q) && q.length < 2)) {
     return NextResponse.json({ ok: true, items: [] });
   }
 
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     { ok: true, items },
     {
       headers: {
-        'Cache-Control': 'public, max-age=30, stale-while-revalidate=60',
+        'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
       },
     },
   );

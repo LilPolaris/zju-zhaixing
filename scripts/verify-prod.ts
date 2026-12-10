@@ -122,9 +122,11 @@ function checkEnvironment(envFile?: string): CheckResult[] {
   const password = env.ADMIN_PASSWORD?.trim() ?? '';
   const passwordValid = password.length >= 12 && password !== 'change-me-in-production';
   const secret = env.ADMIN_SESSION_SECRET?.trim() ?? '';
-  const secretValid = secret.length >= 16
-    && !['replace-with-random-32-char-secret', 'dev-local-admin-secret-only'].includes(secret);
+  const secretValid = secret.length >= 32
+    && !['replace-with-random-32-char-secret', 'dev-local-admin-secret-only', 'dev-local-admin-secret-only-not-for-prod'].includes(secret);
   const mockEnabled = env.DEV_AUTH_MOCK?.trim().toLowerCase() === 'true';
+  const moderationMode = env.MODERATION_MODE?.trim().toLowerCase() || 'manual';
+  const moderationSafe = moderationMode === 'manual';
 
   return [
     checkDatabaseUrl(env.DATABASE_URL?.trim() ?? ''),
@@ -136,12 +138,19 @@ function checkEnvironment(envFile?: string): CheckResult[] {
     {
       id: 'env.ADMIN_SESSION_SECRET',
       status: secretValid ? 'pass' : 'fail',
-      message: secretValid ? '管理员会话签名密钥配置检查通过。' : '管理员会话签名密钥须至少 16 位，并更换示例或开发默认值。',
+      message: secretValid ? '管理员会话签名密钥配置检查通过。' : '管理员会话签名密钥须至少 32 位，并更换示例或开发默认值。',
     },
     {
       id: 'env.DEV_AUTH_MOCK',
       status: mockEnabled ? 'fail' : 'pass',
       message: mockEnabled ? '生产环境必须关闭 DEV_AUTH_MOCK。' : '开发鉴权模拟已关闭。',
+    },
+    {
+      id: 'env.MODERATION_MODE',
+      status: moderationSafe ? 'pass' : 'fail',
+      message: moderationSafe
+        ? '审核模式已锁定为 manual（全量人工先审后发）。'
+        : `当前 MODERATION_MODE=${moderationMode}，首发生产环境必须设为 manual。`,
     },
   ];
 }
@@ -160,10 +169,6 @@ function parseJsonObject(body: string): Record<string, unknown> | undefined {
   }
 }
 
-function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
-
 const checkHealth: ResponseCheck = (body) => {
   const health = parseJsonObject(body);
   if (health?.authMock === true) {
@@ -172,30 +177,11 @@ const checkHealth: ResponseCheck = (body) => {
   if (health?.ok !== true || health.service !== 'zju-zhaixing' || health.authMock !== false) {
     return { status: 'fail', message: '健康接口 JSON 须报告服务为 zju-zhaixing、ok 为 true、authMock 为 false。' };
   }
-  return { status: 'pass', message: '服务健康，开发鉴权模拟已关闭。' };
+  if (health.moderationMode !== 'manual') {
+    return { status: 'fail', message: `健康接口报告 moderationMode=${String(health.moderationMode)}，首发必须为 manual。` };
+  }
+  return { status: 'pass', message: '服务健康，开发鉴权模拟已关闭，审核模式为 manual。' };
 };
-
-function checkDatabaseHealth(body: string, expectRealData: boolean): ReturnType<ResponseCheck> {
-  const health = parseJsonObject(body);
-  if (health?.ok !== true || health.database !== 'connected' || health.schemaVerified !== true) {
-    return { status: 'fail', message: '数据库健康接口 JSON 须确认连接正常且 schema 已验证。' };
-  }
-
-  const { courses, curriculumPlans, reviews, resources } = asRecord(health.counts) ?? {};
-  if (!isCount(courses) || !isCount(curriculumPlans) || !isCount(reviews) || !isCount(resources)) {
-    return { status: 'fail', message: '数据库健康接口缺少有效的课程、培养方案、评价或资料计数。' };
-  }
-
-  const counts = { courses, curriculumPlans, reviews, resources };
-  if (courses < 100) {
-    return {
-      status: expectRealData ? 'fail' : 'warn',
-      message: '课程数少于 100 门，当前疑似仍为演示库。',
-      counts,
-    };
-  }
-  return { status: 'pass', message: '数据库连接、schema 和课程数检查通过。', counts };
-}
 
 const checkAdminPage: ResponseCheck = (html) => {
   const adminMarkers = /\b(?:DEV_AUTH_MOCK|DEV_ADMIN_MOCK|internalName|internalStudentId|internalContact)\b|后台审核与批量导入管理端|当前操作员[：:]/;
@@ -241,8 +227,18 @@ async function checkSite(baseUrl: URL, timeoutMs: number, expectRealData: boolea
   }];
 
   results.push(await get('http.health', '/api/health', 200, checkHealth));
-  results.push(await get('http.health.db', '/api/health?db=1', 200,
-    (body) => checkDatabaseHealth(body, expectRealData)));
+  results.push(await get('http.health.db', '/api/health?db=1', 401, (body) => (
+    parseJsonObject(body)?.ok === false
+      ? { status: 'pass', message: '未登录的数据库深度健康检查请求已被拒绝（401）。' }
+      : { status: 'fail', message: '/api/health?db=1 未登录时应返回 401 且包含 ok: false。' }
+  )));
+  if (expectRealData) {
+    results.push({
+      id: 'http.real-data.note',
+      status: 'warn',
+      message: '已开启 --expect-real-data：公有检查不读取真实库计数，请登录后核对 /api/health?db=1 或 PG 对账 197/7/31/599（2026 两班 69/63）。',
+    });
+  }
   results.push(await get('http.reviews.mine', '/api/reviews?mine=1', 401, (body) => (
     parseJsonObject(body)?.ok === false
       ? { status: 'pass', message: '未登录的个人评价请求被拒绝。' }

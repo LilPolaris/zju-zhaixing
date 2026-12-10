@@ -214,7 +214,6 @@ export interface PublicReviewItem {
   campuses: string[];
   campusOther: string | null;
   enrollmentRole: EnrollmentRole | null;
-  finalGrade: string | null;
   signatureMode: SignatureMode;
   /** 匿名发布时已在服务端脱敏为 "匿名同学"，绝不包含任何 internal* 字段 */
   displayAuthor: string;
@@ -384,7 +383,6 @@ export interface CourseSearchItem {
   name: string;
   departmentName: string;
   credits: number;
-  recommendAverage: number | null;
   reviewCount: number;
   resourceCount: number;
   matchReason: string | null;

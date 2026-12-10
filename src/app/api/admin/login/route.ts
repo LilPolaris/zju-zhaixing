@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   ADMIN_COOKIE_NAME,
+  ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
   verifyAdminPassword,
 } from '@/lib/auth';
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
   const token = createAdminSessionToken(parsed.data.label || '审核管理员');
   if (!token) {
     return NextResponse.json(
-      { ok: false, error: '服务端缺少至少 16 位的 ADMIN_SESSION_SECRET 签名密钥，无法签发会话' },
+      { ok: false, error: '服务端缺少至少 32 位的 ADMIN_SESSION_SECRET 签名密钥，无法签发会话' },
       { status: 500 },
     );
   }
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: ADMIN_SESSION_TTL_SECONDS,
   });
 
   return response;
