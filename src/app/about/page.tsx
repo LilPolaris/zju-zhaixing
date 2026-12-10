@@ -1,6 +1,26 @@
+
 /**
  * 前端包 B 专属目录：src/app/about/
  */
+
+const feedbackItems = [
+  {
+    title: '课程勘误',
+    description: '发现课程信息、培养方案或课程映射存在错误？欢迎提交勘误。',
+    status: '问卷链接待宣传组提供',
+  },
+  {
+    title: '资料下架申诉',
+    description: '如需申请下架课程资料，请通过此入口提交申诉。',
+    status: '问卷链接待宣传组提供',
+  },
+  {
+    title: '功能建议',
+    description: '欢迎反馈使用体验，并提出你希望增加或改进的功能。',
+    status: '问卷链接待宣传组提供',
+  },
+];
+
 export default function AboutPage() {
   return (
     <div className="max-w-3xl space-y-6">
@@ -13,8 +33,10 @@ export default function AboutPage() {
         </h1>
       </div>
 
-      <section className="space-y-2 rounded-xl border border-[#E8ECF1] bg-white p-5 text-[13.5px] leading-relaxed text-[#424D5C]">
-        <h2 className="text-[15px] font-semibold text-[#16202C]">项目说明</h2>
+      <section className="space-y-3 rounded-xl border border-[#E8ECF1] bg-white p-5 text-[13.5px] leading-relaxed text-[#424D5C]">
+        <h2 className="text-[15px] font-semibold text-[#16202C]">
+          项目说明
+        </h2>
         <p>
           ZJU 摘星课程导航是一款低门槛、实用化的课程评价与学习资料导航平台，一期覆盖 2021–2026 级培养方案课程，对外归属抬头与鸣谢后续统一补充。
         </p>
@@ -26,10 +48,47 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <section className="space-y-2 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-5 text-[13px] text-[#424D5C]">
-        <h2 className="text-[15px] font-semibold text-[#16202C]">勘误与申诉反馈</h2>
-        <p>
-          前端包 B 可在此挂载宣传组长期开放的课程勘误、资料下架申诉与功能建议问卷入口，以及编委会鸣谢名单。
+      <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-5">
+        <div>
+          <h2 className="text-[15px] font-semibold text-[#16202C]">
+            勘误与申诉反馈
+          </h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#647080]">
+            你的反馈将帮助我们持续完善课程信息与学习资料。请选择对应事项提交。
+          </p>
+        </div>
+
+        <div className="grid gap-3">
+          {feedbackItems.map((item, index) => (
+            <div
+              key={item.title}
+              className="rounded-lg border border-[#E8ECF1] bg-white p-4"
+            >
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EEF5FD] font-mono text-[12px] font-semibold text-[#0B5CAD]">
+                  {index + 1}
+                </span>
+                <h3 className="text-[14px] font-semibold text-[#16202C]">
+                  {item.title}
+                </h3>
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed text-[#647080]">
+                {item.description}
+              </p>
+              <p className="mt-3 text-[11px] text-[#9AA3AF]">
+                {item.status}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-[#E8ECF1] bg-white p-5">
+        <h2 className="text-[15px] font-semibold text-[#16202C]">
+          鸣谢
+        </h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#647080]">
+          感谢所有参与课程信息整理、资料分享、平台建设与反馈建议的同学。项目归属信息及完整鸣谢名单将在确认后补充。
         </p>
       </section>
     </div>

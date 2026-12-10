@@ -43,22 +43,26 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[12px] font-medium text-[#647080]">年级：</span>
-          {data.plans.map((plan) => (
-            <a
-              key={plan.id}
-              href={`/curriculum?college=${collegeCode}&year=${plan.entryYear}&plan=${plan.id}`}
-              className={[
-                'rounded-md px-2.5 py-1 font-mono text-[12px] font-medium transition-colors',
-                plan.id === data.selectedPlanId
-                  ? 'bg-[#EEF5FD] text-[#003F88] ring-1 ring-[#0B5CAD]/30'
-                  : 'bg-white text-[#424D5C] hover:bg-[#F2F5F9]',
-              ].join(' ')}
-            >
-              {plan.entryYear}级{plan.track || (data.plans.some((p) => p.entryYear === plan.entryYear && p.track) ? '普通班' : '')}
-            </a>
-          ))}
-        </div>
+  <span className="text-[12px] font-medium text-[#647080]">年级：</span>
+  {data.plans.length > 0 ? (
+    data.plans.map((plan) => (
+      <a
+        key={plan.id}
+        href={`/curriculum?college=${collegeCode}&year=${plan.entryYear}&plan=${plan.id}`}
+        className={[
+          'rounded-md px-2.5 py-1 font-mono text-[12px] font-medium transition-colors',
+          plan.id === data.selectedPlanId
+            ? 'bg-[#EEF5FD] text-[#003F88] ring-1 ring-[#0B5CAD]/30'
+            : 'bg-white text-[#424D5C] hover:bg-[#F2F5F9]',
+        ].join(' ')}
+      >
+        {plan.entryYear}级{plan.track || ''}
+      </a>
+    ))
+  ) : (
+    <span className="text-[12px] text-[#9AA3AF]">暂无可用培养方案</span>
+  )}
+</div>
       </div>
 
       {/* 动态模块树 */}
