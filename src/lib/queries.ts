@@ -165,7 +165,8 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
     totalCourses,
     totalReviews,
     totalResources,
-    pendingReviews,
+    pendingReviewCount,
+    pendingResourceCount,
     latestReviewsRaw,
     latestResourcesRaw,
     coursesRaw,
@@ -175,6 +176,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
     prisma.review.count({ where: { status: 'PUBLISHED' } }),
     prisma.courseResource.count({ where: { status: 'PUBLISHED' } }),
     prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
+    prisma.courseResource.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
     prisma.review.findMany({
       where: { status: 'PUBLISHED' },
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
@@ -213,107 +215,94 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
     }),
     prisma.college.findFirst({
       orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
-      include: {
+      select: {
+        code: true,
         curriculumPlans: {
+          where: { isActive: true },
           orderBy: [{ entryYear: 'desc' }, { track: 'asc' }],
-          include: {
-            modules: {
-              orderBy: { sortOrder: 'asc' },
-              include: {
-                courses: {
-                  orderBy: { sortOrder: 'asc' },
-                  include: {
-                    course: {
-                      include: {
-                        teachers: {
-                          include: { teacher: { select: { id: true, name: true } } },
-                        },
-                        reviews: {
-                          where: { status: 'PUBLISHED' },
-                          select: {
-                            ratingRecommend: true,
-                            ratingDifficulty: true,
-                            ratingWorkload: true,
-                            ratingExam: true,
-                            ratingGain: true,
-                          },
-                        },
-                        resources: {
-                          where: { status: 'PUBLISHED' },
-                          select: { id: true },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
+          select: { id: true, entryYear: true },
         },
       },
     }),
   ]);
 
-  const hotCourses: CourseCardItem[] = coursesRaw
-    .map((c) => {
-      const metrics = computeCourseMetrics(c.reviews);
-      return {
-        id: c.id,
-        code: c.code,
-        name: c.name,
-        departmentName: c.departmentName,
-        credits: c.credits,
-        campuses: parseJsonArray(c.campusesJson),
-        teachers: c.teachers.map((t) => t.teacher),
-        recommendAverage: metrics.recommendAverage,
-        recommendValidCount: metrics.recommendValidCount,
-        reviewCount: c.reviews.length,
-        resourceCount: c.resources.length,
-      };
-    })
+  const allCourseCards: CourseCardItem[] = coursesRaw.map((c) => {
+    const metrics = computeCourseMetrics(c.reviews);
+    return {
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      departmentName: c.departmentName,
+      credits: c.credits,
+      campuses: parseJsonArray(c.campusesJson),
+      teachers: c.teachers.map((t) => t.teacher),
+      recommendAverage: metrics.recommendAverage,
+      recommendValidCount: metrics.recommendValidCount,
+      reviewCount: c.reviews.length,
+      resourceCount: c.resources.length,
+    };
+  });
+
+  const courseCardById = new Map(allCourseCards.map((card) => [card.id, card]));
+
+  const hotCourses: CourseCardItem[] = [...allCourseCards]
     .sort((a, b) => b.reviewCount - a.reviewCount || (b.recommendAverage ?? 0) - (a.recommendAverage ?? 0))
     .slice(0, 8);
 
-  const defaultPlan = primaryCollege?.curriculumPlans[0] ?? null;
+  const defaultPlanMeta = primaryCollege?.curriculumPlans[0] ?? null;
   const availableYears = [...new Set(primaryCollege?.curriculumPlans.map((p) => p.entryYear) ?? [])];
 
-  const curriculumPreview =
-    defaultPlan?.modules.map((mod) => ({
-      moduleId: mod.id,
-      moduleName: mod.name,
-      courseCount: mod.courses.length,
-      courses: mod.courses.slice(0, 4).map((mapping) => {
-        const c = mapping.course;
-        const metrics = computeCourseMetrics(c.reviews);
+  const defaultPlanModules = defaultPlanMeta
+    ? await prisma.curriculumModule.findMany({
+        where: { planId: defaultPlanMeta.id },
+        orderBy: { sortOrder: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          _count: { select: { courses: true } },
+          courses: {
+            orderBy: { sortOrder: 'asc' },
+            take: 4,
+            select: {
+              id: true,
+              courseId: true,
+              category: true,
+              recommendedTerm: true,
+              changeBadge: true,
+            },
+          },
+        },
+      })
+    : [];
+
+  const curriculumPreview = defaultPlanModules.map((mod) => ({
+    moduleId: mod.id,
+    moduleName: mod.name,
+    courseCount: mod._count.courses,
+    courses: mod.courses
+      .map((mapping) => {
+        const card = courseCardById.get(mapping.courseId);
+        if (!card) return null;
         return {
-          id: c.id,
-          code: c.code,
-          name: c.name,
-          departmentName: c.departmentName,
-          credits: c.credits,
-          campuses: parseJsonArray(c.campusesJson),
-          teachers: c.teachers.map((t) => t.teacher),
-          recommendAverage: metrics.recommendAverage,
-          recommendValidCount: metrics.recommendValidCount,
-          reviewCount: c.reviews.length,
-          resourceCount: c.resources.length,
+          ...card,
           mappingId: mapping.id,
           category: mapping.category,
           recommendedTerm: mapping.recommendedTerm,
           changeBadge: mapping.changeBadge,
         };
-      }),
-    })) ?? [];
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null),
+  }));
 
   return {
     stats: {
       totalCourses,
       totalReviews,
       totalResources,
-      pendingReviews,
+      pendingReviews: pendingReviewCount + pendingResourceCount,
     },
     defaultCollegeCode: primaryCollege?.code ?? '',
-    defaultEntryYear: defaultPlan?.entryYear ?? 2025,
+    defaultEntryYear: defaultPlanMeta?.entryYear ?? 2025,
     availableYears,
     curriculumPreview,
     latestReviews: latestReviewsRaw.map((r) => toPublicReview(r, currentVoterKey)),
@@ -696,6 +685,7 @@ export async function getCourseDetail(
     curriculumMappings: course.curriculumMappings
       .map((m) => ({
         id: m.id,
+        planId: m.module.plan.id,
         track: m.module.plan.track,
         category: m.category,
         collegeCode: m.module.plan.college.code,

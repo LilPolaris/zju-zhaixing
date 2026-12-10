@@ -254,23 +254,47 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = await prisma.review.findUnique({
-      where: { manuscriptCode: data.manuscriptCode },
+    const updated = await manuscriptTransaction(async (tx) => {
+      const existing = await tx.review.findUnique({
+        where: { manuscriptCode: data.manuscriptCode },
+      });
+      if (!existing) {
+        return null;
+      }
+
+      const next = await tx.review.update({
+        where: { id: existing.id },
+        data: {
+          ...commonFields,
+          reviewComment: null,
+          revisionCount: existing.revisionCount + 1,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: null,
+          action: 'REVIEW_REVISED',
+          targetType: 'REVIEW',
+          targetId: next.id,
+          summary: JSON.stringify({
+            actor: admin.name,
+            manuscriptCode: next.manuscriptCode,
+            status: next.status,
+            revisionCount: next.revisionCount,
+          }),
+        },
+      });
+
+      return next;
     });
-    if (!existing) {
+
+    if (!updated) {
       return NextResponse.json(
         { ok: false, error: `未找到原稿件编号 ${data.manuscriptCode}` },
         { status: 404 },
       );
     }
-
-    const updated = await prisma.review.update({
-      where: { id: existing.id },
-      data: {
-        ...commonFields,
-        revisionCount: existing.revisionCount + 1,
-      },
-    });
 
     return NextResponse.json({
       ok: true,

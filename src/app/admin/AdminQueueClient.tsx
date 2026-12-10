@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { isSafeHttpUrl } from '@/lib/client-utils';
 import {
   RESOURCE_CATEGORY_LABELS,
   REVIEW_STATUS_LABELS,
@@ -338,7 +339,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                       {item.submissionMode === 'EXTERNAL_LINK' ? (
                         <div className="space-y-1">
                           <div className="text-[12px] font-medium text-[#003F88]">稿件外链：</div>
-                          {item.externalContentUrl ? (
+                          {isSafeHttpUrl(item.externalContentUrl) ? (
                             <a
                               href={item.externalContentUrl}
                               target="_blank"
@@ -347,6 +348,10 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                             >
                               {item.externalContentUrl}
                             </a>
+                          ) : item.externalContentUrl ? (
+                            <span className="break-all font-mono text-[12px] text-[#D13D38]">
+                              [非安全协议外链] {item.externalContentUrl}
+                            </span>
                           ) : (
                             <span className="text-[#D13D38]">未填写外链</span>
                           )}
@@ -609,7 +614,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#F0F2F5] bg-[#F7F9FB] px-3.5 py-2.5 text-[12.5px]">
-                      {res.externalUrl ? (
+                      {isSafeHttpUrl(res.externalUrl) ? (
                         <a
                           href={res.externalUrl}
                           target="_blank"
@@ -618,6 +623,10 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         >
                           {res.externalUrl}
                         </a>
+                      ) : res.externalUrl ? (
+                        <span className="break-all font-mono text-[12px] text-[#D13D38]">
+                          [非安全协议外链] {res.externalUrl}
+                        </span>
                       ) : (
                         <span className="text-[#D13D38]">缺少外链地址</span>
                       )}

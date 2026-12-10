@@ -53,10 +53,7 @@ export default async function AdminPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <div>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-            组长模块 · src/app/admin/
-          </span>
-          <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
+          <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
             后台审核与批量导入管理端
           </h1>
           <p className="mt-1 text-[13px] text-[#647080]">

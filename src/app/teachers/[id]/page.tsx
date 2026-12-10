@@ -22,10 +22,7 @@ export default async function TeacherCoursesPage({
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E8ECF1] pb-4">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-          前端包 B · src/app/teachers/[id]/
-        </span>
-        <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
+        <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
           {data.teacher.name} · 开设课程汇总
         </h1>
         <p className="mt-1 text-[13px] text-[#647080]">

@@ -72,10 +72,7 @@ export function CoursePoolView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <div>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-            前端包 A · src/app/courses/page.tsx & src/components/courses/
-          </span>
-          <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
+          <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
             全部课程 — 全校公共课程池（{result.total}）
           </h1>
           <p className="mt-1 text-[13px] text-[#647080]">

@@ -58,18 +58,24 @@ export default async function CourseDetailPage({
     ? data.curriculumMappings.filter((m) => m.id !== contextMapping.id)
     : [];
 
+  const backCollege = contextMapping?.collegeCode ?? contextCollege;
+  const backYear = contextMapping?.entryYear ?? contextYear;
+  const backPlanId = contextMapping?.planId;
+  const backParams = new URLSearchParams();
+  if (backCollege) backParams.set('college', backCollege);
+  if (backYear) backParams.set('year', String(backYear));
+  if (backPlanId) backParams.set('plan', backPlanId);
+  const backQuery = backParams.toString();
+
   const backHref =
-    contextCollege || contextYear
-      ? `/curriculum?${[
-          contextCollege ? `college=${encodeURIComponent(contextCollege)}` : '',
-          contextYear ? `year=${contextYear}` : '',
-        ]
-          .filter(Boolean)
-          .join('&')}`
+    contextCollege || contextYear || contextMapping
+      ? `/curriculum${backQuery ? `?${backQuery}` : ''}`
       : '/courses';
 
   const backLabel =
-    contextCollege || contextYear ? '返回培养方案' : '返回全部课程';
+    contextCollege || contextYear || contextMapping
+      ? '返回培养方案'
+      : '返回全部课程';
 
   return (
     <div className="space-y-6">

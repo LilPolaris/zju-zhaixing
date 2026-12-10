@@ -4,7 +4,7 @@ import './globals.css';
 
 import { ColorSchemeScript } from '@mantine/core';
 import type { Metadata } from 'next';
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AppShellLayout } from '@/components/shell/AppShellLayout';
 import { MantineThemeProvider } from '@/components/shell/MantineThemeProvider';
 import { getAdminSession } from '@/lib/auth';
@@ -28,15 +28,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <MantineThemeProvider>
-          <Suspense fallback={<div className="min-h-screen bg-white" />}>
-            <AppShellLayout
-              admin={admin}
-              totalCourses={shellMeta.totalCourses}
-              pendingReviews={shellMeta.pendingReviews}
-            >
-              {children}
-            </AppShellLayout>
-          </Suspense>
+          <AppShellLayout
+            admin={admin}
+            totalCourses={shellMeta.totalCourses}
+            pendingReviews={shellMeta.pendingReviews}
+          >
+            {children}
+          </AppShellLayout>
         </MantineThemeProvider>
       </body>
     </html>

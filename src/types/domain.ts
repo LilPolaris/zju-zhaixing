@@ -317,6 +317,7 @@ export interface CourseDetailResult {
   };
   curriculumMappings: Array<{
     id: string;
+    planId: string;
     track: string;
     category: string;
     collegeCode: string;

@@ -16,14 +16,11 @@ export function HomeOverview({ data }: { data: HomeData }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <div>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-            前端包 A · src/app/page.tsx & src/components/home/
-          </span>
-          <h1 className="mt-1 font-serif text-[24px] font-bold text-[#16202C]">
+          <h1 className="font-serif text-[24px] font-bold text-[#16202C]">
             摘星课程导航 · 首页总览
           </h1>
           <p className="mt-1 text-[13px] text-[#647080]">
-            已接入只读查询 <code className="font-mono text-[#003F88]">getHomeData()</code>，可直接对照 v2 原型完善视觉与交互。
+            免登录直达，一站查阅课程口碑、五维评价、培养方案与学习资料外链。
           </p>
         </div>
         <div className="flex gap-2">
@@ -48,7 +45,7 @@ export function HomeOverview({ data }: { data: HomeData }) {
           { label: '已建档课程', value: data.stats.totalCourses, unit: '门' },
           { label: '已发布评价', value: data.stats.totalReviews, unit: '篇' },
           { label: '共享学习资料', value: data.stats.totalResources, unit: '份' },
-          { label: '待审/待发队列', value: data.stats.pendingReviews, unit: '篇' },
+          { label: '待审/待发队列', value: data.stats.pendingReviews, unit: '件' },
         ].map((stat) => (
           <div
             key={stat.label}

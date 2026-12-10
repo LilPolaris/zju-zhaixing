@@ -24,10 +24,7 @@ export default function AboutPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div className="border-b border-[#E8ECF1] pb-4">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#0B5CAD]">
-          前端包 B · src/app/about/
-        </span>
-        <h1 className="mt-1 font-serif text-[22px] font-bold text-[#16202C]">
+        <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
           关于摘星课程导航与勘误反馈
         </h1>
       </div>

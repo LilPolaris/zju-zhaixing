@@ -107,9 +107,6 @@ export async function POST(request: Request) {
                   ? 'PENDING'
                   : existing.status;
 
-        const incrementRevision =
-          data.action === 'UPDATE' || data.action === 'REVISE_AND_PUBLISH';
-
         const updated = await tx.review.update({
           where: { id: existing.id },
           data: {
@@ -123,9 +120,7 @@ export async function POST(request: Request) {
                 : null,
             reviewedAt: now,
             publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
-            revisionCount: incrementRevision
-              ? existing.revisionCount + 1
-              : existing.revisionCount,
+            revisionCount: existing.revisionCount + 1,
           },
           select: {
             id: true,
@@ -189,9 +184,6 @@ export async function POST(request: Request) {
                 ? 'PENDING'
                 : existing.status;
 
-      const incrementRevision =
-        data.action === 'UPDATE' || data.action === 'REVISE_AND_PUBLISH';
-
       const updated = await tx.courseResource.update({
         where: { id: existing.id },
         data: {
@@ -205,9 +197,7 @@ export async function POST(request: Request) {
               ? data.reason || null
               : null,
           publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
-          revisionCount: incrementRevision
-            ? existing.revisionCount + 1
-            : existing.revisionCount,
+          revisionCount: existing.revisionCount + 1,
         },
         select: {
           id: true,

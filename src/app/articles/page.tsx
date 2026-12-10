@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function ArticlesPlaceholderPage() {
   const articles = await prisma.article.findMany({
+    where: { status: 'PUBLISHED' },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
