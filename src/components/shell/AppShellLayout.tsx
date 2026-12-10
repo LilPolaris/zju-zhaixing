@@ -17,7 +17,7 @@ import {
   IconUpload,
   IconX,
 } from '@tabler/icons-react';
-import type { AuthSessionUser } from '@/types/domain';
+import type { AuthSessionUser, CourseSearchItem } from '@/types/domain';
 
 interface AppShellLayoutProps {
   children: ReactNode;
@@ -77,7 +77,12 @@ export function AppShellLayout({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [suggestions, setSuggestions] = useState<CourseSearchItem[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLFormElement>(null);
 
   // 登录门禁页不渲染左侧导航外壳
   const isBareRoute = pathname === '/login';
@@ -97,12 +102,71 @@ export function AppShellLayout({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setSuggestOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = searchValue.trim();
+    if (!trimmed) {
+      setSuggestions([]);
+      setSuggestLoading(false);
+      setActiveIndex(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSuggestLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/courses/search?q=${encodeURIComponent(trimmed)}&limit=7`,
+          { signal: controller.signal },
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as { ok?: boolean; items?: CourseSearchItem[] };
+        if (json.ok && Array.isArray(json.items)) {
+          setSuggestions(json.items);
+          setActiveIndex(-1);
+        }
+      } catch {
+        // Ignore aborted or transient fetch errors during typing
+      } finally {
+        if (!controller.signal.aborted) {
+          setSuggestLoading(false);
+        }
+      }
+    }, 180);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchValue]);
+
   if (isBareRoute) {
     return <>{children}</>;
   }
 
+  const navigateToCourse = (code: string) => {
+    setSuggestOpen(false);
+    setActiveIndex(-1);
+    router.push(`/courses/${encodeURIComponent(code)}`);
+  };
+
   const handleGlobalSearch = (event: FormEvent) => {
     event.preventDefault();
+    if (suggestOpen && activeIndex >= 0 && suggestions[activeIndex]) {
+      navigateToCourse(suggestions[activeIndex].code);
+      return;
+    }
+    setSuggestOpen(false);
     const trimmed = searchValue.trim();
     router.push(trimmed ? `/courses?q=${encodeURIComponent(trimmed)}` : '/courses');
   };
@@ -277,7 +341,11 @@ export function AppShellLayout({
             <IconMenu2 size={18} />
           </button>
 
-          <form onSubmit={handleGlobalSearch} className="relative flex-1 max-w-[520px]">
+          <form
+            ref={searchBoxRef}
+            onSubmit={handleGlobalSearch}
+            className="relative flex-1 max-w-[520px]"
+          >
             <IconSearch
               size={15}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#647080]"
@@ -286,14 +354,112 @@ export function AppShellLayout({
               ref={searchInputRef}
               type="text"
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="搜索课程号（如 21120430）、课程名称、院系或任课教师"
+              onFocus={() => setSuggestOpen(true)}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                setSuggestOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (!suggestOpen || suggestions.length === 0) {
+                  if (e.key === 'Escape') setSuggestOpen(false);
+                  return;
+                }
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setActiveIndex((prev) => (prev + 1) % suggestions.length);
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+                } else if (e.key === 'Escape') {
+                  setSuggestOpen(false);
+                }
+              }}
+              placeholder="搜课程号、俗称（高数/模电）、拼音首字母或关键词（开卷）"
+              role="combobox"
               aria-label="全局课程搜索"
+              aria-autocomplete="list"
+              aria-controls="global-search-listbox"
+              aria-expanded={suggestOpen && searchValue.trim().length > 0}
               className="h-[38px] w-full rounded-lg border border-[#E8ECF1] bg-[#F7F9FB] pl-9 pr-12 text-[13.5px] text-[#16202C] outline-none transition-colors placeholder:text-[#8C96A4] focus:border-[#0B5CAD] focus:bg-white"
             />
             <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#D5DCE4] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#647080]">
               /
             </kbd>
+
+            {suggestOpen && searchValue.trim().length > 0 && (
+              <div className="absolute left-0 right-0 top-[44px] z-50 overflow-hidden rounded-xl border border-[#D5DCE4] bg-white shadow-lg">
+                {suggestLoading && suggestions.length === 0 ? (
+                  <div className="px-3.5 py-3 text-[12.5px] text-[#8C96A4]">正在匹配课程…</div>
+                ) : suggestions.length > 0 ? (
+                  <ul
+                    id="global-search-listbox"
+                    role="listbox"
+                    className="max-h-[340px] divide-y divide-[#F0F2F5] overflow-y-auto"
+                  >
+                    {suggestions.map((item, index) => (
+                      <li key={item.code}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            navigateToCourse(item.code);
+                          }}
+                          className={[
+                            'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors',
+                            index === activeIndex ? 'bg-[#EEF5FD]' : 'hover:bg-[#F7F9FB]',
+                          ].join(' ')}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-[13px] font-semibold text-[#16202C]">
+                                {item.name}
+                              </span>
+                              <span className="font-mono text-[11px] text-[#647080]">
+                                {item.code}
+                              </span>
+                              {item.matchReason && (
+                                <span className="rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
+                                  {item.matchReason}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 truncate text-[11.5px] text-[#8C96A4]">
+                              {item.departmentName} · {item.credits.toFixed(1)} 学分
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right font-mono text-[11.5px]">
+                            <div className="text-[#C97A00]">
+                              {item.recommendAverage !== null
+                                ? `推荐 ${item.recommendAverage.toFixed(1)}`
+                                : '样本<4'}
+                            </div>
+                            <div className="text-[#8C96A4]">
+                              {item.reviewCount}评·{item.resourceCount}资
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="px-3.5 py-3 text-[12.5px] text-[#8C96A4]">
+                    未找到直接匹配课程，按回车查看全部检索结果
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setSuggestOpen(false);
+                    router.push(`/courses?q=${encodeURIComponent(searchValue.trim())}`);
+                  }}
+                  className="flex w-full items-center justify-between border-t border-[#E8ECF1] bg-[#F7F9FB] px-3.5 py-2 text-[12px] font-medium text-[#0B5CAD] hover:bg-[#EEF5FD]"
+                >
+                  <span>在全部课程中搜索「{searchValue.trim()}」</span>
+                  <span className="font-mono text-[11px]">Enter ↵</span>
+                </button>
+              </div>
+            )}
           </form>
 
           <div className="ml-auto hidden items-center gap-2 sm:flex">

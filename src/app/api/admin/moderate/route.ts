@@ -121,6 +121,7 @@ export async function POST(request: Request) {
             reviewedAt: now,
             publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
             revisionCount: existing.revisionCount + 1,
+            ...(willPublish ? { reportCount: 0 } : {}),
           },
           select: {
             id: true,
@@ -129,6 +130,12 @@ export async function POST(request: Request) {
             revisionCount: true,
           },
         });
+
+        if (willPublish && existing.reportCount > 0) {
+          await tx.contentReport.deleteMany({
+            where: { targetType: 'REVIEW', targetId: existing.id },
+          });
+        }
 
         await tx.auditLog.create({
           data: {
@@ -198,6 +205,7 @@ export async function POST(request: Request) {
               : null,
           publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
           revisionCount: existing.revisionCount + 1,
+          ...(willPublish ? { reportCount: 0 } : {}),
         },
         select: {
           id: true,
@@ -206,6 +214,12 @@ export async function POST(request: Request) {
           revisionCount: true,
         },
       });
+
+      if (willPublish && existing.reportCount > 0) {
+        await tx.contentReport.deleteMany({
+          where: { targetType: 'RESOURCE', targetId: existing.id },
+        });
+      }
 
       await tx.auditLog.create({
         data: {

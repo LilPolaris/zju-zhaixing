@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { allocateManuscriptCode, manuscriptTransaction } from '@/lib/manuscript';
+import { evaluateResourceModeration } from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
@@ -102,6 +103,14 @@ export async function POST(request: Request) {
   }
 
   const isAnonymous = data.signatureMode === 'ANONYMOUS';
+  const softRate = checkRateLimit(`resource-auto:${ip}`, 5, 10 * 60 * 1000);
+  const moderation = evaluateResourceModeration({
+    externalUrl: data.externalUrl,
+    title: data.title,
+    accessNote: data.accessNote,
+    softRateExceeded: !softRate.allowed,
+  });
+  const publishedAt = moderation.status === 'PUBLISHED' ? new Date() : null;
 
   const created = await manuscriptTransaction(async (tx) => {
     const manuscriptCode = await allocateManuscriptCode(tx, 'RESOURCE', 2026);
@@ -124,7 +133,8 @@ export async function POST(request: Request) {
         internalContact: data.internalContact?.trim() || null,
         rewardEligible: !isAnonymous,
         rightsConfirmed: true,
-        status: 'PENDING',
+        status: moderation.status,
+        publishedAt,
       },
     });
   });
@@ -136,7 +146,10 @@ export async function POST(request: Request) {
       manuscriptCode: created.manuscriptCode,
       status: created.status,
       rewardEligible: created.rewardEligible,
-      message: `资料外链提交成功！稿件编号 ${created.manuscriptCode}，已进入后台待审核队列`,
+      message:
+        created.status === 'PUBLISHED'
+          ? `资料外链分享成功！稿件编号 ${created.manuscriptCode}（可信站点已直接发布）`
+          : `资料外链提交成功！稿件编号 ${created.manuscriptCode}，已进入后台待审核队列`,
     },
     { status: 201 },
   );

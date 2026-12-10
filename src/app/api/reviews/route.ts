@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAdminSession } from '@/lib/auth';
+import { sanitizeCourseTags } from '@/lib/course-search';
 import { allocateManuscriptCode, manuscriptTransaction } from '@/lib/manuscript';
+import { evaluateReviewModeration } from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
@@ -51,6 +53,7 @@ const createReviewSchema = z
     externalContentUrl: z.string().trim().max(500).optional(),
     externalAccessNote: z.string().trim().max(300).optional(),
     recommendedResources: z.string().max(5000).optional(),
+    tags: z.array(z.string().trim().max(24)).max(10).optional(),
     rightsConfirmed: z.literal(true, {
       errorMap: () => ({ message: '请先勾选内容使用授权与隐私自查确认声明' }),
     }),
@@ -207,6 +210,18 @@ export async function POST(request: Request) {
   }
 
   const isAnonymous = data.signatureMode === 'ANONYMOUS';
+  const cleanTags = sanitizeCourseTags(data.tags);
+  const softRate = checkRateLimit(`review-auto:${ip}`, 3, 10 * 60 * 1000);
+  const moderation = evaluateReviewModeration({
+    submissionMode: data.submissionMode,
+    contentMarkdown: data.contentMarkdown,
+    recommendedResources: data.recommendedResources,
+    externalContentUrl: data.externalContentUrl,
+    sourceType: data.sourceType,
+    softRateExceeded: !softRate.allowed,
+  });
+  const publishedAt = moderation.status === 'PUBLISHED' ? new Date() : null;
+
   const commonFields = {
     courseId: course.id,
     term: data.term,
@@ -238,10 +253,12 @@ export async function POST(request: Request) {
     externalContentUrl: data.externalContentUrl || null,
     externalAccessNote: data.externalAccessNote || null,
     recommendedResources: data.recommendedResources || null,
+    tagsJson: JSON.stringify(cleanTags),
     rightsConfirmed: true,
     internalNote: data.internalNote || null,
     rewardEligible: !isAnonymous,
-    status: 'PENDING',
+    status: moderation.status,
+    publishedAt,
   };
 
   // 按原稿件编号覆盖返修仅限管理员会话执行，避免免登录任意改写他人稿件
@@ -266,6 +283,8 @@ export async function POST(request: Request) {
         where: { id: existing.id },
         data: {
           ...commonFields,
+          status: 'PENDING',
+          publishedAt: existing.publishedAt,
           reviewComment: null,
           revisionCount: existing.revisionCount + 1,
         },
@@ -326,7 +345,10 @@ export async function POST(request: Request) {
       status: created.status,
       revisionCount: created.revisionCount,
       rewardEligible: created.rewardEligible,
-      message: `投稿成功！已生成稿件编号 ${created.manuscriptCode} 并进入后台待审核队列`,
+      message:
+        created.status === 'PUBLISHED'
+          ? `投稿成功！稿件编号 ${created.manuscriptCode} 已直接发布上线`
+          : `投稿成功！已生成稿件编号 ${created.manuscriptCode} 并进入后台待审核队列`,
     },
     { status: 201 },
   );

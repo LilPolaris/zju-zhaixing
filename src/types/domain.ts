@@ -89,6 +89,37 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
   REJECTED: '未收录',
 };
 
+/** 轻量课程特征快捷标签白名单（第二轮：投稿多选 + 课程卡/详情高频展示） */
+export const COURSE_FEATURE_TAGS = [
+  '闭卷',
+  '开卷',
+  '半开卷',
+  '大作业',
+  '实验重',
+  '小组汇报',
+  '考勤点名',
+  '不点名',
+  '给分好',
+  '论文考核',
+] as const;
+
+export type CourseFeatureTag = (typeof COURSE_FEATURE_TAGS)[number];
+
+export type ReportReason =
+  | 'PRIVACY'
+  | 'ABUSE'
+  | 'BROKEN_LINK'
+  | 'SPAM'
+  | 'OTHER';
+
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  PRIVACY: '含个人隐私',
+  ABUSE: '人身攻击 / 不当言论',
+  BROKEN_LINK: '外链失效 / 提取码错误',
+  SPAM: '广告引流 / 灌水',
+  OTHER: '其他问题',
+};
+
 /** 问卷 A Q23 对应的 8 段引导参考模板 */
 export const REVIEW_TEMPLATE_MARKDOWN = `### 【总体评价】
 适合哪些同学？是否值得选修？主要收获或不足是什么？
@@ -166,6 +197,10 @@ export interface CourseCardItem {
   category?: string;
   recommendedTerm?: string | null;
   changeBadge?: string | null;
+  /** 第二轮：课程高频特征标签（最多展示 3 个） */
+  topTags?: Array<{ tag: string; count: number }>;
+  /** 第二轮：模糊搜索命中原因提示（如 别名命中：高数 / 拼音命中 / 评价关键词命中） */
+  matchReason?: string | null;
 }
 
 export interface PublicReviewItem {
@@ -198,6 +233,8 @@ export interface PublicReviewItem {
   externalContentUrl: string | null;
   externalAccessNote: string | null;
   recommendedResources: string | null;
+  /** 第二轮：该评价勾选的课程特征标签 */
+  tags: string[];
   upvotes: number;
   downvotes: number;
   netVotes: number;
@@ -253,7 +290,7 @@ export interface CoursesFilterParams {
   credits?: number;
   hasReviews?: boolean;
   hasResources?: boolean;
-  sort?: 'hot' | 'rating' | 'code';
+  sort?: 'hot' | 'rating' | 'code' | 'relevance';
 }
 
 export interface CoursesResult {
@@ -330,8 +367,27 @@ export interface CourseDetailResult {
   prerequisites: Array<{ code: string; name: string; note: string | null }>;
   followUps: Array<{ code: string; name: string; note: string | null }>;
   metrics: CourseMetricsSummary;
+  /** 第二轮：已发布评价中高频课程特征标签汇总 */
+  topTags: Array<{ tag: string; count: number }>;
+  /** 第二轮：修读成绩分布参考（有效样本 < 4 时隐藏，与五维口径一致） */
+  gradeDistribution: {
+    validCount: number;
+    hidden: boolean;
+    items: Array<{ label: string; count: number; ratio: number }>;
+  };
   reviews: PublicReviewItem[];
   resources: PublicResourceItem[];
+}
+
+export interface CourseSearchItem {
+  code: string;
+  name: string;
+  departmentName: string;
+  credits: number;
+  recommendAverage: number | null;
+  reviewCount: number;
+  resourceCount: number;
+  matchReason: string | null;
 }
 
 // ============================================================================
@@ -371,6 +427,8 @@ export interface CreateReviewPayload {
   externalContentUrl?: string;
   externalAccessNote?: string;
   recommendedResources?: string;
+  /** 第二轮：课程特征快捷标签（白名单多选） */
+  tags?: string[];
   rightsConfirmed: boolean;
   internalNote?: string;
 }
@@ -421,5 +479,21 @@ export interface CreateResourceResponse {
   manuscriptCode: string;
   status: ReviewStatus;
   rewardEligible: boolean;
+  message: string;
+}
+
+export interface CreateReportPayload {
+  targetType: 'REVIEW' | 'RESOURCE';
+  targetId: string;
+  reason: ReportReason;
+  detail?: string;
+}
+
+export interface CreateReportResponse {
+  ok: true;
+  targetType: 'REVIEW' | 'RESOURCE';
+  targetId: string;
+  reportCount: number;
+  autoHidden: boolean;
   message: string;
 }

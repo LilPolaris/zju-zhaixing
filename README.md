@@ -14,7 +14,9 @@
    - 「组长兜底底座与后台 + 核心开发 / 前端包 A / 前端包 B」四人梯度分工表、目录物理隔离与防冲突铁律、`12.12` 前初步本地版和 `12.20` 正式上线目标及 4 步极简 Git 协作指南。
 3. **[03-问卷—投稿页—导入工具字段对照表](./docs/03-问卷-投稿页-导入工具字段对照表.md)**
    - 基于 3 份正式问卷 PDF 冻结的字段映射、免登录手填内部核对字段与纯外链转化口径、矩阵多选清洗规则、单维度 `<4` 样本隐藏口径及二期 `/articles` 字段预留。
-4. **[交互式网页原型 v2 (`prototype/index.html`)](./prototype/index.html)**
+4. **[05-第二轮（v1.1）开发任务清单](./docs/05-第二轮开发任务清单.md)**
+   - 第二轮（12.11 – 12.16）功能升级规划、组长已铺好的模糊搜课 / 分层先发后审 / 举报 / 标签与成绩分布底座契约，以及三位组员并行任务清单与验收标准。
+5. **[交互式网页原型 v2 (`prototype/index.html`)](./prototype/index.html)**
    - 本地双击打开 `prototype/index.html` 可预览当前 v2 极简纯白学院风视觉样板（已移除单一院系专属品牌抬头并刷新全套配图，保留示例院系与培养方案数据；前台登录栏与外链+提取码输入格微调由正式站优先落地）。
 
 ---
@@ -37,7 +39,7 @@
 | **组长** | 工程底座、公开读写与外链资料接口、管理员鉴权、`/admin/*`、Vercel/Neon 上线 | `prisma/`、`src/lib/`、`src/types/`、`src/app/layout.tsx`、`src/app/login/`、`src/app/admin/`、`src/app/api/` |
 | **核心开发** | `/courses/[code]`（五维柱图、赞踩、外链资料库）、`/submit`（免登录投稿与外链录入） | `src/app/courses/[code]/`、`src/app/submit/`、`src/components/course-detail/`、`src/components/submit/` |
 | **前端包 A** | `/`（首页总览）、`/courses`（全校课程池筛选与视图切换） | `src/app/page.tsx`、`src/app/courses/page.tsx`、`src/components/home/`、`src/components/courses/` |
-| **前端包 B** | `/curriculum`（培养方案树）、`/teachers/[id]`、`/about` | `src/app/curriculum/`、`src/app/teachers/[id]/`、`src/app/about/`、`src/components/curriculum/` |
+| **前端包 B** | `/curriculum`（培养方案树）、`/teachers/[id]`、`/about`、课程俗称别名词典 | `src/app/curriculum/`、`src/app/teachers/[id]/`、`src/app/about/`、`src/components/curriculum/`、`src/data/course-aliases.json` |
 
 > **协作防冲突铁律**：不直推 `main`，各模块从 `main` 拉取功能分支后提 Pull Request；`package.json`、`prisma/schema.prisma`、`src/app/layout.tsx` 与 `src/lib/` 由组长统一维护。
 

@@ -215,9 +215,13 @@ model Review {
   rightsConfirmed      Boolean @default(false) // Q27 内容使用确认
   internalNote         String? // Q28 其他补充或沟通需求（仅后台可见）
 
-  // --- 审核、发布与原编号返修 ---
+  // --- 轻量课程特征标签（第二轮） ---
+  tagsJson       String    @default("[]") // JSON 数组，如 ["开卷","大作业"]
+
+  // --- 审核、发布、举报与原编号返修 ---
   status         String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
   revisionCount  Int       @default(0) // 原编号返修次数
+  reportCount    Int       @default(0) // 不同访客有效举报次数（达阈值自动暂隐回 PENDING）
   reviewComment  String?   // 管理员退回说明/审核意见
   rewardEligible Boolean   @default(false) // 公开署名可发奖，匿名必为 false
   importBatchId  String?   // 批量导入批次号
@@ -282,6 +286,7 @@ model CourseResource {
   watermarkChecked  Boolean   @default(false) // 后台隐私水印核查标记
   status            String    @default("PENDING") // PENDING | STAGED | PUBLISHED | NEEDS_REVISION | REJECTED
   revisionCount     Int       @default(0) // 原编号返修次数
+  reportCount       Int       @default(0) // 不同访客有效举报次数（达阈值自动暂隐回 PENDING）
   reviewComment     String?
   downloadCount     Int       @default(0)
   publishedAt       DateTime?
@@ -389,4 +394,21 @@ model AuditLog {
 
   @@index([targetType, targetId])
   @@index([createdAt])
+}
+
+// ============================================================================
+// 8. 前台免登录内容举报记录（同访客去重，达阈值自动暂隐进后台复核）
+// ============================================================================
+
+model ContentReport {
+  id         String   @id @default(cuid())
+  targetType String   // REVIEW | RESOURCE
+  targetId   String
+  voterKey   String   // 复用匿名访客 Cookie 标识 zx_voter_id，同一访客对同一目标仅计 1 次
+  reason     String   // PRIVACY | ABUSE | BROKEN_LINK | SPAM | OTHER
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@unique([targetType, targetId, voterKey])
+  @@index([targetType, targetId])
 }

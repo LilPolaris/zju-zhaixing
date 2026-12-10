@@ -1,0 +1,101 @@
+{
+  "$comment": "前端包 B 专属维护文件：课程俗称/简称别名词典。支持按课程号精确绑定（code）或按课程名关键字匹配（nameContains），aliases 为日常简称/俗称列表。",
+  "entries": [
+    {
+      "nameContains": "微积分",
+      "aliases": ["高数", "高等数学", "微积分甲", "微积分乙"]
+    },
+    {
+      "nameContains": "线性代数",
+      "aliases": ["线代", "线代甲", "线代乙"]
+    },
+    {
+      "nameContains": "概率论",
+      "aliases": ["概统", "概率统计", "概率"]
+    },
+    {
+      "nameContains": "大学物理",
+      "aliases": ["大物", "大物甲", "大物乙", "普物"]
+    },
+    {
+      "nameContains": "大学物理实验",
+      "aliases": ["大物实验", "物实"]
+    },
+    {
+      "nameContains": "模拟电子",
+      "aliases": ["模电", "模电实验"]
+    },
+    {
+      "nameContains": "数字电子",
+      "aliases": ["数电", "数电实验", "数字逻辑"]
+    },
+    {
+      "nameContains": "信号与系统",
+      "aliases": ["信号", "信系"]
+    },
+    {
+      "nameContains": "数字信号处理",
+      "aliases": ["DSP", "数信"]
+    },
+    {
+      "nameContains": "C语言",
+      "aliases": ["C程", "程设", "C程序设计"]
+    },
+    {
+      "nameContains": "程序设计",
+      "aliases": ["程设", "编程基础"]
+    },
+    {
+      "nameContains": "数据结构",
+      "aliases": ["数构", "DS", "FDS", "ADS"]
+    },
+    {
+      "nameContains": "电路",
+      "aliases": ["电路原理", "电分", "电路分析"]
+    },
+    {
+      "nameContains": "微机原理",
+      "aliases": ["微原", "单片机", "嵌入式"]
+    },
+    {
+      "nameContains": "生物医学传感器",
+      "aliases": ["传感器", "生医传感"]
+    },
+    {
+      "nameContains": "医学成像",
+      "aliases": ["医成", "医学影像", "影像原理"]
+    },
+    {
+      "nameContains": "解剖",
+      "aliases": ["人解", "人体解剖", "系统解剖"]
+    },
+    {
+      "nameContains": "生理学",
+      "aliases": ["生理", "人体生理"]
+    },
+    {
+      "nameContains": "机器学习",
+      "aliases": ["ML", "机学", "人工智能"]
+    },
+    {
+      "nameContains": "毛泽东思想",
+      "aliases": ["毛概"]
+    },
+    {
+      "nameContains": "马克思主义基本原理",
+      "aliases": ["马原"]
+    },
+    {
+      "nameContains": "中国近现代史纲要",
+      "aliases": ["史纲", "近代史"]
+    },
+    {
+      "nameContains": "思想道德与法治",
+      "aliases": ["思修", "思法"]
+    },
+    {
+      "nameContains": "习近平新时代中国特色社会主义思想",
+      "aliases": ["习概", "新思想"]
+    }
+  ]
+}

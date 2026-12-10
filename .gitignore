@@ -11,6 +11,7 @@ internal/
 问卷参考/
 推文资料/
 docs/*.docx
+docs/04-二期功能规划与待办清单.md
 
 # 依赖与构建产物
 node_modules/

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/auth';
+import { getModerationMode } from '@/lib/moderation';
 import { AdminQueueClient } from './AdminQueueClient';
 
 export const dynamic = 'force-dynamic';
@@ -70,14 +71,29 @@ export default async function AdminPage() {
 
   const allReviews = [...queueReviews, ...publishedReviews];
   const allResources = [...queueResources, ...publishedResources];
+  const moderationMode = getModerationMode();
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <div>
-          <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
-            后台审核与批量导入管理端
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
+              后台审核与批量导入管理端
+            </h1>
+            <span
+              className={[
+                'rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium',
+                moderationMode === 'auto'
+                  ? 'border-[#BDE5D4] bg-[#E8F6EF] text-[#168A5C]'
+                  : 'border-[#F5DFB0] bg-[#FEF6E6] text-[#C97A00]',
+              ].join(' ')}
+            >
+              {moderationMode === 'auto'
+                ? 'MODERATION_MODE=auto（先发后审）'
+                : 'MODERATION_MODE=manual（全量先审）'}
+            </span>
+          </div>
           <p className="mt-1 text-[13px] text-[#647080]">
             当前操作员：{admin.name}（{admin.isMock ? 'DEV_ADMIN_MOCK' : admin.role}） · 已发布评价{' '}
             {publishedCounts[0]} 篇 · 已发布资料 {publishedCounts[1]} 份 · 二期专栏预留{' '}
@@ -130,6 +146,7 @@ export default async function AdminPage() {
           sourceUrlOrCitation: item.sourceUrlOrCitation,
           status: item.status,
           revisionCount: item.revisionCount,
+          reportCount: item.reportCount,
           reviewComment: item.reviewComment,
           createdAt: item.createdAt.toISOString(),
           publishedAt: item.publishedAt ? item.publishedAt.toISOString() : null,
@@ -153,6 +170,7 @@ export default async function AdminPage() {
           internalContact: res.internalContact,
           status: res.status,
           revisionCount: res.revisionCount,
+          reportCount: res.reportCount,
           reviewComment: res.reviewComment,
           createdAt: res.createdAt.toISOString(),
           publishedAt: res.publishedAt ? res.publishedAt.toISOString() : null,

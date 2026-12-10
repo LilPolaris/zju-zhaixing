@@ -35,6 +35,7 @@ export interface AdminReviewItem {
   sourceUrlOrCitation: string | null;
   status: string;
   revisionCount: number;
+  reportCount: number;
   reviewComment: string | null;
   createdAt: string;
   publishedAt: string | null;
@@ -59,6 +60,7 @@ export interface AdminResourceItem {
   internalContact: string | null;
   status: string;
   revisionCount: number;
+  reportCount: number;
   reviewComment: string | null;
   createdAt: string;
   publishedAt: string | null;
@@ -273,6 +275,11 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           {REVIEW_STATUS_LABELS[item.status as ReviewStatus] ?? item.status}
                           {item.revisionCount > 0 ? ` · v${item.revisionCount + 1}` : ''}
                         </span>
+                        {item.reportCount > 0 && (
+                          <span className="rounded-full border border-[#F5C2C0] bg-[#FCECEB] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#D13D38]">
+                            被举报 {item.reportCount} 次
+                          </span>
+                        )}
                         <span className="font-medium text-[#16202C]">
                           {item.courseCode} {item.courseName}
                         </span>
@@ -602,6 +609,11 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         {REVIEW_STATUS_LABELS[res.status as ReviewStatus] ?? res.status}
                         {res.revisionCount > 0 ? ` · v${res.revisionCount + 1}` : ''}
                       </span>
+                      {res.reportCount > 0 && (
+                        <span className="rounded-full border border-[#F5C2C0] bg-[#FCECEB] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#D13D38]">
+                          被举报 {res.reportCount} 次
+                        </span>
+                      )}
                       <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11px] text-[#424D5C]">
                         {RESOURCE_CATEGORY_LABELS[res.category as ResourceCategory] ?? res.category}
                       </span>

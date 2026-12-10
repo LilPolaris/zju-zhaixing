@@ -1,5 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import {
+  aggregateTopTags,
+  computeGradeDistribution,
+  searchCourseItems,
+  type SearchableCourseRecord,
+} from '@/lib/course-search';
+import {
   computeCourseMetrics,
   normalizeSignatureMode,
   parseJsonArray,
@@ -8,6 +14,7 @@ import {
 import type {
   CourseCardItem,
   CourseDetailResult,
+  CourseSearchItem,
   CoursesFilterParams,
   CoursesResult,
   CurriculumResult,
@@ -49,6 +56,7 @@ function toPublicReview(
     externalContentUrl: string | null;
     externalAccessNote: string | null;
     recommendedResources: string | null;
+    tagsJson?: string | null;
     publishedAt: Date | null;
     course: { code: string; name: string };
     votes: Array<{ voterKey: string; value: number }>;
@@ -96,6 +104,7 @@ function toPublicReview(
     externalContentUrl: r.externalContentUrl,
     externalAccessNote: r.externalAccessNote,
     recommendedResources: r.recommendedResources,
+    tags: parseJsonArray(r.tagsJson),
     upvotes,
     downvotes,
     netVotes: upvotes - downvotes,
@@ -326,6 +335,8 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
           ratingWorkload: true,
           ratingExam: true,
           ratingGain: true,
+          tagsJson: true,
+          contentMarkdown: true,
         },
       },
       resources: {
@@ -340,14 +351,16 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
   const campusSet = new Set<string>();
   const creditSet = new Set<number>();
 
-  const allItems: CourseCardItem[] = coursesRaw.map((c) => {
+  const searchableRecords: SearchableCourseRecord[] = coursesRaw.map((c) => {
     const campuses = parseJsonArray(c.campusesJson);
     departmentSet.add(c.departmentName);
     campuses.forEach((site) => campusSet.add(site));
     creditSet.add(c.credits);
     const metrics = computeCourseMetrics(c.reviews);
+    const tagArrays = c.reviews.map((r) => parseJsonArray(r.tagsJson));
+    const topTags = aggregateTopTags(tagArrays, 3);
 
-    return {
+    const card: CourseCardItem = {
       id: c.id,
       code: c.code,
       name: c.name,
@@ -359,19 +372,24 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
       recommendValidCount: metrics.recommendValidCount,
       reviewCount: c.reviews.length,
       resourceCount: c.resources.length,
+      topTags,
+    };
+
+    return {
+      card,
+      tagList: topTags.map((t) => t.tag),
+      reviewSnippets: c.reviews
+        .map((r) => (r.contentMarkdown ?? '').slice(0, 600))
+        .filter(Boolean),
     };
   });
 
-  const q = params.q?.trim().toLowerCase();
-  let filtered = allItems.filter((item) => {
-    if (q) {
-      const hit =
-        item.code.toLowerCase().includes(q) ||
-        item.name.toLowerCase().includes(q) ||
-        item.departmentName.toLowerCase().includes(q) ||
-        item.teachers.some((t) => t.name.toLowerCase().includes(q));
-      if (!hit) return false;
-    }
+  const q = params.q?.trim();
+  const baseItems: CourseCardItem[] = q
+    ? searchCourseItems(searchableRecords, q).map((hit) => hit.card)
+    : searchableRecords.map((r) => r.card);
+
+  let filtered = baseItems.filter((item) => {
     if (params.department && item.departmentName !== params.department) {
       return false;
     }
@@ -391,14 +409,17 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
   });
 
   if (params.sort === 'rating') {
-    filtered = filtered.sort(
+    filtered = [...filtered].sort(
       (a, b) => (b.recommendAverage ?? -1) - (a.recommendAverage ?? -1) || b.reviewCount - a.reviewCount,
     );
   } else if (params.sort === 'hot') {
-    filtered = filtered.sort(
+    filtered = [...filtered].sort(
       (a, b) => b.reviewCount - a.reviewCount || b.resourceCount - a.resourceCount,
     );
+  } else if (params.sort === 'code') {
+    filtered = [...filtered].sort((a, b) => a.code.localeCompare(b.code));
   }
+  // sort === 'relevance' 或未指定且有 q 时，保持 searchCourseItems 返回的相关度顺序
 
   return {
     items: filtered,
@@ -409,6 +430,29 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
       credits: Array.from(creditSet).sort((a, b) => a - b),
     },
   };
+}
+
+/**
+ * 2b. 实时联想搜课只读查询（供 GET /api/courses/search、顶栏 Typeahead 与 /submit 复用）
+ */
+export async function searchCoursesQuick(
+  query: string,
+  limit = 8,
+): Promise<CourseSearchItem[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  const result = await getCourses({ q: trimmed, sort: 'relevance' });
+  return result.items.slice(0, limit).map((item) => ({
+    code: item.code,
+    name: item.name,
+    departmentName: item.departmentName,
+    credits: item.credits,
+    recommendAverage: item.recommendAverage,
+    reviewCount: item.reviewCount,
+    resourceCount: item.resourceCount,
+    matchReason: item.matchReason ?? null,
+  }));
 }
 
 /**
@@ -711,6 +755,13 @@ export async function getCourseDetail(
         note: f.note,
       })),
     metrics,
+    topTags: aggregateTopTags(
+      course.reviews.map((r) => parseJsonArray(r.tagsJson)),
+      6,
+    ),
+    gradeDistribution: computeGradeDistribution(
+      course.reviews.map((r) => r.finalGrade),
+    ),
     reviews: course.reviews.map((r) => toPublicReview(r, currentVoterKey)),
     resources: course.resources.map(toPublicResource),
   };
