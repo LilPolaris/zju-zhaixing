@@ -31,15 +31,34 @@ export default async function AdminPage() {
     );
   }
 
-  const [queueReviews, queueResources, publishedCounts, stagedArticles] = await Promise.all([
+  const [
+    queueReviews,
+    publishedReviews,
+    queueResources,
+    publishedResources,
+    publishedCounts,
+    stagedArticles,
+  ] = await Promise.all([
     prisma.review.findMany({
       where: { status: { in: ['PENDING', 'STAGED', 'NEEDS_REVISION'] } },
       orderBy: { createdAt: 'desc' },
       include: { course: { select: { code: true, name: true } } },
     }),
+    prisma.review.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 200,
+      include: { course: { select: { code: true, name: true } } },
+    }),
     prisma.courseResource.findMany({
       where: { status: { in: ['PENDING', 'STAGED', 'NEEDS_REVISION'] } },
       orderBy: { createdAt: 'desc' },
+      include: { course: { select: { code: true, name: true } } },
+    }),
+    prisma.courseResource.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 200,
       include: { course: { select: { code: true, name: true } } },
     }),
     Promise.all([
@@ -48,6 +67,9 @@ export default async function AdminPage() {
     ]),
     prisma.article.count(),
   ]);
+
+  const allReviews = [...queueReviews, ...publishedReviews];
+  const allResources = [...queueResources, ...publishedResources];
 
   return (
     <div className="space-y-6">
@@ -62,16 +84,32 @@ export default async function AdminPage() {
             {stagedArticles} 篇
           </p>
         </div>
-        <Link
-          href="/login"
-          className="inline-flex h-8 items-center rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
-        >
-          管理会话 / 退出
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/admin/export-rewards?scope=published"
+            download
+            className="inline-flex h-8 items-center rounded-lg bg-[#003F88] px-3 text-[12.5px] font-medium text-white hover:bg-[#00326D]"
+          >
+            导出已发布发奖 CSV
+          </a>
+          <a
+            href="/api/admin/export-rewards?scope=all"
+            download
+            className="inline-flex h-8 items-center rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] hover:bg-[#F7F9FB]"
+          >
+            导出全部核奖 CSV
+          </a>
+          <Link
+            href="/login"
+            className="inline-flex h-8 items-center rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
+          >
+            管理会话 / 退出
+          </Link>
+        </div>
       </div>
 
       <AdminQueueClient
-        reviews={queueReviews.map((item) => ({
+        reviews={allReviews.map((item) => ({
           id: item.id,
           manuscriptCode: item.manuscriptCode,
           courseCode: item.course.code,
@@ -94,8 +132,9 @@ export default async function AdminPage() {
           revisionCount: item.revisionCount,
           reviewComment: item.reviewComment,
           createdAt: item.createdAt.toISOString(),
+          publishedAt: item.publishedAt ? item.publishedAt.toISOString() : null,
         }))}
-        resources={queueResources.map((res) => ({
+        resources={allResources.map((res) => ({
           id: res.id,
           manuscriptCode: res.manuscriptCode,
           courseCode: res.course.code,
@@ -116,6 +155,7 @@ export default async function AdminPage() {
           revisionCount: res.revisionCount,
           reviewComment: res.reviewComment,
           createdAt: res.createdAt.toISOString(),
+          publishedAt: res.publishedAt ? res.publishedAt.toISOString() : null,
         }))}
       />
     </div>

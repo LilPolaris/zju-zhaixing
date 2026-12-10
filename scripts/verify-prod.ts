@@ -248,6 +248,11 @@ async function checkSite(baseUrl: URL, timeoutMs: number, expectRealData: boolea
       ? { status: 'pass', message: '未登录的个人评价请求被拒绝。' }
       : { status: 'fail', message: '评价接口返回 401 时，JSON 须包含 ok: false。' }
   )));
+  results.push(await get('http.admin.export-rewards', '/api/admin/export-rewards', 401, (body) => (
+    parseJsonObject(body)?.ok === false
+      ? { status: 'pass', message: '未登录的发奖名单导出请求被拒绝。' }
+      : { status: 'fail', message: '发奖导出接口返回 401 时，JSON 须包含 ok: false。' }
+  )));
 
   for (const path of ['/', '/courses', '/curriculum', '/submit', '/about']) {
     results.push(await get(`http.page.${path.slice(1) || 'home'}`, path));

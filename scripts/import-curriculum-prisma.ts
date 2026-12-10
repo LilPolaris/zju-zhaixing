@@ -106,8 +106,8 @@ function validateCurriculum(value: unknown): Curriculum {
       throw new Error('mappings 第 ' + (index + 1) + ' 条引用不存在或与其他修读要求重复。');
     }
     mappingKeys.add(mappingKey);
-    const module = modules.get(key);
-    if (!module || sortOrder < module.sortOrder) {
+    const existingModule = modules.get(key);
+    if (!existingModule || sortOrder < existingModule.sortOrder) {
       modules.set(key, { entryYear, track, moduleName, sortOrder });
     }
   }

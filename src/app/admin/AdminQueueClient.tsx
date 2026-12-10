@@ -37,6 +37,7 @@ export interface AdminReviewItem {
   revisionCount: number;
   reviewComment: string | null;
   createdAt: string;
+  publishedAt: string | null;
 }
 
 export interface AdminResourceItem {
@@ -60,6 +61,7 @@ export interface AdminResourceItem {
   revisionCount: number;
   reviewComment: string | null;
   createdAt: string;
+  publishedAt: string | null;
 }
 
 interface Props {
@@ -69,7 +71,8 @@ interface Props {
 
 export function AdminQueueClient({ reviews, resources }: Props) {
   const router = useRouter();
-  const [filter, setFilter] = useState<'QUEUE' | 'REVISION'>('QUEUE');
+  const [filter, setFilter] = useState<'QUEUE' | 'REVISION' | 'PUBLISHED'>('QUEUE');
+  const [searchQuery, setSearchQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [returnTargetId, setReturnTargetId] = useState<string | null>(null);
@@ -83,16 +86,52 @@ export function AdminQueueClient({ reviews, resources }: Props) {
   }>({});
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const visibleReviews = reviews.filter((r) =>
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const matchesStatus = (status: string) =>
     filter === 'QUEUE'
-      ? r.status === 'PENDING' || r.status === 'STAGED'
-      : r.status === 'NEEDS_REVISION',
-  );
-  const visibleResources = resources.filter((r) =>
-    filter === 'QUEUE'
-      ? r.status === 'PENDING' || r.status === 'STAGED'
-      : r.status === 'NEEDS_REVISION',
-  );
+      ? status === 'PENDING' || status === 'STAGED'
+      : filter === 'REVISION'
+        ? status === 'NEEDS_REVISION'
+        : status === 'PUBLISHED';
+
+  const visibleReviews = reviews.filter((r) => {
+    if (!matchesStatus(r.status)) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [
+      r.manuscriptCode,
+      r.courseCode,
+      r.courseName,
+      r.term,
+      r.teacherNamesText,
+      r.displayAuthor,
+      r.internalName,
+      r.internalStudentId,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
+
+  const visibleResources = resources.filter((r) => {
+    if (!matchesStatus(r.status)) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [
+      r.manuscriptCode,
+      r.courseCode,
+      r.courseName,
+      r.title,
+      r.term,
+      r.displayAuthor,
+      r.internalName,
+      r.internalStudentId,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
 
   const submitAction = async (payload: Record<string, unknown>, itemId: string) => {
     setBusyId(itemId);
@@ -154,7 +193,31 @@ export function AdminQueueClient({ reviews, resources }: Props) {
               resources.filter((r) => r.status === 'NEEDS_REVISION').length}
             ）
           </button>
+          <button
+            type="button"
+            onClick={() => setFilter('PUBLISHED')}
+            className={[
+              'rounded-md px-3 py-1.5 font-medium transition-colors',
+              filter === 'PUBLISHED'
+                ? 'bg-white text-[#003F88] shadow-xs'
+                : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            已发布管理（
+            {reviews.filter((r) => r.status === 'PUBLISHED').length +
+              resources.filter((r) => r.status === 'PUBLISHED').length}
+            ）
+          </button>
         </div>
+
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="筛选稿号 / 课程号 / 课程名 / 标题 / 署名 / 学号"
+          aria-label="筛选后台稿件"
+          className="h-9 w-full max-w-[300px] rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] outline-none placeholder:text-[#8C96A4] focus:border-[#0B5CAD]"
+        />
 
         {feedback && (
           <div
@@ -228,6 +291,11 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         </span>
                         <span className="text-[#424D5C]">
                           内部核对（仅后台可见）：{internalInfo || '未填'}
+                          {item.rewardEligible && !item.internalStudentId && (
+                            <span className="ml-1.5 rounded bg-[#FEF6E6] px-1.5 py-0.5 text-[11px] font-medium text-[#C97A00]">
+                              缺学号待补核
+                            </span>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -302,29 +370,31 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           }
                           className="h-8 rounded-lg bg-[#003F88] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#00326D] disabled:opacity-60"
                         >
-                          保存修改并发布
+                          {item.status === 'PUBLISHED' ? '保存线上修改' : '保存修改并发布'}
                         </button>
-                        <button
-                          type="button"
-                          disabled={busyId === item.id}
-                          onClick={() =>
-                            submitAction(
-                              {
-                                kind: 'REVIEW',
-                                id: item.id,
-                                revisionCount: item.revisionCount,
-                                action: 'UPDATE',
-                                contentMarkdown: draft.contentMarkdown,
-                                externalUrl: draft.externalUrl,
-                                accessNote: draft.accessNote,
-                              },
-                              item.id,
-                            )
-                          }
-                          className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
-                        >
-                          仅保存修改（回待审）
-                        </button>
+                        {item.status !== 'PUBLISHED' && (
+                          <button
+                            type="button"
+                            disabled={busyId === item.id}
+                            onClick={() =>
+                              submitAction(
+                                {
+                                  kind: 'REVIEW',
+                                  id: item.id,
+                                  revisionCount: item.revisionCount,
+                                  action: 'UPDATE',
+                                  contentMarkdown: draft.contentMarkdown,
+                                  externalUrl: draft.externalUrl,
+                                  accessNote: draft.accessNote,
+                                },
+                                item.id,
+                              )
+                            }
+                            className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
+                          >
+                            仅保存修改（回待审）
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
@@ -369,14 +439,18 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                     </div>
                   )}
 
-                  {/* 退回原因输入框 */}
+                  {/* 退回 / 下架原因输入框 */}
                   {isReturning && (
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#F5C2C0] bg-[#FCECEB]/60 p-3">
                       <input
                         type="text"
                         value={returnReason}
                         onChange={(e) => setReturnReason(e.target.value)}
-                        placeholder="请输入退回修改原因（如：请补充客观课程内容或删除个人隐私）"
+                        placeholder={
+                          item.status === 'PUBLISHED'
+                            ? '请输入下架 / 退回原因（如：作者申请撤稿、含隐私信息或内容勘误）'
+                            : '请输入退回修改原因（如：请补充客观课程内容或删除个人隐私）'
+                        }
                         className="h-8 min-w-[260px] flex-1 rounded-md border border-[#D5DCE4] bg-white px-2.5 text-[12.5px]"
                       />
                       <button
@@ -396,7 +470,26 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         }
                         className="h-8 rounded-md bg-[#D13D38] px-3 text-[12.5px] font-medium text-white hover:bg-[#B42318] disabled:opacity-60"
                       >
-                        确认退回
+                        {item.status === 'PUBLISHED' ? '下架并退回修改' : '确认退回'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === item.id || !returnReason.trim()}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'REVIEW',
+                              id: item.id,
+                              revisionCount: item.revisionCount,
+                              action: 'REJECT',
+                              reason: returnReason.trim(),
+                            },
+                            item.id,
+                          )
+                        }
+                        className="h-8 rounded-md border border-[#D13D38] bg-white px-3 text-[12.5px] font-medium text-[#D13D38] hover:bg-[#FCECEB] disabled:opacity-60"
+                      >
+                        下架不收录
                       </button>
                       <button
                         type="button"
@@ -414,24 +507,26 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                   {/* 操作按钮条 */}
                   {!isEditing && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={busyId === item.id}
-                        onClick={() =>
-                          submitAction(
-                            {
-                              kind: 'REVIEW',
-                              id: item.id,
-                              revisionCount: item.revisionCount,
-                              action: 'PUBLISH',
-                            },
-                            item.id,
-                          )
-                        }
-                        className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
-                      >
-                        通过并发布
-                      </button>
+                      {item.status !== 'PUBLISHED' && (
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'REVIEW',
+                                id: item.id,
+                                revisionCount: item.revisionCount,
+                                action: 'PUBLISH',
+                              },
+                              item.id,
+                            )
+                          }
+                          className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                        >
+                          通过并发布
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -445,7 +540,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         }}
                         className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#16202C] hover:bg-[#F7F9FB]"
                       >
-                        原稿号编辑 / 微调
+                        {item.status === 'PUBLISHED' ? '编辑线上内容' : '原稿号编辑 / 微调'}
                       </button>
                       {item.status !== 'NEEDS_REVISION' && (
                         <button
@@ -456,7 +551,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           }}
                           className="h-8 rounded-lg border border-[#F5C2C0] bg-white px-3 text-[12.5px] text-[#D13D38] hover:bg-[#FCECEB]"
                         >
-                          退回修改
+                          {item.status === 'PUBLISHED' ? '下架 / 退回' : '退回修改 / 拒绝'}
                         </button>
                       )}
                     </div>
@@ -522,6 +617,11 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                       </span>
                       <span className="text-[#424D5C]">
                         内部核对（仅后台可见）：{internalInfo || '未填'}
+                        {res.rewardEligible && !res.internalStudentId && (
+                          <span className="ml-1.5 rounded bg-[#FEF6E6] px-1.5 py-0.5 text-[11px] font-medium text-[#C97A00]">
+                            缺学号待补核
+                          </span>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -601,7 +701,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           }
                           className="h-8 rounded-lg bg-[#003F88] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#00326D] disabled:opacity-60"
                         >
-                          保存修改并发布
+                          {res.status === 'PUBLISHED' ? '保存线上修改' : '保存修改并发布'}
                         </button>
                         <button
                           type="button"
@@ -647,7 +747,11 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         type="text"
                         value={returnReason}
                         onChange={(e) => setReturnReason(e.target.value)}
-                        placeholder="请输入退回修改原因（如：链接已失效或缺少提取码）"
+                        placeholder={
+                          res.status === 'PUBLISHED'
+                            ? '请输入下架 / 退回原因（如：链接已失效、版权申诉或提取码错误）'
+                            : '请输入退回修改原因（如：链接已失效或缺少提取码）'
+                        }
                         className="h-8 min-w-[260px] flex-1 rounded-md border border-[#D5DCE4] bg-white px-2.5 text-[12.5px]"
                       />
                       <button
@@ -667,7 +771,26 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                         }
                         className="h-8 rounded-md bg-[#D13D38] px-3 text-[12.5px] font-medium text-white hover:bg-[#B42318] disabled:opacity-60"
                       >
-                        确认退回
+                        {res.status === 'PUBLISHED' ? '下架并退回修改' : '确认退回'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === res.id || !returnReason.trim()}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'RESOURCE',
+                              id: res.id,
+                              revisionCount: res.revisionCount,
+                              action: 'REJECT',
+                              reason: returnReason.trim(),
+                            },
+                            res.id,
+                          )
+                        }
+                        className="h-8 rounded-md border border-[#D13D38] bg-white px-3 text-[12.5px] font-medium text-[#D13D38] hover:bg-[#FCECEB] disabled:opacity-60"
+                      >
+                        下架不收录
                       </button>
                       <button
                         type="button"
@@ -684,24 +807,26 @@ export function AdminQueueClient({ reviews, resources }: Props) {
 
                   {!isEditing && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={busyId === res.id}
-                        onClick={() =>
-                          submitAction(
-                            {
-                              kind: 'RESOURCE',
-                              id: res.id,
-                              revisionCount: res.revisionCount,
-                              action: 'PUBLISH',
-                            },
-                            res.id,
-                          )
-                        }
-                        className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
-                      >
-                        通过并发布
-                      </button>
+                      {res.status !== 'PUBLISHED' && (
+                        <button
+                          type="button"
+                          disabled={busyId === res.id}
+                          onClick={() =>
+                            submitAction(
+                              {
+                                kind: 'RESOURCE',
+                                id: res.id,
+                                revisionCount: res.revisionCount,
+                                action: 'PUBLISH',
+                              },
+                              res.id,
+                            )
+                          }
+                          className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                        >
+                          通过并发布
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -727,7 +852,7 @@ export function AdminQueueClient({ reviews, resources }: Props) {
                           }}
                           className="h-8 rounded-lg border border-[#F5C2C0] bg-white px-3 text-[12.5px] text-[#D13D38] hover:bg-[#FCECEB]"
                         >
-                          退回修改
+                          {res.status === 'PUBLISHED' ? '下架 / 退回' : '退回修改 / 拒绝'}
                         </button>
                       )}
                     </div>

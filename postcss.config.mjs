@@ -1,4 +1,4 @@
-export default {
+const config = {
   plugins: {
     tailwindcss: {},
     'postcss-preset-mantine': {},
@@ -14,3 +14,5 @@ export default {
     autoprefixer: {},
   },
 };
+
+export default config;
