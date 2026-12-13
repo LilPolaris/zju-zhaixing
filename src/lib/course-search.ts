@@ -13,8 +13,8 @@ interface AliasEntry {
   aliases: string[];
 }
 
-const ALIAS_ENTRIES: AliasEntry[] = Array.isArray(aliasConfig.entries)
-  ? (aliasConfig.entries as AliasEntry[])
+const ALIAS_ENTRIES: AliasEntry[] = Array.isArray(aliasConfig)
+  ? (aliasConfig as AliasEntry[])
   : [];
 
 const ALLOWED_TAG_SET = new Set<string>(COURSE_FEATURE_TAGS);
