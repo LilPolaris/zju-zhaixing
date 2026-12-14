@@ -59,6 +59,7 @@ export function CoursePoolView({
       filters.hasResources,
   );
   const resetHref = view === 'list' ? '/courses?view=list' : '/courses';
+  const hotSearches = ['高数', '模电', '信号', '数电'];
   const filterFormKey = [
     filters.q ?? '',
     filters.department ?? '',
@@ -66,6 +67,7 @@ export function CoursePoolView({
     filters.credits !== undefined ? String(filters.credits) : '',
     filters.hasReviews ? '1' : '0',
     filters.hasResources ? '1' : '0',
+    filters.sort ?? '',
   ].join('|');
 
   return (
@@ -156,6 +158,16 @@ export function CoursePoolView({
             </option>
           ))}
         </select>
+        <select
+          name="sort"
+          defaultValue={filters.sort ?? 'hot'}
+          className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+        >
+          {filters.q && <option value="relevance">相关度</option>}
+          <option value="hot">热门优先</option>
+          <option value="rating">推荐度优先</option>
+          <option value="code">按课程号</option>
+        </select>
         <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#424D5C]">
           <input
             type="checkbox"
@@ -208,6 +220,20 @@ export function CoursePoolView({
               </Link>
             </div>
           )}
+          <div className="mt-5">
+            <div className="text-[12px] text-[#8C96A4]">试试这些热门搜索：</div>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {hotSearches.map((word) => (
+                <Link
+                  key={word}
+                  href={`/courses?q=${encodeURIComponent(word)}`}
+                  className="inline-flex h-8 items-center rounded-full border border-[#D5E3F5] bg-[#F4F8FD] px-3.5 text-[12.5px] font-medium text-[#0B5CAD] hover:bg-[#EEF5FD]"
+                >
+                  {word}
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       ) : view === 'grid' ? (
         <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
@@ -225,12 +251,19 @@ export function CoursePoolView({
                     {course.credits.toFixed(1)} 学分
                   </span>
                 </div>
-                <Link
-                  href={`/courses/${course.code}`}
-                  className="mt-1.5 block text-[15px] font-semibold text-[#16202C] hover:text-[#003F88]"
-                >
-                  {course.name}
-                </Link>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/courses/${course.code}`}
+                    className="text-[15px] font-semibold text-[#16202C] hover:text-[#003F88]"
+                  >
+                    {course.name}
+                  </Link>
+                  {course.matchReason && (
+                    <span className="rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
+                      {course.matchReason}
+                    </span>
+                  )}
+                </div>
                 <div className="mt-1 text-[12px] text-[#647080]">
                   {course.departmentName} · {campusText(course.campuses)}
                 </div>
@@ -249,6 +282,18 @@ export function CoursePoolView({
                     <span className="text-[11.5px] text-[#8C96A4]">暂无教师记录</span>
                   )}
                 </div>
+                {course.topTags && course.topTags.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {course.topTags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag.tag}
+                        className="rounded-full border border-[#D5E3F5] bg-[#F4F8FD] px-2 py-0.5 text-[11px] text-[#2D5C8A]"
+                      >
+                        {tag.tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="mt-4 flex items-center justify-between border-t border-[#F0F2F5] pt-2.5 text-[12px]">
@@ -293,6 +338,11 @@ export function CoursePoolView({
                         {course.code}
                       </span>
                       {course.name}
+                      {course.matchReason && (
+                        <span className="ml-2 rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
+                          {course.matchReason}
+                        </span>
+                      )}
                     </Link>
                   </td>
                   <td className="px-4 py-2.5 text-[#647080]">{course.departmentName}</td>
