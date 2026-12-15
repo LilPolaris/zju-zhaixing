@@ -31,7 +31,9 @@ const REPORT_REASONS = Object.entries(REPORT_REASON_LABELS) as Array<
  */
 export function ReportForm({ targetType, targetId, onClose }: ReportFormProps) {
   const formId = useId();
-  const [reason, setReason] = useState<ReportReason>('ABUSE');
+  const [reason, setReason] = useState<ReportReason>(
+    targetType === 'RESOURCE' ? 'BROKEN_LINK' : 'ABUSE',
+  );
   const [detail, setDetail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +120,8 @@ export function ReportForm({ targetType, targetId, onClose }: ReportFormProps) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E8ECF1] bg-white px-2 py-1 text-[11.5px] text-[#647080] hover:text-[#16202C]"
+            disabled={submitting}
+            className="inline-flex items-center gap-1 rounded-md border border-[#E8ECF1] bg-white px-2 py-1 text-[11.5px] text-[#647080] hover:text-[#16202C] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <IconX size={12} />
             <span>收起</span>

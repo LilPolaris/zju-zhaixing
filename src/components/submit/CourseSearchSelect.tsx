@@ -79,6 +79,7 @@ export function CourseSearchSelect({
   const [searching, setSearching] = useState(false);
   const [remoteFailed, setRemoteFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const trimmedQuery = query.trim();
 
   const selectedCourse = useMemo(
     () => courses.find((c) => c.code === value) ?? null,
@@ -131,7 +132,7 @@ export function CourseSearchSelect({
     }
     abortRef.current?.abort();
 
-    const q = query.trim();
+    const q = trimmedQuery;
     setRemoteItems(null);
     setRemoteFailed(false);
 
@@ -176,8 +177,10 @@ export function CourseSearchSelect({
         clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
+      // 关闭面板 / 卸载 / 切换查询时取消已发出的联想请求，避免过期结果回写
+      abortRef.current?.abort();
     };
-  }, [query, open, composing]);
+  }, [trimmedQuery, open, composing]);
 
   useEffect(
     () => () => {
@@ -199,7 +202,11 @@ export function CourseSearchSelect({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing || composing) return;
+    if (e.nativeEvent.isComposing || composing) {
+      // 输入法确认组词的回车不触发外层投稿表单提交
+      if (e.key === 'Enter') e.preventDefault();
+      return;
+    }
 
     if (!open && (e.key === 'ArrowDown' || e.key === 'Enter')) {
       setOpen(true);
@@ -335,18 +342,18 @@ export function CourseSearchSelect({
                 const isSelected = course.code === value;
                 const isHighlighted = idx === activeIndex;
                 return (
-                  <li key={course.code} id={`${listboxId}-option-${idx}`}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectCourse(course.code)}
-                      className={[
-                        'flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[12.5px] transition-colors',
-                        isHighlighted ? 'bg-[#EEF5FD]/70' : 'bg-white',
-                      ].join(' ')}
-                    >
+                  <li
+                    key={course.code}
+                    id={`${listboxId}-option-${idx}`}
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => selectCourse(course.code)}
+                    className={[
+                      'flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-left text-[12.5px] transition-colors',
+                      isHighlighted ? 'bg-[#EEF5FD]/70' : 'bg-white',
+                    ].join(' ')}
+                  >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[11.5px] font-semibold text-[#003F88]">
@@ -370,7 +377,6 @@ export function CourseSearchSelect({
                         </div>
                       </div>
                       {isSelected && <IconCheck size={15} className="shrink-0 text-[#003F88]" />}
-                    </button>
                   </li>
                 );
               })

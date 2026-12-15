@@ -759,7 +759,7 @@ export function SubmitStarterForm({
         </div>
 
         <span className="font-mono text-[11.5px] text-[#647080]">
-          免登录直投 · 仅存外链+提取码 · 先审后发
+          免登录直投 · 仅存外链+提取码 · 分层先发后审
         </span>
       </div>
 

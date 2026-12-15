@@ -56,7 +56,9 @@ export function ResourceCardActions({
           ) : (
             <IconCopy size={14} />
           )}
-          <span>{copiedCode ? '已复制提取码' : `复制提取码：${accessCode}`}</span>
+          <span className="break-all">
+            {copiedCode ? '已复制提取码' : `复制提取码：${accessCode}`}
+          </span>
         </button>
       )}
 
