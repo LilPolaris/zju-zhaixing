@@ -7,6 +7,7 @@ import {
   IconExternalLink,
   IconFileText,
   IconFilterOff,
+  IconFlag,
   IconFolderOpen,
   IconLink,
   IconMessagePlus,
@@ -23,6 +24,7 @@ import {
 } from '@/types/domain';
 import { isSafeDocumentUrl, isSafeHttpUrl } from '@/lib/client-utils';
 import { ReviewMarkdown } from './ReviewMarkdown';
+import { ReportForm } from './ReportForm';
 import { ResourceCardActions } from './ResourceCardActions';
 import { VoteButtons } from './VoteButtons';
 
@@ -75,6 +77,8 @@ export function CourseDetailTabs({
   const [selectedTeacher, setSelectedTeacher] = useState<string>('');
   const [sortMode, setSortMode] = useState<SortMode>('votes');
   const [selectedCategory, setSelectedCategory] = useState<ResourceCategory | 'ALL'>('ALL');
+  const [reportReviewId, setReportReviewId] = useState<string | null>(null);
+  const [reportResourceId, setReportResourceId] = useState<string | null>(null);
 
   const terms = useMemo(() => {
     const unique = Array.from(new Set(reviews.map((r) => r.term).filter(Boolean)));
@@ -144,7 +148,10 @@ export function CourseDetailTabs({
           type="button"
           role="tab"
           aria-selected={activeTab === 'reviews'}
-          onClick={() => setActiveTab('reviews')}
+          onClick={() => {
+            setActiveTab('reviews');
+            setReportResourceId(null);
+          }}
           className={[
             'relative inline-flex items-center gap-2 pb-3 text-[14.5px] transition-colors',
             activeTab === 'reviews'
@@ -173,7 +180,10 @@ export function CourseDetailTabs({
           type="button"
           role="tab"
           aria-selected={activeTab === 'files'}
-          onClick={() => setActiveTab('files')}
+          onClick={() => {
+            setActiveTab('files');
+            setReportReviewId(null);
+          }}
           className={[
             'relative inline-flex items-center gap-2 pb-3 text-[14.5px] transition-colors',
             activeTab === 'files'
@@ -413,6 +423,21 @@ export function CourseDetailTabs({
                       </div>
                     )}
 
+                    {/* 单篇评价勾选的课程特征标签 */}
+                    {rev.tags.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-[#8C96A4]">课程特征</span>
+                        {rev.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-[#E8ECF1] bg-[#F7F9FB] px-2 py-0.5 text-[11px] text-[#424D5C]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     {/* 评价内容（兼容正文、仅外链、历史文档三类） */}
                     <div className="mt-3.5">
                       {rev.submissionMode === 'EXTERNAL_LINK' ? (
@@ -496,17 +521,48 @@ export function CourseDetailTabs({
                       )}
                     </div>
 
-                    {/* 评价底部：赞踩投票与发布时间 */}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0F2F5] pt-3">
-                      <VoteButtons
-                        reviewId={rev.id}
-                        initialUpvotes={rev.upvotes}
-                        initialDownvotes={rev.downvotes}
-                        initialMyVote={rev.myVote}
-                      />
-                      <span className="font-mono text-[11.5px] text-[#8C96A4]">
-                        {rev.publishedAt ? `发布于 ${rev.publishedAt.slice(0, 10)}` : ''}
-                      </span>
+                    {/* 评价底部：赞踩投票、举报入口与发布时间 */}
+                    <div className="mt-4 border-t border-[#F0F2F5] pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <VoteButtons
+                            reviewId={rev.id}
+                            initialUpvotes={rev.upvotes}
+                            initialDownvotes={rev.downvotes}
+                            initialMyVote={rev.myVote}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReportReviewId((prev) => (prev === rev.id ? null : rev.id))
+                            }
+                            aria-expanded={reportReviewId === rev.id}
+                            aria-label="举报这篇课程评价"
+                            className={[
+                              'inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2 text-[11.5px] transition-colors',
+                              reportReviewId === rev.id
+                                ? 'border-[#C97A00]/40 bg-[#FEF6E6] font-medium text-[#C97A00]'
+                                : 'border-transparent text-[#647080] hover:border-[#E8ECF1] hover:bg-[#F7F9FB] hover:text-[#D13D38]',
+                            ].join(' ')}
+                          >
+                            <IconFlag size={13} />
+                            <span>举报</span>
+                          </button>
+                        </div>
+                        <span className="font-mono text-[11.5px] text-[#8C96A4]">
+                          {rev.publishedAt ? `发布于 ${rev.publishedAt.slice(0, 10)}` : ''}
+                        </span>
+                      </div>
+
+                      {reportReviewId === rev.id && (
+                        <div className="mt-3">
+                          <ReportForm
+                            targetType="REVIEW"
+                            targetId={rev.id}
+                            onClose={() => setReportReviewId(null)}
+                          />
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
@@ -598,52 +654,65 @@ export function CourseDetailTabs({
               {filteredResources.map((res) => (
                 <div
                   key={res.id}
-                  className="flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#F7F9FB]/50 sm:flex-row sm:items-center"
+                  className="px-5 py-4 transition-colors hover:bg-[#F7F9FB]/50"
                 >
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={[
-                          'rounded border px-2 py-0.5 text-[11px] font-medium',
-                          CATEGORY_BADGE_STYLES[res.category],
-                        ].join(' ')}
-                      >
-                        {RESOURCE_CATEGORY_LABELS[res.category]}
-                      </span>
-                      <span className="text-[14px] font-semibold text-[#16202C]">
-                        {res.title}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#647080]">
-                      <span>分享者：{res.displayAuthor}</span>
-                      {res.term && <span className="font-mono">{res.term}</span>}
-                      {res.manuscriptCode && (
-                        <span className="font-mono text-[#8C96A4]">{res.manuscriptCode}</span>
-                      )}
-                      {res.publishedAt && (
-                        <span className="font-mono text-[#8C96A4]">
-                          {res.publishedAt.slice(0, 10)}
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={[
+                            'rounded border px-2 py-0.5 text-[11px] font-medium',
+                            CATEGORY_BADGE_STYLES[res.category],
+                          ].join(' ')}
+                        >
+                          {RESOURCE_CATEGORY_LABELS[res.category]}
                         </span>
+                        <span className="text-[14px] font-semibold text-[#16202C]">
+                          {res.title}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#647080]">
+                        <span>分享者：{res.displayAuthor}</span>
+                        {res.term && <span className="font-mono">{res.term}</span>}
+                        {res.manuscriptCode && (
+                          <span className="font-mono text-[#8C96A4]">{res.manuscriptCode}</span>
+                        )}
+                        {res.publishedAt && (
+                          <span className="font-mono text-[#8C96A4]">
+                            {res.publishedAt.slice(0, 10)}
+                          </span>
+                        )}
+                      </div>
+
+                      {res.accessNote && (
+                        <p className="text-[12.5px] text-[#424D5C]">
+                          访问说明：{res.accessNote}
+                        </p>
                       )}
                     </div>
 
-                    {res.accessNote && (
-                      <p className="text-[12.5px] text-[#424D5C]">
-                        访问说明：{res.accessNote}
-                      </p>
-                    )}
+                    <div className="shrink-0">
+                      <ResourceCardActions
+                        externalUrl={res.externalUrl}
+                        accessCode={res.accessCode}
+                        reportOpen={reportResourceId === res.id}
+                        onReport={() =>
+                          setReportResourceId((prev) => (prev === res.id ? null : res.id))
+                        }
+                      />
+                    </div>
                   </div>
 
-                  <div className="shrink-0">
-                    <ResourceCardActions
-                      externalUrl={res.externalUrl}
-                      accessCode={res.accessCode}
-                      resourceTitle={res.title}
-                      manuscriptCode={res.manuscriptCode}
-                      courseCode={courseCode}
-                    />
-                  </div>
+                  {reportResourceId === res.id && (
+                    <div className="mt-3 border-t border-[#F0F2F5] pt-3">
+                      <ReportForm
+                        targetType="RESOURCE"
+                        targetId={res.id}
+                        onClose={() => setReportResourceId(null)}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

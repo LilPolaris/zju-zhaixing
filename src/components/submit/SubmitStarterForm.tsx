@@ -14,6 +14,7 @@ import {
 } from '@tabler/icons-react';
 import {
   CAMPUSES,
+  COURSE_FEATURE_TAGS,
   ENROLLMENT_ROLE_LABELS,
   RESOURCE_CATEGORY_LABELS,
   SIGNATURE_MODE_LABELS,
@@ -76,6 +77,8 @@ const INITIAL_RATINGS: RatingsState = {
   ratingWorkload: undefined,
   ratingExam: undefined,
 };
+
+const MAX_FEATURE_TAGS = 6;
 
 function createEmptyResourceDraft(): ResourceDraftItem {
   return {
@@ -189,6 +192,7 @@ export function SubmitStarterForm({
 
   const [ratings, setRatings] = useState<RatingsState>(INITIAL_RATINGS);
   const [showRatingValidation, setShowRatingValidation] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const [submissionMode, setSubmissionMode] = useState<'INLINE_TEXT' | 'EXTERNAL_LINK'>('INLINE_TEXT');
   const [contentMarkdown, setContentMarkdown] = useState('');
@@ -247,6 +251,14 @@ export function SubmitStarterForm({
     setSelectedCampuses((prev) =>
       prev.includes(campus) ? prev.filter((c) => c !== campus) : [...prev, campus],
     );
+  };
+
+  const handleToggleFeatureTag = (tag: string) => {
+    setSelectedTags((prev) => {
+      if (prev.includes(tag)) return prev.filter((t) => t !== tag);
+      if (prev.length >= MAX_FEATURE_TAGS) return prev;
+      return [...prev, tag];
+    });
   };
 
   const handleRatingChange = (field: RatingFieldKey, val: number | 'skip' | undefined) => {
@@ -388,6 +400,7 @@ export function SubmitStarterForm({
           externalAccessNote:
             submissionMode === 'EXTERNAL_LINK' ? combinedExternalAccessNote || undefined : undefined,
           recommendedResources: formatAttachedResourcesMarkdown(attachedResources),
+          tags: selectedTags.length > 0 ? selectedTags : undefined,
           rightsConfirmed,
           internalNote: internalNote.trim() || undefined,
         }),
@@ -408,12 +421,15 @@ export function SubmitStarterForm({
           {
             manuscriptCode: data.manuscriptCode,
             rewardEligible: data.rewardEligible,
+            status: data.status,
+            anonymous: signatureMode === 'ANONYMOUS',
           },
         ],
       });
 
       // 清空本次正文与打分，方便继续写下一篇
       setRatings(INITIAL_RATINGS);
+      setSelectedTags([]);
       setShowRatingValidation(false);
       setSourceType('ORIGINAL');
       setSourceUrlOrCitation('');
@@ -516,6 +532,8 @@ export function SubmitStarterForm({
           manuscriptCode: data.manuscriptCode,
           title: item.title.trim(),
           rewardEligible: data.rewardEligible,
+          status: data.status,
+          anonymous: signatureMode === 'ANONYMOUS',
         });
       }
 
@@ -1085,6 +1103,47 @@ export function SubmitStarterForm({
               onSkipRemaining={handleSkipRemainingRatings}
               showValidationError={showRatingValidation}
             />
+
+            <div className="border-t border-[#F0F2F5] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#16202C]">
+                  课程特征快捷标签
+                  <span className="ml-1.5 text-[11.5px] font-normal text-[#647080]">
+                    （选填，最多 6 个）
+                  </span>
+                </span>
+                <span className="font-mono text-[11.5px] text-[#647080]">
+                  已选 {selectedTags.length}/{MAX_FEATURE_TAGS}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-[#647080]">
+                勾选后会随评价一起提交，并汇总展示在课程详情页与课程池卡片的特征标签中。
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {COURSE_FEATURE_TAGS.map((tag) => {
+                  const active = selectedTags.includes(tag);
+                  const disabled = !active && selectedTags.length >= MAX_FEATURE_TAGS;
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={disabled}
+                      onClick={() => handleToggleFeatureTag(tag)}
+                      className={[
+                        'rounded-full border px-2.5 py-1 text-[12px] transition-colors',
+                        active
+                          ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
+                          : 'border-[#D5DCE4] bg-white text-[#424D5C] hover:border-[#0B5CAD]',
+                        disabled ? 'cursor-not-allowed opacity-40' : '',
+                      ].join(' ')}
+                    >
+                      {active ? `✓ ${tag}` : tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </section>
 
           {/* 三、稿件提交形态、正文与推荐资料外链 */}

@@ -11,11 +11,16 @@ import {
   IconUpload,
 } from '@tabler/icons-react';
 import { copyTextWithFallback } from '@/lib/client-utils';
+import type { ReviewStatus } from '@/types/domain';
 
 export interface SubmittedManuscriptItem {
   manuscriptCode: string;
   title?: string;
   rewardEligible: boolean;
+  /** 后端返回的稿件状态：PUBLISHED 直发上线，PENDING 进入审核队列 */
+  status?: ReviewStatus;
+  /** 本次投稿是否选择匿名，用于准确展示发奖说明 */
+  anonymous?: boolean;
 }
 
 interface SubmitSuccessCardProps {
@@ -38,6 +43,17 @@ export function SubmitSuccessCard({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const allCodes = items.map((i) => i.manuscriptCode).join('、');
   const rewardEligible = items.some((i) => i.rewardEligible);
+  const hasAnonymousItem = items.some((i) => i.anonymous);
+  const allPublished = items.length > 0 && items.every((i) => i.status === 'PUBLISHED');
+
+  const heading =
+    kind === 'review'
+      ? allPublished
+        ? '课程评价已直接发布上线'
+        : '课程评价已生成稿件编号并进入管理员审核队列'
+      : allPublished
+        ? '学习资料外链已直接发布上线'
+        : '学习资料外链提交成功，已进入审核队列';
 
   const handleCopy = async (code: string) => {
     const ok = await copyTextWithFallback(code);
@@ -55,11 +71,14 @@ export function SubmitSuccessCard({
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-[18px] font-bold text-[#16202C]">
-            {kind === 'review' ? '课程评价提交成功，已进入后台待审核队列' : '学习资料外链提交成功，已进入后台待审核队列'}
+            {heading}
           </h2>
           <p className="mt-1 text-[13px] text-[#424D5C]">
             关联课程：<span className="font-mono font-semibold text-[#003F88]">{courseCode}</span>
-            {courseName ? ` ${courseName}` : ''} · 审核发布后将展示于课程详情页。
+            {courseName ? ` ${courseName}` : ''} ·
+            {allPublished
+              ? '已直接发布上线，点下方立即查看课程详情页。'
+              : '审核通过后展示于课程详情页。'}
           </p>
         </div>
       </div>
@@ -95,6 +114,18 @@ export function SubmitSuccessCard({
                 {item.title && (
                   <span className="ml-2 text-[12.5px] text-[#424D5C]">{item.title}</span>
                 )}
+                {item.status && (
+                  <span
+                    className={[
+                      'ml-2 rounded border px-1.5 py-0.5 text-[10.5px] font-medium',
+                      item.status === 'PUBLISHED'
+                        ? 'border-[#BDE5D4] bg-[#E8F6EF] text-[#168A5C]'
+                        : 'border-[#F5DFB0] bg-[#FEF6E6] text-[#C97A00]',
+                    ].join(' ')}
+                  >
+                    {item.status === 'PUBLISHED' ? '已上线' : '待审核'}
+                  </span>
+                )}
               </div>
               <button
                 type="button"
@@ -117,10 +148,16 @@ export function SubmitSuccessCard({
             • 发奖资格：
             {rewardEligible ? (
               <span className="font-medium text-[#168A5C]">
-                公开署名投稿，过审后将按此稿件编号与内部核对信息联络发奖
+                {allPublished
+                  ? '已直接上线，将按此稿件编号与内部核对信息联络发奖'
+                  : '公开署名投稿，过审后将按此稿件编号与内部核对信息联络发奖'}
               </span>
             ) : (
-              <span className="text-[#647080]">匿名投稿已物理剥离身份并放弃本次投稿奖品</span>
+              <span className="text-[#647080]">
+                {hasAnonymousItem
+                  ? '匿名投稿已物理剥离身份并放弃本次投稿奖品'
+                  : '当前未开启核奖身份收集，本次投稿暂不参与发奖'}
+              </span>
             )}
           </div>
           <div>
@@ -134,7 +171,7 @@ export function SubmitSuccessCard({
           href={`/courses/${encodeURIComponent(courseCode)}`}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#003F88] px-4 text-[13px] font-medium text-white hover:bg-[#00326D]"
         >
-          <span>查看该课程详情页</span>
+          <span>{allPublished ? '立即查看该课程详情页' : '查看该课程详情页'}</span>
           <IconArrowRight size={15} />
         </Link>
 

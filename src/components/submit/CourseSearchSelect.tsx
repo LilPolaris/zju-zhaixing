@@ -1,7 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from 'react';
 import { IconCheck, IconChevronDown, IconSearch, IconX } from '@tabler/icons-react';
+import type { CourseSearchItem } from '@/types/domain';
 
 export interface CourseOption {
   code: string;
@@ -9,6 +18,9 @@ export interface CourseOption {
   departmentName?: string;
   credits?: number;
   teachers?: string[];
+  reviewCount?: number;
+  resourceCount?: number;
+  matchReason?: string | null;
 }
 
 interface CourseSearchSelectProps {
@@ -18,16 +30,54 @@ interface CourseSearchSelectProps {
   placeholder?: string;
 }
 
+const LOCAL_LIMIT = 40;
+const REMOTE_LIMIT = 8;
+const DEBOUNCE_MS = 260;
+
+/** 单字母拼音与纯数字片段不发请求，避免无意义联想与接口限流；中文单字保留（如「数」） */
+function shouldSearchRemotely(raw: string): boolean {
+  const q = raw.trim();
+  if (!q || q.length > 60) return false;
+  if (/^[a-z0-9\s-]+$/i.test(q) && q.length < 2) return false;
+  return true;
+}
+
+function mapRemoteItem(item: CourseSearchItem): CourseOption {
+  return {
+    code: item.code,
+    name: item.name,
+    departmentName: item.departmentName,
+    credits: item.credits,
+    reviewCount: item.reviewCount,
+    resourceCount: item.resourceCount,
+    matchReason: item.matchReason,
+  };
+}
+
+/**
+ * 核心开发专属目录：src/components/submit/
+ * 投稿页课程选择框：本地课程目录即时兜底 + 防抖调用 GET /api/courses/search?limit=8 模糊联想。
+ * 输入法组词期间不请求；单字母拼音不请求；清空后回到本地完整目录。
+ */
 export function CourseSearchSelect({
   courses,
   value,
   onChange,
-  placeholder = '输入课程号、课程名称或院系搜索...',
+  placeholder = '输入课程号、课程名称、拼音首字母或俗称搜索...',
 }: CourseSearchSelectProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+  const listboxId = useId();
+
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [composing, setComposing] = useState(false);
+  const [remoteItems, setRemoteItems] = useState<CourseOption[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [remoteFailed, setRemoteFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const selectedCourse = useMemo(
@@ -35,9 +85,9 @@ export function CourseSearchSelect({
     [courses, value],
   );
 
-  const filtered = useMemo(() => {
+  const localItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return courses.slice(0, 40);
+    if (!q) return courses.slice(0, LOCAL_LIMIT);
     return courses
       .filter((c) => {
         return (
@@ -46,8 +96,10 @@ export function CourseSearchSelect({
           (c.departmentName?.toLowerCase().includes(q) ?? false)
         );
       })
-      .slice(0, 40);
+      .slice(0, LOCAL_LIMIT);
   }, [courses, query]);
+
+  const visibleItems = remoteItems ?? localItems;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -63,13 +115,92 @@ export function CourseSearchSelect({
     setActiveIndex(0);
   }, [query, open]);
 
+  useEffect(() => {
+    setActiveIndex((prev) =>
+      visibleItems.length === 0 ? 0 : Math.min(prev, visibleItems.length - 1),
+    );
+  }, [visibleItems.length]);
+
+  // 防抖实时联想：清空/单字母/组词中均不请求，失败时自动回退本地目录
+  useEffect(() => {
+    if (!open) return;
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    abortRef.current?.abort();
+
+    const q = query.trim();
+    setRemoteItems(null);
+    setRemoteFailed(false);
+
+    // 输入法组词期间不发请求，同时清掉上一轮联想结果，避免组词中展示过期建议
+    if (composing || !shouldSearchRemotely(q)) {
+      setSearching(false);
+      return;
+    }
+
+    const seq = requestSeqRef.current + 1;
+    requestSeqRef.current = seq;
+    setSearching(true);
+
+    debounceRef.current = setTimeout(() => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      fetch(
+        `/api/courses/search?q=${encodeURIComponent(q)}&limit=${REMOTE_LIMIT}`,
+        { signal: controller.signal, headers: { Accept: 'application/json' } },
+      )
+        .then(async (res) => {
+          if (!res.ok) throw new Error('search failed');
+          const json = (await res.json()) as { ok?: boolean; items?: CourseSearchItem[] };
+          if (!json?.ok || !Array.isArray(json.items)) throw new Error('search failed');
+          if (seq !== requestSeqRef.current) return;
+          setRemoteItems(json.items.map(mapRemoteItem));
+          setRemoteFailed(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted || seq !== requestSeqRef.current) return;
+          setRemoteFailed(true);
+          setRemoteItems(null);
+        })
+        .finally(() => {
+          if (seq === requestSeqRef.current) setSearching(false);
+        });
+    }, DEBOUNCE_MS);
+
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+    };
+  }, [query, open, composing]);
+
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+    },
+    [],
+  );
+
   const selectCourse = (code: string) => {
     onChange(code);
     setOpen(false);
     setQuery('');
+    setRemoteItems(null);
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setQuery(e.target.value);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || composing) return;
+
     if (!open && (e.key === 'ArrowDown' || e.key === 'Enter')) {
       setOpen(true);
       return;
@@ -78,19 +209,32 @@ export function CourseSearchSelect({
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+      setActiveIndex((prev) => (visibleItems.length > 0 ? (prev + 1) % visibleItems.length : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIndex((prev) =>
-        filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0,
+        visibleItems.length > 0
+          ? (prev - 1 + visibleItems.length) % visibleItems.length
+          : 0,
       );
-    } else if (e.key === 'Enter' && filtered[activeIndex]) {
+    } else if (e.key === 'Enter' && visibleItems[activeIndex]) {
       e.preventDefault();
-      selectCourse(filtered[activeIndex].code);
+      selectCourse(visibleItems[activeIndex].code);
+    } else if (e.key === 'Enter') {
+      // 联想面板展开时回车不提交外层投稿表单，避免误提交半填状态
+      e.preventDefault();
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
   };
+
+  const statusText = searching
+    ? '正在实时联想…'
+    : remoteFailed
+      ? '实时联想暂不可用，已回退本地课程目录'
+      : remoteItems
+        ? `实时联想结果 ${remoteItems.length} 条`
+        : '本地课程目录';
 
   return (
     <div ref={containerRef} className="relative">
@@ -133,15 +277,33 @@ export function CourseSearchSelect({
               ref={inputRef}
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                visibleItems[activeIndex]
+                  ? `${listboxId}-option-${activeIndex}`
+                  : undefined
+              }
+              onChange={handleInputChange}
               onKeyDown={handleKeyDown}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={(e) => {
+                setComposing(false);
+                setQuery(e.currentTarget.value);
+              }}
               placeholder={placeholder}
               className="h-[34px] w-full rounded-lg border border-[#D5DCE4] bg-white py-1 pr-7 pl-8 text-[12.5px] text-[#16202C] outline-none focus:border-[#0B5CAD]"
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('');
+                  setRemoteItems(null);
+                  inputRef.current?.focus();
+                }}
                 aria-label="清空搜索"
                 className="absolute top-1/2 right-4 -translate-y-1/2 text-[#8C96A4] hover:text-[#16202C]"
               >
@@ -150,20 +312,30 @@ export function CourseSearchSelect({
             )}
           </div>
 
+          <div className="flex items-center justify-between gap-2 border-b border-[#F0F2F5] px-3.5 py-1 text-[11px] text-[#8C96A4]">
+            <span>{statusText}</span>
+            <span>支持 gs / 高数 / 模电 等简称</span>
+          </div>
+
           <ul
             role="listbox"
+            id={listboxId}
             className="max-h-64 divide-y divide-[#F0F2F5] overflow-y-auto py-1"
           >
-            {filtered.length === 0 ? (
+            {visibleItems.length === 0 ? (
               <li className="px-3.5 py-4 text-center text-[12.5px] text-[#8C96A4]">
-                未匹配到相关课程，请换个课程号或关键词试试
+                {searching
+                  ? '正在检索课程…'
+                  : remoteFailed
+                    ? '实时联想暂不可用，也未匹配到本地课程；可继续输入完整课程号或课程名'
+                    : '未匹配到相关课程，请换个课程号、课程名、简称或拼音再试'}
               </li>
             ) : (
-              filtered.map((course, idx) => {
+              visibleItems.map((course, idx) => {
                 const isSelected = course.code === value;
                 const isHighlighted = idx === activeIndex;
                 return (
-                  <li key={course.code}>
+                  <li key={course.code} id={`${listboxId}-option-${idx}`}>
                     <button
                       type="button"
                       role="option"
@@ -181,15 +353,21 @@ export function CourseSearchSelect({
                             {course.code}
                           </span>
                           <span className="font-medium text-[#16202C]">{course.name}</span>
+                          {course.matchReason && (
+                            <span className="rounded border border-[#D6E6F8] bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
+                              {course.matchReason}
+                            </span>
+                          )}
                         </div>
-                        {(course.departmentName || typeof course.credits === 'number') && (
-                          <div className="mt-0.5 text-[11px] text-[#647080]">
-                            {course.departmentName}
-                            {typeof course.credits === 'number'
-                              ? ` · ${course.credits.toFixed(1)} 学分`
-                              : ''}
-                          </div>
-                        )}
+                        <div className="mt-0.5 text-[11px] text-[#647080]">
+                          {course.departmentName}
+                          {typeof course.credits === 'number'
+                            ? ` · ${course.credits.toFixed(1)} 学分`
+                            : ''}
+                          {typeof course.reviewCount === 'number'
+                            ? ` · ${course.reviewCount} 条评价`
+                            : ''}
+                        </div>
                       </div>
                       {isSelected && <IconCheck size={15} className="shrink-0 text-[#003F88]" />}
                     </button>
