@@ -147,6 +147,29 @@ export default async function CourseDetailPage({
               </div>
             </div>
 
+            {/* 已发布评价的高频课程特征标签 */}
+            {data.topTags.length > 0 && (
+              <div className="mt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <span className="font-medium text-[#424D5C]">课程特征标签</span>
+                  <span className="text-[11.5px] text-[#8C96A4]">
+                    来自已发布评价的高频勾选
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {data.topTags.map(({ tag, count }) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#F5DFB0] bg-[#FEF6E6] px-2.5 py-0.5 text-[12px] font-medium text-[#C97A00]"
+                    >
+                      <span>{tag}</span>
+                      <span className="font-mono text-[11px] opacity-80">· {count}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* 任课教师标签（仅作修读背景，不设个人评分） */}
             <div className="mt-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
