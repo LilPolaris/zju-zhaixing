@@ -301,6 +301,7 @@ export async function POST(request: Request) {
       status: created.status,
       revisionCount: created.revisionCount,
       rewardEligible: created.rewardEligible,
+      moderationReasons: moderation.reasons.length > 0 ? moderation.reasons : undefined,
       message:
         created.status === 'PUBLISHED'
           ? `投稿成功！稿件编号 ${created.manuscriptCode} 已直接发布上线`

@@ -1,7 +1,8 @@
 /**
  * 审核与合规开关：
- * - MODERATION_MODE 默认 auto（分层先发后审：常规纯文字原创评价直发上线，命中敏感词/含外链/转载/高频投稿自动转 PENDING；
- *   所有外链资料统一进入 PENDING 人工核验落点与版权；可随时设 MODERATION_MODE=manual 一键切回全量先审后发）；
+ * - MODERATION_MODE 默认 auto（先发后审：常规课程评价与学习资料外链均直接发布上线，
+ *   仅命中风控敏感词/联系方式/引流词或短时间高频投稿时自动转入 PENDING 人工复核；
+ *   可随时设 MODERATION_MODE=manual 一键切回全量人工先审后发）；
  * - ENABLE_REWARD_IDENTITY_COLLECTION 默认 false（fail-closed：仅显式设置为 true 时才开启
  *   网页端姓名/学号/联系方式选填收集，防止环境变量缺失或拼写错误误收个人身份信息）；
  * - 匿名举报仅做记录、标红与排队，不自动下架或暂隐已发布内容。
@@ -22,9 +23,6 @@ const TRUSTED_RESOURCE_DOMAINS = [
   'zju.edu.cn',
   'zhihu.com',
 ];
-
-const URL_LIKE_PATTERN =
-  /(?:https?:\/\/|www\.|pan\.baidu\.com|pan\.quark\.cn|aliyundrive\.com|alipan\.com|lanzou[a-z]?\.com|123pan\.com)/i;
 
 const SPAM_OR_CONTACT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   {
@@ -77,14 +75,6 @@ export function evaluateReviewModeration(input: {
 
   const reasons: string[] = [];
 
-  if (input.submissionMode !== 'INLINE_TEXT') {
-    reasons.push('外链型评价需人工核验链接可用性');
-  }
-
-  if (input.sourceType && input.sourceType !== 'ORIGINAL') {
-    reasons.push('转载稿件需人工核验出处与授权');
-  }
-
   if (input.softRateExceeded) {
     reasons.push('短时间投稿频次较高，转入人工复核');
   }
@@ -98,10 +88,6 @@ export function evaluateReviewModeration(input: {
     input.sourceUrlOrCitation ?? '',
     input.sourceAttributionNote ?? '',
   ].join('\n');
-
-  if (URL_LIKE_PATTERN.test(combinedText) || Boolean(input.externalContentUrl?.trim())) {
-    reasons.push('正文中包含外部链接，需人工核验');
-  }
 
   for (const rule of SPAM_OR_CONTACT_PATTERNS) {
     if (rule.regex.test(combinedText)) {
@@ -124,12 +110,11 @@ export function evaluateResourceModeration(input: {
   displayAuthor?: string | null;
   softRateExceeded?: boolean;
 }): ModerationDecision {
-  // 所有外链资料统一进入人工复核队列，核验最终落点、提取码与版权授权（白名单仅作审核参考，不再绕过审核直发）
-  const reasons: string[] = [];
-
   if (getModerationMode() === 'manual') {
-    reasons.push('当前处于全量人工先审后发模式');
+    return { status: 'PENDING', reasons: ['当前处于全量人工先审后发模式'] };
   }
+
+  const reasons: string[] = [];
 
   if (input.softRateExceeded) {
     reasons.push('短时间分享频次较高，转入人工复核');
@@ -148,15 +133,14 @@ export function evaluateResourceModeration(input: {
   }
 
   try {
-    const parsed = new URL(input.externalUrl.trim());
-    reasons.push(
-      isTrustedResourceHost(parsed.hostname)
-        ? '常用站外链资料，需人工核验最终落点与授权'
-        : '网盘/外链资料需人工核验可用性、提取码与授权',
-    );
+    new URL(input.externalUrl.trim());
   } catch {
     reasons.push('外链格式异常');
   }
 
-  return { status: 'PENDING', reasons };
+  if (reasons.length > 0) {
+    return { status: 'PENDING', reasons };
+  }
+
+  return { status: 'PUBLISHED', reasons: [] };
 }

@@ -23,6 +23,8 @@ export interface SubmittedManuscriptItem {
   anonymous?: boolean;
   /** 是否填写了内部核奖联络信息（未填写时引导凭稿号走核奖渠道） */
   hasInternalContact?: boolean;
+  /** 进入人工复核时的原因提示 */
+  moderationReasons?: string[];
 }
 
 interface SubmitSuccessCardProps {
@@ -128,6 +130,11 @@ export function SubmitSuccessCard({
                   >
                     {item.status === 'PUBLISHED' ? '已上线' : '待审核'}
                   </span>
+                )}
+                {item.status === 'PENDING' && item.moderationReasons && item.moderationReasons.length > 0 && (
+                  <div className="mt-1 text-[11.5px] text-[#8A5400]">
+                    转入复核原因：{item.moderationReasons.join('；')}
+                  </div>
                 )}
               </div>
               <button

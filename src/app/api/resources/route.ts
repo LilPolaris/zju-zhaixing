@@ -155,9 +155,10 @@ export async function POST(request: Request) {
       manuscriptCode: created.manuscriptCode,
       status: created.status,
       rewardEligible: created.rewardEligible,
+      moderationReasons: moderation.reasons.length > 0 ? moderation.reasons : undefined,
       message:
         created.status === 'PUBLISHED'
-          ? `资料外链分享成功！稿件编号 ${created.manuscriptCode}（可信站点已直接发布）`
+          ? `资料外链分享成功！稿件编号 ${created.manuscriptCode} 已直接发布上线`
           : `资料外链提交成功！稿件编号 ${created.manuscriptCode}，已进入后台待审核队列`,
     },
     { status: 201 },

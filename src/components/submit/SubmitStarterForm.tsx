@@ -460,6 +460,7 @@ export function SubmitStarterForm({
             status: data.status,
             anonymous: signatureMode === 'ANONYMOUS',
             hasInternalContact,
+            moderationReasons: data.moderationReasons,
           },
         ],
       });
@@ -586,6 +587,7 @@ export function SubmitStarterForm({
           status: data.status,
           anonymous: signatureMode === 'ANONYMOUS',
           hasInternalContact,
+          moderationReasons: data.moderationReasons,
         });
       }
 
@@ -813,7 +815,7 @@ export function SubmitStarterForm({
         </div>
 
         <span className="font-mono text-[11.5px] text-[#647080]">
-          免登录直投 · 仅存外链+提取码 · 分层先发后审
+          免登录直投 · 仅存外链+提取码 · 先发后审
         </span>
       </div>
 
@@ -1438,7 +1440,7 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>）；常规纯文字原创评价默认直接上线，外链与风控稿件进入审核队列。
+              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>），常规评价默认直接上线，触发风控或高频投稿将转入审核队列。
             </span>
             <button
               type="submit"
@@ -1657,7 +1659,7 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              每条资料将独立生成稿件编号（<span className="font-mono">ZX-FILE-2026-XXXX</span>）并进入审核队列。
+              每条资料将独立生成稿件编号（<span className="font-mono">ZX-FILE-2026-XXXX</span>），常规资料默认直接上线，触发风控或高频分享将转入审核队列。
             </span>
             <button
               type="submit"

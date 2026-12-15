@@ -486,7 +486,7 @@ export function AppShellLayout({
           <div className="flex-1">{children}</div>
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8ECF1] pt-5 text-[12px] text-[#647080]">
             <span>点开即用 · 免登录浏览与投稿</span>
-            <span>以课程为主体 · 先审后发</span>
+            <span>以课程为主体 · 先发后审</span>
             <span className="font-mono">ZJU 摘星课程导航 · 2026</span>
           </footer>
         </main>

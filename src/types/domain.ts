@@ -438,6 +438,7 @@ export interface CreateReviewResponse {
   status: ReviewStatus;
   revisionCount: number;
   rewardEligible: boolean;
+  moderationReasons?: string[];
   message: string;
 }
 
@@ -477,6 +478,7 @@ export interface CreateResourceResponse {
   manuscriptCode: string;
   status: ReviewStatus;
   rewardEligible: boolean;
+  moderationReasons?: string[];
   message: string;
 }
 
