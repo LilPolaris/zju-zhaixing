@@ -1,3 +1,6 @@
+'use client';
+
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { CurriculumResult } from '@/types/domain';
 
@@ -7,7 +10,32 @@ import type { CurriculumResult } from '@/types/domain';
  */
 export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
   const collegeCode = data.selectedCollege?.code ?? '';
+  // 培养方案页内过滤状态
+  const [keyword, setKeyword] = useState('');
+  const [selectedTerm, setSelectedTerm] = useState('全部');
 
+  // 根据关键词和建议修读学期筛选当前方案中的课程
+  const filteredModules = useMemo(() => {
+    const query = keyword.trim().toLowerCase();
+
+    return data.modules
+      .map((mod) => ({
+        ...mod,
+        courses: mod.courses.filter((course) => {
+          const matchesKeyword =
+            !query ||
+            course.name.toLowerCase().includes(query) ||
+            course.code.toLowerCase().includes(query);
+
+          const matchesTerm =
+            selectedTerm === '全部' ||
+            course.recommendedTerm?.includes(selectedTerm) === true;
+
+          return matchesKeyword && matchesTerm;
+        }),
+      }))
+      .filter((mod) => mod.courses.length > 0);
+  }, [data.modules, keyword, selectedTerm]);
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E8ECF1] pb-4">
@@ -75,10 +103,64 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
         </div>
       </div>
 
+           {/* 培养方案页内过滤 */}
+      {data.modules.length > 0 && (
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E8ECF1] bg-white p-4">
+          <div className="min-w-[220px] flex-1">
+            <label
+              htmlFor="curriculum-keyword"
+              className="mb-1.5 block text-[12px] font-medium text-[#647080]"
+            >
+              关键词搜索
+            </label>
+            <input
+              id="curriculum-keyword"
+              type="text"
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="输入课程名称或课程号"
+              className="w-full rounded-lg border border-[#D5DCE4] px-3 py-2 text-[13px] text-[#16202C] outline-none transition-colors placeholder:text-[#9AA3AF] focus:border-[#0B5CAD]"
+            />
+          </div>
+
+          <div className="w-full sm:w-40">
+            <label
+              htmlFor="curriculum-term"
+              className="mb-1.5 block text-[12px] font-medium text-[#647080]"
+            >
+              建议修读年级
+            </label>
+            <select
+              id="curriculum-term"
+              value={selectedTerm}
+              onChange={(event) => setSelectedTerm(event.target.value)}
+              className="w-full rounded-lg border border-[#D5DCE4] bg-white px-3 py-2 text-[13px] text-[#16202C] outline-none focus:border-[#0B5CAD]"
+            >
+              <option value="全部">全部年级</option>
+              <option value="大一">大一</option>
+              <option value="大二">大二</option>
+              <option value="大三">大三</option>
+              <option value="大四">大四</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setKeyword('');
+              setSelectedTerm('全部');
+            }}
+            className="rounded-lg border border-[#D5DCE4] px-3 py-2 text-[12px] font-medium text-[#647080] transition-colors hover:bg-[#F2F5F9]"
+          >
+            重置筛选
+          </button>
+        </div>
+      )}
+
       {/* 动态模块树 */}
-      {data.modules.length > 0 ? (
+      {filteredModules.length > 0 ? (
         <div className="space-y-6">
-          {data.modules.map((mod) => (
+          {filteredModules.map((mod) => (
             <section key={mod.id} className="space-y-3">
               <div className="flex items-center justify-between border-b border-[#F0F2F5] pb-2">
                 <h2 className="text-[15.5px] font-semibold text-[#16202C]">
