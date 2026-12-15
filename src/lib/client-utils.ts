@@ -104,3 +104,67 @@ export function hasMeaningfulReviewContent(
     .filter((line) => line.length > 0 && !templateLines.has(line));
   return userLines.join('').length > 0;
 }
+
+export interface TermQuickPreset {
+  year: string;
+  semester: string;
+  label: string;
+}
+
+/**
+ * 按东八区当前时间自动推算浙大学年列表与最近 4 个常用学期（跨年自动滚进新学年，无需人工维护）
+ */
+export function getZjuTermOptions(now: Date = new Date()): {
+  academicYears: string[];
+  quickPresets: TermQuickPreset[];
+} {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(now);
+  const currentYear = Number(parts.find((p) => p.type === 'year')?.value ?? now.getFullYear());
+  const currentMonth = Number(parts.find((p) => p.type === 'month')?.value ?? now.getMonth() + 1);
+
+  // 浙大校历：9 月起进入新学年秋冬；2-6 月为上一起始年的春夏；7-8 月为短学期（8 月起也可预选新学年）
+  const activeStartYear = currentMonth >= 9 ? currentYear : currentYear - 1;
+  const maxStartYear = currentMonth >= 8 ? currentYear : activeStartYear;
+  const minStartYear = Math.min(2019, activeStartYear - 7);
+
+  const academicYears: string[] = [];
+  for (let y = maxStartYear; y >= minStartYear; y -= 1) {
+    academicYears.push(`${y}-${y + 1}学年`);
+  }
+
+  const fmt = (y: number, sem: string): TermQuickPreset => ({
+    year: `${y}-${y + 1}学年`,
+    semester: sem,
+    label: `${y}-${y + 1}学年${sem}`,
+  });
+
+  let quickPresets: TermQuickPreset[];
+  if (currentMonth >= 9 || currentMonth === 1) {
+    quickPresets = [
+      fmt(activeStartYear, '秋冬'),
+      fmt(activeStartYear - 1, '春夏'),
+      fmt(activeStartYear - 1, '秋冬'),
+      fmt(activeStartYear - 1, '短'),
+    ];
+  } else if (currentMonth >= 2 && currentMonth <= 6) {
+    quickPresets = [
+      fmt(activeStartYear, '春夏'),
+      fmt(activeStartYear, '秋冬'),
+      fmt(activeStartYear - 1, '春夏'),
+      fmt(activeStartYear - 1, '短'),
+    ];
+  } else {
+    quickPresets = [
+      fmt(activeStartYear, '短'),
+      fmt(activeStartYear, '春夏'),
+      fmt(activeStartYear, '秋冬'),
+      fmt(activeStartYear - 1, '春夏'),
+    ];
+  }
+
+  return { academicYears, quickPresets };
+}

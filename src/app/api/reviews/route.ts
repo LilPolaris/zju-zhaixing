@@ -20,7 +20,13 @@ const createReviewSchema = z
     website: z.string().max(100).optional(),
     manuscriptCode: z.string().trim().min(3).max(40).optional(),
     courseCode: z.string().trim().min(1, '请关联课程号'),
-    term: z.string().trim().min(2, '请填写修读学年及学期').max(60),
+    term: z
+      .string()
+      .trim()
+      .regex(
+        /^\d{4}-\d{4}学年(?:秋冬|春夏|秋|冬|春|夏|短)$/,
+        '请选择规范的修读学年及学期（如 2026-2027学年秋冬）',
+      ),
     teacherNamesText: z.string().trim().min(1, '请填写任课教师（未知可填“未知”）').max(120),
     teachingClass: z.string().trim().max(80).optional(),
     campuses: z.array(z.string().trim()).optional(),

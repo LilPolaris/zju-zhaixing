@@ -27,7 +27,14 @@ const createResourceSchema = z
     externalUrl: z.string().trim().min(1, '请填写网盘或文档外链地址').max(600),
     accessCode: z.string().trim().max(40).optional(),
     accessNote: z.string().trim().max(300).optional(),
-    term: z.string().trim().max(60).optional(),
+    term: z
+      .string()
+      .trim()
+      .regex(
+        /^\d{4}-\d{4}学年(?:秋冬|春夏|秋|冬|春|夏|短)?$/,
+        '请选择规范的适用学年及学期（如 2026-2027学年秋冬）',
+      )
+      .optional(),
     signatureMode: z.enum(['REAL_NAME', 'NICKNAME', 'ANONYMOUS']).default('ANONYMOUS'),
     displayAuthor: z.string().trim().max(60).optional(),
     internalName: z.string().trim().max(60).optional(),

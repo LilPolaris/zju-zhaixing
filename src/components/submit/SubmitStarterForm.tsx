@@ -27,7 +27,11 @@ import {
   type SignatureMode,
   type SourceType,
 } from '@/types/domain';
-import { hasMeaningfulReviewContent, isSafeHttpUrl } from '@/lib/client-utils';
+import {
+  getZjuTermOptions,
+  hasMeaningfulReviewContent,
+  isSafeHttpUrl,
+} from '@/lib/client-utils';
 import { CourseSearchSelect, type CourseOption } from './CourseSearchSelect';
 import { MarkdownEditorWithPreview } from './MarkdownEditorWithPreview';
 import {
@@ -63,13 +67,14 @@ interface ResourceDraftItem {
   accessNote: string;
 }
 
-const TERM_PRESETS = [
-  '2026-2027学年秋冬',
-  '2025-2026学年春夏',
-  '2025-2026学年秋冬',
-  '2025-2026学年短',
-  '2024-2025学年秋冬',
-  '2024-2025学年春夏',
+const SEMESTER_OPTIONS = [
+  { value: '秋冬', label: '秋冬学期' },
+  { value: '春夏', label: '春夏学期' },
+  { value: '秋', label: '秋学期' },
+  { value: '冬', label: '冬学期' },
+  { value: '春', label: '春学期' },
+  { value: '夏', label: '夏学期' },
+  { value: '短', label: '短学期（小学期）' },
 ] as const;
 
 const INITIAL_RATINGS: RatingsState = {
@@ -160,9 +165,18 @@ export function SubmitStarterForm({
     return courses.some((c) => c.code === defaultCourseCode) ? null : defaultCourseCode;
   }, [courses, defaultCourseCode]);
 
+  const { academicYears, quickPresets } = useMemo(() => getZjuTermOptions(), []);
+
   const [courseCode, setCourseCode] = useState(initialCourseCode);
-  const [term, setTerm] = useState<string>(TERM_PRESETS[0]);
-  const [resourceTerm, setResourceTerm] = useState<string>('');
+  const [termYear, setTermYear] = useState<string>('');
+  const [termSemester, setTermSemester] = useState<string>('');
+  const [resourceTermYear, setResourceTermYear] = useState<string>('');
+  const [resourceTermSemester, setResourceTermSemester] = useState<string>('');
+
+  const term = termYear && termSemester ? `${termYear}${termSemester}` : '';
+  const resourceTerm = resourceTermYear
+    ? `${resourceTermYear}${resourceTermSemester}`
+    : '';
 
   useEffect(() => {
     if (defaultCourseCode && courses.some((c) => c.code === defaultCourseCode)) {
@@ -351,8 +365,8 @@ export function SubmitStarterForm({
       setError('请先选择要评价的课程');
       return;
     }
-    if (!term.trim() || term.trim().length < 2) {
-      setError('请填写修读学年及学期');
+    if (!termYear || !termSemester) {
+      setError('请选择修读学年及学期');
       return;
     }
     if (!teacherNamesText.trim()) {
@@ -660,7 +674,8 @@ export function SubmitStarterForm({
         items: succeeded,
       });
       setResourceDrafts([createEmptyResourceDraft()]);
-      setResourceTerm('');
+      setResourceTermYear('');
+      setResourceTermSemester('');
       setInternalName('');
       setInternalStudentId('');
       setInternalContact('');
@@ -971,29 +986,53 @@ export function SubmitStarterForm({
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5 text-[13px]">
                 <span className="block font-medium text-[#16202C]">修读学年及学期 *</span>
-                <input
-                  type="text"
-                  value={term}
-                  onChange={(e) => setTerm(e.target.value)}
-                  required
-                  maxLength={60}
-                  placeholder="例如：2026-2027学年秋冬"
-                  className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    aria-label="修读学年"
+                    value={termYear}
+                    onChange={(e) => setTermYear(e.target.value)}
+                    required
+                    className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#16202C] outline-none focus:border-[#0B5CAD]"
+                  >
+                    <option value="">请选择学年</option>
+                    {academicYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="修读学期"
+                    value={termSemester}
+                    onChange={(e) => setTermSemester(e.target.value)}
+                    required
+                    className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#16202C] outline-none focus:border-[#0B5CAD]"
+                  >
+                    <option value="">请选择学期</option>
+                    {SEMESTER_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {TERM_PRESETS.slice(0, 4).map((preset) => (
+                  {quickPresets.map((preset) => (
                     <button
-                      key={preset}
+                      key={preset.label}
                       type="button"
-                      onClick={() => setTerm(preset)}
+                      onClick={() => {
+                        setTermYear(preset.year);
+                        setTermSemester(preset.semester);
+                      }}
                       className={[
                         'rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors',
-                        term === preset
+                        term === preset.label
                           ? 'border-[#003F88] bg-[#EEF5FD] font-medium text-[#003F88]'
                           : 'border-[#E8ECF1] bg-[#F7F9FB] text-[#647080] hover:text-[#16202C]',
                       ].join(' ')}
                     >
-                      {preset}
+                      {preset.label}
                     </button>
                   ))}
                 </div>
@@ -1615,14 +1654,38 @@ export function SubmitStarterForm({
 
               <div className="space-y-1.5 text-[13px]">
                 <span className="block font-medium text-[#16202C]">适用学年学期（选填）</span>
-                <input
-                  type="text"
-                  value={resourceTerm}
-                  onChange={(e) => setResourceTerm(e.target.value)}
-                  maxLength={60}
-                  placeholder="留空不填，或如：2026-2027学年秋冬"
-                  className="h-10 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    aria-label="适用学年（选填）"
+                    value={resourceTermYear}
+                    onChange={(e) => {
+                      setResourceTermYear(e.target.value);
+                      if (!e.target.value) setResourceTermSemester('');
+                    }}
+                    className="h-10 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#16202C] outline-none focus:border-[#0B5CAD]"
+                  >
+                    <option value="">不限学年</option>
+                    {academicYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="适用学期（选填）"
+                    value={resourceTermSemester}
+                    disabled={!resourceTermYear}
+                    onChange={(e) => setResourceTermSemester(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] text-[#16202C] outline-none focus:border-[#0B5CAD] disabled:bg-[#F7F9FB] disabled:text-[#8C96A4]"
+                  >
+                    <option value="">不限学期</option>
+                    {SEMESTER_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
