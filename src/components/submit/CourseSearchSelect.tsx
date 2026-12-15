@@ -124,6 +124,10 @@ export function CourseSearchSelect({
 
   // 防抖实时联想：清空/单字母/组词中均不请求，失败时自动回退本地目录
   useEffect(() => {
+    // 每次 effect 运行都推进序号，任何早于本轮的响应（含已 resolved 的回调）都会被丢弃
+    const seq = requestSeqRef.current + 1;
+    requestSeqRef.current = seq;
+
     if (!open) return;
 
     if (debounceRef.current) {
@@ -142,8 +146,6 @@ export function CourseSearchSelect({
       return;
     }
 
-    const seq = requestSeqRef.current + 1;
-    requestSeqRef.current = seq;
     setSearching(true);
 
     debounceRef.current = setTimeout(() => {
