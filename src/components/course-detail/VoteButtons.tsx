@@ -9,6 +9,7 @@ interface VoteButtonsProps {
   initialUpvotes: number;
   initialDownvotes: number;
   initialMyVote: 1 | -1 | 0;
+  onVoteChange?: (next: { upvotes: number; downvotes: number; myVote: 1 | -1 | 0 }) => void;
 }
 
 /**
@@ -20,6 +21,7 @@ export function VoteButtons({
   initialUpvotes,
   initialDownvotes,
   initialMyVote,
+  onVoteChange,
 }: VoteButtonsProps) {
   const [upvotes, setUpvotes] = useState(initialUpvotes);
   const [downvotes, setDownvotes] = useState(initialDownvotes);
@@ -48,6 +50,11 @@ export function VoteButtons({
         setUpvotes(data.upvotes);
         setDownvotes(data.downvotes);
         setMyVote(data.myVote);
+        onVoteChange?.({
+          upvotes: data.upvotes,
+          downvotes: data.downvotes,
+          myVote: data.myVote,
+        });
       }
     } catch {
       setErrorMsg('网络异常，请重试');

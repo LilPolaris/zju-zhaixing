@@ -6,10 +6,17 @@ import { isSafeHttpUrl } from '@/lib/security';
 
 const moderateSchema = z
   .object({
-    kind: z.enum(['REVIEW', 'RESOURCE']),
+    kind: z.enum(['REVIEW', 'RESOURCE', 'FEEDBACK']),
     id: z.string().min(1),
-    revisionCount: z.number().int().min(0),
-    action: z.enum(['PUBLISH', 'RETURN', 'REJECT', 'UPDATE', 'REVISE_AND_PUBLISH']),
+    revisionCount: z.number().int().min(0).optional(),
+    action: z.enum([
+      'PUBLISH',
+      'RETURN',
+      'REJECT',
+      'UPDATE',
+      'REVISE_AND_PUBLISH',
+      'RESOLVE',
+    ]),
     reason: z.string().trim().max(2000).optional(),
     // 审核员行内微调/原编号返修字段
     contentMarkdown: z.string().max(40000).optional(),
@@ -21,6 +28,13 @@ const moderateSchema = z
     ackReportIds: z.array(z.string().min(1)).max(200).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.kind !== 'FEEDBACK' && data.revisionCount === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['revisionCount'],
+        message: '缺少稿件版本号',
+      });
+    }
     if ((data.action === 'RETURN' || data.action === 'REJECT') && !data.reason?.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -68,6 +82,36 @@ export async function POST(request: Request) {
     const result = await manuscriptTransaction(async (tx) => {
       const now = new Date();
 
+      if (data.kind === 'FEEDBACK') {
+        const existing = await tx.contentReport.findFirst({
+          where: { id: data.id, targetType: 'SITE_FEEDBACK' },
+        });
+        if (!existing) {
+          throw new Error('NOT_FOUND');
+        }
+        await tx.contentReport.delete({ where: { id: existing.id } });
+        await tx.auditLog.create({
+          data: {
+            actorUserId: null,
+            action: 'FEEDBACK_RESOLVED',
+            targetType: 'SITE_FEEDBACK',
+            targetId: existing.targetId,
+            summary: JSON.stringify({
+              actor: admin.name,
+              ticketId: existing.targetId,
+              category: existing.reason,
+              note: data.reason || null,
+            }),
+          },
+        });
+        return {
+          id: existing.id,
+          manuscriptCode: existing.targetId,
+          status: 'RESOLVED',
+          revisionCount: 0,
+        };
+      }
+
       if (data.kind === 'REVIEW') {
         const existing = await tx.review.findUnique({ where: { id: data.id } });
         if (!existing) {
@@ -110,16 +154,24 @@ export async function POST(request: Request) {
                   : existing.status;
 
         const ackIds = data.ackReportIds ?? [];
-        if (willPublish && ackIds.length > 0) {
+        const hasAck = ackIds.length > 0;
+        if (hasAck) {
           await tx.contentReport.deleteMany({
             where: { targetType: 'REVIEW', targetId: existing.id, id: { in: ackIds } },
           });
         }
-        const remainingReports = willPublish
+        const remainingReports = hasAck
           ? await tx.contentReport.count({
               where: { targetType: 'REVIEW', targetId: existing.id },
             })
           : existing.reportCount;
+
+        const nextReviewComment =
+          data.action === 'RETURN' || data.action === 'REJECT'
+            ? data.reason || null
+            : willPublish || existing.status === 'NEEDS_REVISION'
+              ? null
+              : existing.reviewComment;
 
         const nextRevision = existing.revisionCount + 1;
         const casResult = await tx.review.updateMany({
@@ -129,14 +181,11 @@ export async function POST(request: Request) {
             externalContentUrl: nextUrl,
             externalAccessNote: nextNote,
             status: nextStatus,
-            reviewComment:
-              data.action === 'RETURN' || data.action === 'REJECT'
-                ? data.reason || null
-                : null,
+            reviewComment: nextReviewComment,
             reviewedAt: now,
             publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
             revisionCount: nextRevision,
-            ...(willPublish ? { reportCount: remainingReports } : {}),
+            ...(hasAck ? { reportCount: remainingReports } : {}),
           },
         });
         if (casResult.count === 0) {
@@ -163,6 +212,7 @@ export async function POST(request: Request) {
               status: updated.status,
               revisionCount: updated.revisionCount,
               reason: data.reason,
+              ackedReports: ackIds.length,
             }),
           },
         });
@@ -205,16 +255,24 @@ export async function POST(request: Request) {
                 : existing.status;
 
       const ackIds = data.ackReportIds ?? [];
-      if (willPublish && ackIds.length > 0) {
+      const hasAck = ackIds.length > 0;
+      if (hasAck) {
         await tx.contentReport.deleteMany({
           where: { targetType: 'RESOURCE', targetId: existing.id, id: { in: ackIds } },
         });
       }
-      const remainingReports = willPublish
+      const remainingReports = hasAck
         ? await tx.contentReport.count({
             where: { targetType: 'RESOURCE', targetId: existing.id },
           })
         : existing.reportCount;
+
+      const nextReviewComment =
+        data.action === 'RETURN' || data.action === 'REJECT'
+          ? data.reason || null
+          : willPublish || existing.status === 'NEEDS_REVISION'
+            ? null
+            : existing.reviewComment;
 
       const nextRevision = existing.revisionCount + 1;
       const casResult = await tx.courseResource.updateMany({
@@ -225,13 +283,10 @@ export async function POST(request: Request) {
           accessCode: nextCode,
           accessNote: nextNote,
           status: nextStatus,
-          reviewComment:
-            data.action === 'RETURN' || data.action === 'REJECT'
-              ? data.reason || null
-              : null,
+          reviewComment: nextReviewComment,
           publishedAt: willPublish ? existing.publishedAt ?? now : existing.publishedAt,
           revisionCount: nextRevision,
-          ...(willPublish ? { reportCount: remainingReports } : {}),
+          ...(hasAck ? { reportCount: remainingReports } : {}),
         },
       });
       if (casResult.count === 0) {
@@ -258,6 +313,7 @@ export async function POST(request: Request) {
             status: updated.status,
             revisionCount: updated.revisionCount,
             reason: data.reason,
+            ackedReports: ackIds.length,
           }),
         },
       });

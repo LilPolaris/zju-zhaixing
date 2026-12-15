@@ -120,6 +120,21 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   OTHER: '其他问题',
 };
 
+export type FeedbackCategory =
+  | 'COURSE_CORRECTION'
+  | 'COPYRIGHT_COMPLAINT'
+  | 'PRIVACY_DELETE'
+  | 'BROKEN_RESOURCE'
+  | 'FEATURE_SUGGESTION';
+
+export const FEEDBACK_CATEGORY_LABELS: Record<FeedbackCategory, string> = {
+  COURSE_CORRECTION: '课程勘误',
+  COPYRIGHT_COMPLAINT: '版权与侵权投诉',
+  PRIVACY_DELETE: '隐私删除申请',
+  BROKEN_RESOURCE: '外链失效与资料问题',
+  FEATURE_SUGGESTION: '功能建议',
+};
+
 /** 问卷 A Q23 对应的 8 段引导参考模板 */
 export const REVIEW_TEMPLATE_MARKDOWN = `### 【总体评价】
 适合哪些同学？是否值得选修？主要收获或不足是什么？

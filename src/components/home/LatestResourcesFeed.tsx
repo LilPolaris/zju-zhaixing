@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { IconDownload, IconExternalLink, IconFileText } from '@tabler/icons-react';
+import { formatDateShanghai } from '@/lib/client-utils';
 import {
   RESOURCE_CATEGORY_LABELS,
   type PublicResourceItem,
@@ -22,19 +23,6 @@ const CATEGORY_BADGE_STYLES: Record<ResourceCategory, string> = {
   OTHER: 'border-[#E8ECF1] bg-[#F7F9FB] text-[#647080]',
 };
 
-/** 把 ISO 日期格式化为 2026/12/08 样式；空值返回空串 */
-function formatDate(value: string | null) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-}
-
 export function LatestResourcesFeed({ resources }: { resources: PublicResourceItem[] }) {
   return (
     <section className="space-y-3">
@@ -55,7 +43,7 @@ export function LatestResourcesFeed({ resources }: { resources: PublicResourceIt
       ) : (
         <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-xl border border-[#E8ECF1] bg-white">
           {resources.map((res) => {
-            const publishedDate = formatDate(res.publishedAt);
+            const publishedDate = formatDateShanghai(res.publishedAt, '/');
             const courseFilesHref = `/courses/${res.courseCode}?tab=files`;
             return (
               <article key={res.id} className="px-4 py-3.5">

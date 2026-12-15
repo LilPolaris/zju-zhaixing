@@ -1,25 +1,13 @@
 import Link from 'next/link';
 import { IconThumbDown, IconThumbUp } from '@tabler/icons-react';
+import { formatDateShanghai } from '@/lib/client-utils';
 import type { PublicReviewItem } from '@/types/domain';
 
 /**
  * 前端包 A：src/components/home/LatestReviewsFeed.tsx
- * 任务 2 —— 首页「最新过审评价」动态块
+ * 任务 2 —— 首页「最新发布评价」动态块
  * 数据来源：getHomeData() 返回的 data.latestReviews（最多 6 篇已发布评价，按发布时间倒序）
  */
-
-/** 把 ISO 日期格式化为 2026/12/08 样式；空值返回空串 */
-function formatDate(value: string | null) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-}
 
 /** 粗略剥离 Markdown 符号，截取前 120 字作为摘要 */
 function toPlainSummary(markdown: string | null) {
@@ -40,7 +28,7 @@ export function LatestReviewsFeed({ reviews }: { reviews: PublicReviewItem[] }) 
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-2">
-        <h2 className="text-[16px] font-semibold text-[#16202C]">最新过审评价</h2>
+        <h2 className="text-[16px] font-semibold text-[#16202C]">最新发布评价</h2>
         <Link
           href="/courses"
           className="text-[12.5px] font-medium text-[#0B5CAD] hover:underline"
@@ -57,7 +45,7 @@ export function LatestReviewsFeed({ reviews }: { reviews: PublicReviewItem[] }) 
         <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-xl border border-[#E8ECF1] bg-white">
           {reviews.map((review) => {
             const summary = toPlainSummary(review.contentMarkdown);
-            const publishedDate = formatDate(review.publishedAt);
+            const publishedDate = formatDateShanghai(review.publishedAt, '/');
             return (
               <article key={review.id} className="px-4 py-3.5">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

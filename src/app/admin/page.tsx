@@ -159,6 +159,41 @@ export default async function AdminPage({
     reportsByKey.set(key, list);
   }
 
+  const siteFeedbacks = activeReports
+    .filter((rep) => rep.targetType === 'SITE_FEEDBACK')
+    .map((rep) => {
+      let content = rep.detail ?? '';
+      let reference: string | null = null;
+      let contact: string | null = null;
+      if (rep.detail) {
+        try {
+          const parsed = JSON.parse(rep.detail) as {
+            content?: unknown;
+            reference?: unknown;
+            contact?: unknown;
+          };
+          if (typeof parsed.content === 'string') content = parsed.content;
+          if (typeof parsed.reference === 'string' && parsed.reference.trim()) {
+            reference = parsed.reference.trim();
+          }
+          if (typeof parsed.contact === 'string' && parsed.contact.trim()) {
+            contact = parsed.contact.trim();
+          }
+        } catch {
+          content = rep.detail;
+        }
+      }
+      return {
+        id: rep.id,
+        ticketId: rep.targetId,
+        category: rep.reason,
+        content,
+        reference,
+        contact,
+        createdAt: rep.createdAt.toISOString(),
+      };
+    });
+
   const moderationMode = getModerationMode();
 
   return (
@@ -207,33 +242,60 @@ export default async function AdminPage({
 
       <AdminQueueClient
         lookupCode={lookupCode}
-        reviews={allReviews.map((item) => ({
-          id: item.id,
-          manuscriptCode: item.manuscriptCode,
-          courseCode: item.course.code,
-          courseName: item.course.name,
-          term: item.term,
-          teacherNamesText: item.teacherNamesText,
-          signatureMode: item.signatureMode,
-          displayAuthor: item.displayAuthor,
-          rewardEligible: item.rewardEligible,
-          internalName: item.internalName,
-          internalStudentId: item.internalStudentId,
-          internalContact: item.internalContact,
-          submissionMode: item.submissionMode,
-          contentMarkdown: item.contentMarkdown,
-          externalContentUrl: item.externalContentUrl,
-          externalAccessNote: item.externalAccessNote,
-          sourceType: item.sourceType,
-          sourceUrlOrCitation: item.sourceUrlOrCitation,
-          status: item.status,
-          revisionCount: item.revisionCount,
-          reportCount: (reportsByKey.get(`REVIEW:${item.id}`) ?? []).length,
-          reports: reportsByKey.get(`REVIEW:${item.id}`) ?? [],
-          reviewComment: item.reviewComment,
-          createdAt: item.createdAt.toISOString(),
-          publishedAt: item.publishedAt ? item.publishedAt.toISOString() : null,
-        }))}
+        feedbacks={siteFeedbacks}
+        reviews={allReviews.map((item) => {
+          const parseJsonStringArray = (raw: string): string[] => {
+            try {
+              const parsed = JSON.parse(raw);
+              return Array.isArray(parsed)
+                ? parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+                : [];
+            } catch {
+              return [];
+            }
+          };
+          return {
+            id: item.id,
+            manuscriptCode: item.manuscriptCode,
+            courseCode: item.course.code,
+            courseName: item.course.name,
+            term: item.term,
+            teacherNamesText: item.teacherNamesText,
+            teachingClass: item.teachingClass,
+            campuses: parseJsonStringArray(item.campusesJson),
+            campusOther: item.campusOther,
+            enrollmentRole: item.enrollmentRole,
+            enrollmentRoleOther: item.enrollmentRoleOther,
+            signatureMode: item.signatureMode,
+            displayAuthor: item.displayAuthor,
+            rewardEligible: item.rewardEligible,
+            internalName: item.internalName,
+            internalStudentId: item.internalStudentId,
+            internalContact: item.internalContact,
+            submissionMode: item.submissionMode,
+            contentMarkdown: item.contentMarkdown,
+            externalContentUrl: item.externalContentUrl,
+            externalAccessNote: item.externalAccessNote,
+            recommendedResources: item.recommendedResources,
+            tags: parseJsonStringArray(item.tagsJson),
+            ratingRecommend: item.ratingRecommend,
+            ratingDifficulty: item.ratingDifficulty,
+            ratingWorkload: item.ratingWorkload,
+            ratingExam: item.ratingExam,
+            ratingGain: item.ratingGain,
+            sourceType: item.sourceType,
+            sourceUrlOrCitation: item.sourceUrlOrCitation,
+            sourceAttributionNote: item.sourceAttributionNote,
+            internalNote: item.internalNote,
+            status: item.status,
+            revisionCount: item.revisionCount,
+            reportCount: (reportsByKey.get(`REVIEW:${item.id}`) ?? []).length,
+            reports: reportsByKey.get(`REVIEW:${item.id}`) ?? [],
+            reviewComment: item.reviewComment,
+            createdAt: item.createdAt.toISOString(),
+            publishedAt: item.publishedAt ? item.publishedAt.toISOString() : null,
+          };
+        })}
         resources={allResources.map((res) => ({
           id: res.id,
           manuscriptCode: res.manuscriptCode,

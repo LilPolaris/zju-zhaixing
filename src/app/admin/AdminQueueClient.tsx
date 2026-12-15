@@ -2,17 +2,23 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { isSafeHttpUrl } from '@/lib/client-utils';
+import { formatDateShanghai, isSafeHttpUrl } from '@/lib/client-utils';
 import {
+  ENROLLMENT_ROLE_LABELS,
+  FEEDBACK_CATEGORY_LABELS,
   REPORT_REASON_LABELS,
   RESOURCE_CATEGORY_LABELS,
   REVIEW_STATUS_LABELS,
   SIGNATURE_MODE_LABELS,
+  SOURCE_TYPE_LABELS,
   SUBMISSION_MODE_LABELS,
+  type EnrollmentRole,
+  type FeedbackCategory,
   type ReportReason,
   type ResourceCategory,
   type ReviewStatus,
   type SignatureMode,
+  type SourceType,
   type SubmissionMode,
 } from '@/types/domain';
 
@@ -30,6 +36,11 @@ export interface AdminReviewItem {
   courseName: string;
   term: string;
   teacherNamesText: string;
+  teachingClass: string | null;
+  campuses: string[];
+  campusOther: string | null;
+  enrollmentRole: string | null;
+  enrollmentRoleOther: string | null;
   signatureMode: string;
   displayAuthor: string | null;
   rewardEligible: boolean;
@@ -40,8 +51,17 @@ export interface AdminReviewItem {
   contentMarkdown: string | null;
   externalContentUrl: string | null;
   externalAccessNote: string | null;
+  recommendedResources: string | null;
+  tags: string[];
+  ratingRecommend: number | null;
+  ratingDifficulty: number | null;
+  ratingWorkload: number | null;
+  ratingExam: number | null;
+  ratingGain: number | null;
   sourceType: string;
   sourceUrlOrCitation: string | null;
+  sourceAttributionNote: string | null;
+  internalNote: string | null;
   status: string;
   revisionCount: number;
   reportCount: number;
@@ -77,17 +97,34 @@ export interface AdminResourceItem {
   publishedAt: string | null;
 }
 
+export interface AdminFeedbackItem {
+  id: string;
+  ticketId: string;
+  category: string;
+  content: string;
+  reference: string | null;
+  contact: string | null;
+  createdAt: string;
+}
+
 interface Props {
   lookupCode?: string;
   reviews: AdminReviewItem[];
   resources: AdminResourceItem[];
+  feedbacks?: AdminFeedbackItem[];
 }
 
-export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props) {
+export function AdminQueueClient({
+  lookupCode = '',
+  reviews,
+  resources,
+  feedbacks = [],
+}: Props) {
   const router = useRouter();
-  const [filter, setFilter] = useState<'QUEUE' | 'REPORTED' | 'REVISION' | 'PUBLISHED'>(
+  const [filter, setFilter] = useState<'QUEUE' | 'REPORTED' | 'REVISION' | 'PUBLISHED' | 'FEEDBACK'>(
     lookupCode ? 'PUBLISHED' : 'QUEUE',
   );
+  const [resolveNotes, setResolveNotes] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState(lookupCode);
   const [directCode, setDirectCode] = useState(lookupCode);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -244,6 +281,20 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
               resources.filter((r) => r.status === 'PUBLISHED').length}
             ）
           </button>
+          <button
+            type="button"
+            onClick={() => setFilter('FEEDBACK')}
+            className={[
+              'rounded-md px-3 py-1.5 font-medium transition-colors',
+              filter === 'FEEDBACK'
+                ? 'bg-white text-[#D13D38] shadow-xs'
+                : feedbacks.length > 0
+                  ? 'font-semibold text-[#D13D38] hover:text-[#B42318]'
+                  : 'text-[#647080] hover:text-[#16202C]',
+            ].join(' ')}
+          >
+            站内反馈 / 投诉（{feedbacks.length}）
+          </button>
         </div>
 
         <input
@@ -306,6 +357,135 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
         )}
       </div>
 
+      {feedbacks.length > 0 && filter !== 'FEEDBACK' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5C2C0] bg-[#FCECEB]/80 px-4 py-3 text-[13px] text-[#A82723]">
+          <span>
+            收到 <strong>{feedbacks.length}</strong> 条来自「关于页」的待处理反馈 / 投诉（含课程勘误、版权投诉或隐私删除申请）。
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilter('FEEDBACK')}
+            className="rounded-lg bg-[#D13D38] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#B42318]"
+          >
+            立即查看处理 →
+          </button>
+        </div>
+      )}
+
+      {filter === 'FEEDBACK' ? (
+        <section className="rounded-xl border border-[#E8ECF1] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E8ECF1] px-5 py-3.5">
+            <h2 className="text-[15px] font-semibold text-[#16202C]">
+              站内反馈 / 投诉收件箱（{feedbacks.length}）
+            </h2>
+            <span className="text-[12px] text-[#647080]">
+              来自前台「关于页」在线表单，处理完成后点击结案并记入审计日志
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#F0F2F5]">
+            {feedbacks.length === 0 ? (
+              <div className="px-5 py-10 text-center text-[13px] text-[#8C96A4]">
+                当前没有待处理的站内反馈或投诉。
+              </div>
+            ) : (
+              feedbacks.map((fb) => {
+                const matchedCode = fb.reference?.match(/ZX-(?:FILE-)?\d{4}-\d{4}/i)?.[0];
+                return (
+                  <div key={fb.id} className="space-y-3 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[12.5px] font-bold text-[#003F88]">
+                          {fb.ticketId}
+                        </span>
+                        <span
+                          className={[
+                            'rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                            fb.category === 'COPYRIGHT_COMPLAINT' ||
+                            fb.category === 'PRIVACY_DELETE'
+                              ? 'border-[#F5C2C0] bg-[#FCECEB] text-[#D13D38]'
+                              : 'border-[#D6E6F8] bg-[#EEF5FD] text-[#003F88]',
+                          ].join(' ')}
+                        >
+                          {FEEDBACK_CATEGORY_LABELS[fb.category as FeedbackCategory] ??
+                            fb.category}
+                        </span>
+                        <span className="font-mono text-[11.5px] text-[#8C96A4]">
+                          {formatDateShanghai(fb.createdAt)}
+                        </span>
+                      </div>
+                      {matchedCode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const code = matchedCode.toUpperCase();
+                            setDirectCode(code);
+                            setSearchQuery(code);
+                            setFilter('PUBLISHED');
+                            router.push(`/admin?code=${encodeURIComponent(code)}`);
+                          }}
+                          className="rounded-md border border-[#D6E6F8] bg-[#EEF5FD] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#003F88] hover:bg-[#D6E6F8]"
+                        >
+                          直达稿号 {matchedCode.toUpperCase()}
+                        </button>
+                      )}
+                    </div>
+
+                    {fb.reference && (
+                      <div className="break-all text-[12.5px] text-[#424D5C]">
+                        <span className="font-medium text-[#16202C]">涉及对象 / 链接：</span>
+                        {fb.reference}
+                      </div>
+                    )}
+
+                    <div className="whitespace-pre-wrap break-words rounded-lg border border-[#F0F2F5] bg-[#F7F9FB] p-3 text-[13px] leading-relaxed text-[#16202C]">
+                      {fb.content}
+                    </div>
+
+                    <div className="text-[12px] text-[#424D5C]">
+                      <span className="font-medium text-[#16202C]">
+                        提交人联系方式（仅后台可见）：
+                      </span>
+                      {fb.contact || '未留联系方式'}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={resolveNotes[fb.id] ?? ''}
+                        onChange={(e) =>
+                          setResolveNotes((prev) => ({ ...prev, [fb.id]: e.target.value }))
+                        }
+                        placeholder="选填处理备注（将记录至审计日志，如：已下架对应稿件 / 已勘误学分）"
+                        className="h-8 min-w-[240px] flex-1 rounded-md border border-[#D5DCE4] bg-white px-2.5 text-[12.5px]"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyId === fb.id}
+                        onClick={() =>
+                          submitAction(
+                            {
+                              kind: 'FEEDBACK',
+                              id: fb.id,
+                              action: 'RESOLVE',
+                              reason: (resolveNotes[fb.id] ?? '').trim() || undefined,
+                            },
+                            fb.id,
+                          )
+                        }
+                        className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
+                      >
+                        标记已处理（结案）
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      ) : (
+        <>
       {/* 课程评价审核列表 */}
       <section className="rounded-xl border border-[#E8ECF1] bg-white">
         <div className="flex items-center justify-between border-b border-[#E8ECF1] px-5 py-3.5">
@@ -376,6 +556,88 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                           )}
                         </span>
                       </div>
+                      {/* 前台公开扩展字段与转载/评分预览 */}
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-[#647080]">
+                        <span>
+                          来源：{SOURCE_TYPE_LABELS[item.sourceType as SourceType] ?? item.sourceType}
+                        </span>
+                        {item.teachingClass && <span>教学班：{item.teachingClass}</span>}
+                        {(item.campuses.length > 0 || item.campusOther) && (
+                          <span>
+                            校区：
+                            {[
+                              ...item.campuses,
+                              item.campusOther ? `其他：${item.campusOther}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </span>
+                        )}
+                        {item.enrollmentRole && (
+                          <span>
+                            修读身份：
+                            {ENROLLMENT_ROLE_LABELS[item.enrollmentRole as EnrollmentRole] ??
+                              item.enrollmentRole}
+                            {item.enrollmentRoleOther ? `（${item.enrollmentRoleOther}）` : ''}
+                          </span>
+                        )}
+                        {[
+                          item.ratingRecommend != null ? `推荐 ${item.ratingRecommend}` : null,
+                          item.ratingGain != null ? `收获 ${item.ratingGain}` : null,
+                          item.ratingDifficulty != null ? `难度 ${item.ratingDifficulty}` : null,
+                          item.ratingWorkload != null ? `作业 ${item.ratingWorkload}` : null,
+                          item.ratingExam != null ? `考核 ${item.ratingExam}` : null,
+                        ].filter(Boolean).length > 0 && (
+                          <span className="font-mono text-[#424D5C]">
+                            评分：
+                            {[
+                              item.ratingRecommend != null ? `推荐${item.ratingRecommend}` : null,
+                              item.ratingGain != null ? `收获${item.ratingGain}` : null,
+                              item.ratingDifficulty != null ? `难度${item.ratingDifficulty}` : null,
+                              item.ratingWorkload != null ? `作业${item.ratingWorkload}` : null,
+                              item.ratingExam != null ? `考核${item.ratingExam}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </span>
+                        )}
+                        {item.tags.length > 0 && (
+                          <span>标签：{item.tags.join('、')}</span>
+                        )}
+                      </div>
+                      {(item.sourceUrlOrCitation || item.sourceAttributionNote) && (
+                        <div className="rounded-md border border-[#E8ECF1] bg-[#F7F9FB] px-2.5 py-1.5 text-[12px] text-[#424D5C]">
+                          {item.sourceUrlOrCitation && (
+                            <div className="break-all">
+                              <span className="font-medium text-[#16202C]">转载出处/链接：</span>
+                              {isSafeHttpUrl(item.sourceUrlOrCitation) ? (
+                                <a
+                                  href={item.sourceUrlOrCitation}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[#0B5CAD] underline"
+                                >
+                                  {item.sourceUrlOrCitation}
+                                </a>
+                              ) : (
+                                item.sourceUrlOrCitation
+                              )}
+                            </div>
+                          )}
+                          {item.sourceAttributionNote && (
+                            <div className="break-words">
+                              <span className="font-medium text-[#16202C]">原作者与署名说明：</span>
+                              {item.sourceAttributionNote}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {item.internalNote && (
+                        <div className="rounded-md border border-[#D6E6F8] bg-[#EEF5FD]/70 px-2.5 py-1.5 text-[12px] text-[#003F88]">
+                          <span className="font-semibold">作者给编委会的内部备注（仅后台可见）：</span>
+                          <span className="break-words">{item.internalNote}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -485,7 +747,9 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                             }
                             className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
                           >
-                            仅保存修改（回待审）
+                            {item.status === 'NEEDS_REVISION'
+                              ? '保存修改并重新送审'
+                              : '仅保存修改（保持当前状态）'}
                           </button>
                         )}
                         <button
@@ -525,8 +789,18 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                           )}
                         </div>
                       ) : (
-                        <div className="max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
-                          {item.contentMarkdown || '（正文为空）'}
+                          <div className="max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+                            {item.contentMarkdown || '（正文为空）'}
+                          </div>
+                        )}
+                      {item.recommendedResources && (
+                        <div className="mt-2.5 border-t border-[#E8ECF1] pt-2.5">
+                          <div className="text-[12px] font-medium text-[#003F88]">
+                            随附推荐资料（公开展示）：
+                          </div>
+                          <div className="mt-1 whitespace-pre-wrap break-all text-[12.5px] text-[#424D5C]">
+                            {item.recommendedResources}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -557,6 +831,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                               revisionCount: item.revisionCount,
                               action: 'RETURN',
                               reason: returnReason.trim(),
+                              ackReportIds: item.reports.map((rep) => rep.id),
                             },
                             item.id,
                           )
@@ -576,6 +851,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                               revisionCount: item.revisionCount,
                               action: 'REJECT',
                               reason: returnReason.trim(),
+                              ackReportIds: item.reports.map((rep) => rep.id),
                             },
                             item.id,
                           )
@@ -621,7 +897,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                           通过并发布
                         </button>
                       )}
-                      {item.status === 'PUBLISHED' && item.reports.length > 0 && (
+                      {item.reports.length > 0 && (
                         <button
                           type="button"
                           disabled={busyId === item.id}
@@ -631,7 +907,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                                 kind: 'REVIEW',
                                 id: item.id,
                                 revisionCount: item.revisionCount,
-                                action: 'PUBLISH',
+                                action: item.status === 'PUBLISHED' ? 'PUBLISH' : 'UPDATE',
                                 ackReportIds: item.reports.map((rep) => rep.id),
                               },
                               item.id,
@@ -639,7 +915,9 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                           }
                           className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
                         >
-                          确认无违规（标记已核）
+                          {item.status === 'PUBLISHED'
+                            ? '确认无违规（标记已核）'
+                            : '结案举报（保持当前状态）'}
                         </button>
                       )}
                       <button
@@ -838,6 +1116,32 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                         >
                           {res.status === 'PUBLISHED' ? '保存线上修改' : '保存修改并发布'}
                         </button>
+                        {res.status !== 'PUBLISHED' && (
+                          <button
+                            type="button"
+                            disabled={busyId === res.id}
+                            onClick={() =>
+                              submitAction(
+                                {
+                                  kind: 'RESOURCE',
+                                  id: res.id,
+                                  revisionCount: res.revisionCount,
+                                  action: 'UPDATE',
+                                  title: draft.title,
+                                  externalUrl: draft.externalUrl,
+                                  accessCode: draft.accessCode,
+                                  accessNote: draft.accessNote,
+                                },
+                                res.id,
+                              )
+                            }
+                            className="h-8 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[12.5px] text-[#424D5C] hover:bg-[#F7F9FB]"
+                          >
+                            {res.status === 'NEEDS_REVISION'
+                              ? '保存修改并重新送审'
+                              : '仅保存修改（保持当前状态）'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
@@ -900,6 +1204,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                               revisionCount: res.revisionCount,
                               action: 'RETURN',
                               reason: returnReason.trim(),
+                              ackReportIds: res.reports.map((rep) => rep.id),
                             },
                             res.id,
                           )
@@ -919,6 +1224,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                               revisionCount: res.revisionCount,
                               action: 'REJECT',
                               reason: returnReason.trim(),
+                              ackReportIds: res.reports.map((rep) => rep.id),
                             },
                             res.id,
                           )
@@ -963,7 +1269,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                           通过并发布
                         </button>
                       )}
-                      {res.status === 'PUBLISHED' && res.reports.length > 0 && (
+                      {res.reports.length > 0 && (
                         <button
                           type="button"
                           disabled={busyId === res.id}
@@ -973,7 +1279,7 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                                 kind: 'RESOURCE',
                                 id: res.id,
                                 revisionCount: res.revisionCount,
-                                action: 'PUBLISH',
+                                action: res.status === 'PUBLISHED' ? 'PUBLISH' : 'UPDATE',
                                 ackReportIds: res.reports.map((rep) => rep.id),
                               },
                               res.id,
@@ -981,7 +1287,9 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
                           }
                           className="h-8 rounded-lg bg-[#168A5C] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#12734C] disabled:opacity-60"
                         >
-                          确认无违规（标记已核）
+                          {res.status === 'PUBLISHED'
+                            ? '确认无违规（标记已核）'
+                            : '结案举报（保持当前状态）'}
                         </button>
                       )}
                       <button
@@ -1020,6 +1328,8 @@ export function AdminQueueClient({ lookupCode = '', reviews, resources }: Props)
           )}
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

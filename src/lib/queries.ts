@@ -155,12 +155,16 @@ export async function getShellMeta(): Promise<{
   totalCourses: number;
   pendingReviews: number;
 }> {
-  const [totalCourses, pendingReviews, pendingResources] = await Promise.all([
+  const [totalCourses, pendingReviews, pendingResources, pendingFeedbacks] = await Promise.all([
     prisma.course.count(),
     prisma.review.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
     prisma.courseResource.count({ where: { status: { in: ['PENDING', 'STAGED'] } } }),
+    prisma.contentReport.count({ where: { targetType: 'SITE_FEEDBACK' } }),
   ]);
-  return { totalCourses, pendingReviews: pendingReviews + pendingResources };
+  return {
+    totalCourses,
+    pendingReviews: pendingReviews + pendingResources + pendingFeedbacks,
+  };
 }
 
 /**

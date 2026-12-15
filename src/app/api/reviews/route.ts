@@ -7,8 +7,10 @@ import {
   evaluateReviewModeration,
   isRewardIdentityCollectionEnabled,
 } from '@/lib/moderation';
+import { hasMeaningfulReviewContent } from '@/lib/client-utils';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
+import { REVIEW_TEMPLATE_MARKDOWN } from '@/types/domain';
 
 const nullableScore = z.number().int().min(1).max(5).nullable().optional();
 
@@ -88,12 +90,20 @@ const createReviewSchema = z
         message: '转载链接仅支持 http:// 或 https:// 协议',
       });
     }
-    if (data.submissionMode === 'INLINE_TEXT' && !data.contentMarkdown?.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['contentMarkdown'],
-        message: '选择直接填写正文时，正文不能为空',
-      });
+    if (data.submissionMode === 'INLINE_TEXT') {
+      if (!data.contentMarkdown?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['contentMarkdown'],
+          message: '选择直接填写正文时，正文不能为空',
+        });
+      } else if (!hasMeaningfulReviewContent(data.contentMarkdown, REVIEW_TEMPLATE_MARKDOWN)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['contentMarkdown'],
+          message: '请填写真实的课程评价内容，不要直接提交未修改的参考模板',
+        });
+      }
     }
     if (data.submissionMode === 'DOCUMENT_FILE') {
       ctx.addIssue({

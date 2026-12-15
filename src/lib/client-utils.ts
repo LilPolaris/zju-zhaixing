@@ -60,3 +60,47 @@ export async function copyTextWithFallback(text: string): Promise<boolean> {
   }
   return false;
 }
+
+/**
+ * 按东八区（Asia/Shanghai）格式化 ISO 日期，避免北京时间凌晨日期偏移一天
+ */
+export function formatDateShanghai(
+  value: string | null | undefined,
+  separator: '-' | '/' = '-',
+): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === 'year')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  const day = parts.find((p) => p.type === 'day')?.value;
+  if (!year || !month || !day) return '';
+  return `${year}${separator}${month}${separator}${day}`;
+}
+
+/**
+ * 校验课程评价正文是否包含除 8 段引导参考模板外的有效内容
+ */
+export function hasMeaningfulReviewContent(
+  markdown: string | null | undefined,
+  templateMarkdown: string,
+): boolean {
+  if (!markdown) return false;
+  const templateLines = new Set(
+    templateMarkdown
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean),
+  );
+  const userLines = markdown
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !templateLines.has(line));
+  return userLines.join('').length > 0;
+}

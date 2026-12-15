@@ -17,6 +17,7 @@ import {
   COURSE_FEATURE_TAGS,
   ENROLLMENT_ROLE_LABELS,
   RESOURCE_CATEGORY_LABELS,
+  REVIEW_TEMPLATE_MARKDOWN,
   SIGNATURE_MODE_LABELS,
   SOURCE_TYPE_LABELS,
   type CreateResourceResponse,
@@ -26,7 +27,7 @@ import {
   type SignatureMode,
   type SourceType,
 } from '@/types/domain';
-import { isSafeHttpUrl } from '@/lib/client-utils';
+import { hasMeaningfulReviewContent, isSafeHttpUrl } from '@/lib/client-utils';
 import { CourseSearchSelect, type CourseOption } from './CourseSearchSelect';
 import { MarkdownEditorWithPreview } from './MarkdownEditorWithPreview';
 import {
@@ -42,6 +43,7 @@ interface SubmitStarterFormProps {
   defaultCourseCode?: string;
   defaultMode?: 'review' | 'files';
   rewardCollectionEnabled?: boolean;
+  moderationMode?: 'auto' | 'manual';
 }
 
 interface AttachedRecommendedResource {
@@ -62,12 +64,12 @@ interface ResourceDraftItem {
 }
 
 const TERM_PRESETS = [
-  '2025-2026学年秋冬',
+  '2026-2027学年秋冬',
   '2025-2026学年春夏',
+  '2025-2026学年秋冬',
   '2025-2026学年短',
   '2024-2025学年秋冬',
   '2024-2025学年春夏',
-  '2023-2024学年秋冬',
 ] as const;
 
 const INITIAL_RATINGS: RatingsState = {
@@ -131,6 +133,7 @@ export function SubmitStarterForm({
   defaultCourseCode,
   defaultMode = 'review',
   rewardCollectionEnabled = true,
+  moderationMode = 'auto',
 }: SubmitStarterFormProps) {
   const formTopRef = useRef<HTMLDivElement>(null);
   const ratingsSectionRef = useRef<HTMLElement>(null);
@@ -144,16 +147,22 @@ export function SubmitStarterForm({
   // 蜜罐（正常用户不可见、不填写）
   const [honeypot, setHoneypot] = useState('');
 
-  // 共用课程与学期
+  // 仅当深链接课程号有效时预选，避免默认选中第一门课导致误投
   const initialCourseCode = useMemo(() => {
     if (defaultCourseCode && courses.some((c) => c.code === defaultCourseCode)) {
       return defaultCourseCode;
     }
-    return courses[0]?.code ?? '';
+    return '';
+  }, [courses, defaultCourseCode]);
+
+  const invalidDefaultCourseCode = useMemo(() => {
+    if (!defaultCourseCode) return null;
+    return courses.some((c) => c.code === defaultCourseCode) ? null : defaultCourseCode;
   }, [courses, defaultCourseCode]);
 
   const [courseCode, setCourseCode] = useState(initialCourseCode);
   const [term, setTerm] = useState<string>(TERM_PRESETS[0]);
+  const [resourceTerm, setResourceTerm] = useState<string>('');
 
   useEffect(() => {
     if (defaultCourseCode && courses.some((c) => c.code === defaultCourseCode)) {
@@ -166,13 +175,14 @@ export function SubmitStarterForm({
     [courses, courseCode],
   );
 
-  // 共用署名与内部核对信息
+  // 署名与内部核对信息；评价与资料的授权确认严格独立
   const [signatureMode, setSignatureMode] = useState<SignatureMode>('NICKNAME');
   const [displayAuthor, setDisplayAuthor] = useState('');
   const [internalName, setInternalName] = useState('');
   const [internalStudentId, setInternalStudentId] = useState('');
   const [internalContact, setInternalContact] = useState('');
-  const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [reviewRightsConfirmed, setReviewRightsConfirmed] = useState(false);
+  const [filesRightsConfirmed, setFilesRightsConfirmed] = useState(false);
   const [courseSwitchNotice, setCourseSwitchNotice] = useState<string | null>(null);
 
   // 评价专属字段
@@ -232,9 +242,21 @@ export function SubmitStarterForm({
   }, [error, showRatingValidation]);
 
   const switchTab = (tab: 'review' | 'files') => {
+    if (submitting) return;
     setActiveTab(tab);
     setError(null);
-    setSuccessInfo(null);
+  };
+
+  const handleSignatureModeChange = (nextMode: SignatureMode) => {
+    if (nextMode === signatureMode) return;
+    setSignatureMode(nextMode);
+    setReviewRightsConfirmed(false);
+    setFilesRightsConfirmed(false);
+    if (nextMode === 'ANONYMOUS') {
+      setInternalName('');
+      setInternalStudentId('');
+      setInternalContact('');
+    }
   };
 
   const handleToggleTeacher = (name: string) => {
@@ -262,25 +284,42 @@ export function SubmitStarterForm({
     });
   };
 
-  /** 切换关联课程时清理上一门课的专属修读信息与授权勾选，保留署名偏好且不静默清空正文 */
+  /** 切换关联课程时清理上一门课的专属修读信息与双表单授权勾选，不静默清空已写草稿并给出明确提示 */
   const handleCourseChange = (nextCode: string) => {
-    if (nextCode === courseCode) return;
+    if (submitting || nextCode === courseCode) return;
+    const prevCourseCode = courseCode;
     setCourseCode(nextCode);
     setTeacherNamesText('');
     setTeachingClass('');
+    setSelectedCampuses([]);
+    setOtherCampusEnabled(false);
+    setCampusOther('');
+    setEnrollmentRole('');
+    setEnrollmentRoleOther('');
     setFinalGrade('');
     setRatings(INITIAL_RATINGS);
     setSelectedTags([]);
     setShowRatingValidation(false);
-    setRightsConfirmed(false);
+    setReviewRightsConfirmed(false);
+    setFilesRightsConfirmed(false);
 
-    const hasDraftBody =
-      contentMarkdown.trim().length > 0 || externalContentUrl.trim().length > 0;
-    if (hasDraftBody) {
+    const hasReviewDraft =
+      contentMarkdown.trim().length > 0 ||
+      externalContentUrl.trim().length > 0 ||
+      attachedResources.some((item) => item.title.trim() || item.externalUrl.trim());
+    const hasResourceDraft = resourceDrafts.some(
+      (item) =>
+        item.title.trim() ||
+        item.externalUrl.trim() ||
+        item.accessCode.trim() ||
+        item.accessNote.trim(),
+    );
+
+    if (prevCourseCode && (hasReviewDraft || hasResourceDraft)) {
       const nextCourse = courses.find((c) => c.code === nextCode);
       const label = nextCourse ? `${nextCourse.code} ${nextCourse.name}` : nextCode;
       setCourseSwitchNotice(
-        `已切换课程为 ${label}，并重置教师、打分、标签与授权勾选；请核对已填正文或外链是否属于当前课程后再重新勾选授权。`,
+        `已切换课程为 ${label}，并重置原课程的教师、校区、修读身份、打分、标签与授权勾选；请核对已填评价正文、附带资料或外链草稿是否属于当前课程后再重新勾选授权。`,
       );
     } else {
       setCourseSwitchNotice(null);
@@ -335,9 +374,15 @@ export function SubmitStarterForm({
       return;
     }
 
-    if (submissionMode === 'INLINE_TEXT' && !contentMarkdown.trim()) {
-      setError('选择直接填写正文时，正文内容不能为空');
-      return;
+    if (submissionMode === 'INLINE_TEXT') {
+      if (!contentMarkdown.trim()) {
+        setError('选择直接填写正文时，正文内容不能为空');
+        return;
+      }
+      if (!hasMeaningfulReviewContent(contentMarkdown, REVIEW_TEMPLATE_MARKDOWN)) {
+        setError('请填写真实的课程评价内容，不要直接提交未修改的 8 段参考模板');
+        return;
+      }
     }
     if (submissionMode === 'EXTERNAL_LINK') {
       if (!externalContentUrl.trim()) {
@@ -350,9 +395,18 @@ export function SubmitStarterForm({
       }
     }
 
-    for (const item of attachedResources) {
+    for (let idx = 0; idx < attachedResources.length; idx += 1) {
+      const item = attachedResources[idx];
+      if (
+        (item.accessCode.trim() || item.accessNote.trim()) &&
+        !item.title.trim() &&
+        !item.externalUrl.trim()
+      ) {
+        setError(`第 ${idx + 1} 条附带推荐资料缺少名称和外链地址，请补充完整或删除该条`);
+        return;
+      }
       if (item.externalUrl.trim() && !isSafeHttpUrl(item.externalUrl)) {
-        setError(`附带推荐资料「${item.title || '未命名'}」的外链地址必须以 http:// 或 https:// 开头`);
+        setError(`附带推荐资料「${item.title || `第 ${idx + 1} 条`}」的外链地址必须以 http:// 或 https:// 开头`);
         return;
       }
     }
@@ -361,7 +415,7 @@ export function SubmitStarterForm({
       setError('选择实名或昵称署名时，必须填写公开显示的署名');
       return;
     }
-    if (!rightsConfirmed) {
+    if (!reviewRightsConfirmed) {
       setError('请先勾选内容使用授权与隐私自查确认声明');
       return;
     }
@@ -432,7 +486,7 @@ export function SubmitStarterForm({
             submissionMode === 'EXTERNAL_LINK' ? combinedExternalAccessNote || undefined : undefined,
           recommendedResources: formatAttachedResourcesMarkdown(attachedResources),
           tags: selectedTags.length > 0 ? selectedTags : undefined,
-          rightsConfirmed,
+          rightsConfirmed: reviewRightsConfirmed,
           internalNote: internalNote.trim() || undefined,
         }),
       });
@@ -447,7 +501,7 @@ export function SubmitStarterForm({
       const hasInternalContact = Boolean(
         rewardCollectionEnabled &&
           signatureMode !== 'ANONYMOUS' &&
-          (internalName.trim() || internalStudentId.trim() || internalContact.trim()),
+          internalContact.trim(),
       );
       setSuccessInfo({
         kind: 'review',
@@ -465,9 +519,14 @@ export function SubmitStarterForm({
         ],
       });
 
-      // 清空本次课程专属字段、正文与打分，保留可复用的署名偏好，方便继续写下一篇
+      // 清空本次课程专属字段、内部核奖信息、正文与打分
       setTeacherNamesText('');
       setTeachingClass('');
+      setSelectedCampuses([]);
+      setOtherCampusEnabled(false);
+      setCampusOther('');
+      setEnrollmentRole('');
+      setEnrollmentRoleOther('');
       setFinalGrade('');
       setRatings(INITIAL_RATINGS);
       setSelectedTags([]);
@@ -481,7 +540,10 @@ export function SubmitStarterForm({
       setExternalAccessNote('');
       setAttachedResources([]);
       setInternalNote('');
-      setRightsConfirmed(false);
+      setInternalName('');
+      setInternalStudentId('');
+      setInternalContact('');
+      setReviewRightsConfirmed(false);
       setCourseSwitchNotice(null);
     } catch {
       setError('网络请求失败，请检查网络连接后重试');
@@ -520,7 +582,7 @@ export function SubmitStarterForm({
       setError('选择实名或昵称署名时，必须填写公开显示的署名');
       return;
     }
-    if (!rightsConfirmed) {
+    if (!filesRightsConfirmed) {
       setError('请先勾选内容授权与外链无隐私确认声明');
       return;
     }
@@ -543,7 +605,7 @@ export function SubmitStarterForm({
             externalUrl: item.externalUrl.trim(),
             accessCode: item.accessCode.trim() || undefined,
             accessNote: item.accessNote.trim() || undefined,
-            term: term.trim() || undefined,
+            term: resourceTerm.trim() || undefined,
             signatureMode,
             displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
             internalName:
@@ -558,7 +620,7 @@ export function SubmitStarterForm({
               rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
                 ? internalContact.trim() || undefined
                 : undefined,
-            rightsConfirmed,
+            rightsConfirmed: filesRightsConfirmed,
           }),
         });
 
@@ -578,7 +640,7 @@ export function SubmitStarterForm({
         const hasInternalContact = Boolean(
           rewardCollectionEnabled &&
             signatureMode !== 'ANONYMOUS' &&
-            (internalName.trim() || internalStudentId.trim() || internalContact.trim()),
+            internalContact.trim(),
         );
         succeeded.push({
           manuscriptCode: data.manuscriptCode,
@@ -598,7 +660,12 @@ export function SubmitStarterForm({
         items: succeeded,
       });
       setResourceDrafts([createEmptyResourceDraft()]);
-      setRightsConfirmed(false);
+      setResourceTerm('');
+      setInternalName('');
+      setInternalStudentId('');
+      setInternalContact('');
+      setFilesRightsConfirmed(false);
+      setCourseSwitchNotice(null);
     } catch {
       if (succeeded.length > 0) {
         setResourceDrafts(resourceDrafts.slice(succeeded.length));
@@ -633,15 +700,21 @@ export function SubmitStarterForm({
               const active = signatureMode === mode;
               const desc =
                 mode === 'REAL_NAME'
-                  ? '前台公开姓名 · 可核发奖励'
+                  ? rewardCollectionEnabled
+                    ? '前台公开姓名 · 可核发奖励'
+                    : '前台公开姓名'
                   : mode === 'NICKNAME'
-                    ? '前台展示昵称 · 可核发奖励'
-                    : '隐藏作者身份 · 放弃投稿奖品';
+                    ? rewardCollectionEnabled
+                      ? '前台展示昵称 · 可核发奖励'
+                      : '前台展示昵称'
+                    : rewardCollectionEnabled
+                      ? '隐藏作者身份 · 放弃投稿奖品'
+                      : '隐藏作者身份';
               return (
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setSignatureMode(mode)}
+                  onClick={() => handleSignatureModeChange(mode)}
                   className={[
                     'rounded-xl border px-3.5 py-2.5 text-left transition-colors',
                     active
@@ -757,13 +830,19 @@ export function SubmitStarterForm({
         )}
       </div>
 
-      {/* 内容授权确认 */}
+      {/* 内容授权确认（评价与资料各自独立确认） */}
       <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E8ECF1] bg-white p-3 text-[12.5px] leading-relaxed text-[#424D5C]">
         <input
           type="checkbox"
           required
-          checked={rightsConfirmed}
-          onChange={(e) => setRightsConfirmed(e.target.checked)}
+          checked={activeTab === 'review' ? reviewRightsConfirmed : filesRightsConfirmed}
+          onChange={(e) => {
+            if (activeTab === 'review') {
+              setReviewRightsConfirmed(e.target.checked);
+            } else {
+              setFilesRightsConfirmed(e.target.checked);
+            }
+          }}
           className="mt-1 h-4 w-4 rounded border-[#D5DCE4] text-[#003F88]"
         />
         <span>
@@ -785,10 +864,11 @@ export function SubmitStarterForm({
           <button
             type="button"
             role="tab"
+            disabled={submitting}
             aria-selected={activeTab === 'review'}
             onClick={() => switchTab('review')}
             className={[
-              'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-medium transition-colors disabled:opacity-60',
               activeTab === 'review'
                 ? 'bg-white text-[#003F88] shadow-sm'
                 : 'text-[#647080] hover:text-[#16202C]',
@@ -800,10 +880,11 @@ export function SubmitStarterForm({
           <button
             type="button"
             role="tab"
+            disabled={submitting}
             aria-selected={activeTab === 'files'}
             onClick={() => switchTab('files')}
             className={[
-              'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-medium transition-colors disabled:opacity-60',
               activeTab === 'files'
                 ? 'bg-white text-[#003F88] shadow-sm'
                 : 'text-[#647080] hover:text-[#16202C]',
@@ -815,7 +896,9 @@ export function SubmitStarterForm({
         </div>
 
         <span className="font-mono text-[11.5px] text-[#647080]">
-          免登录直投 · 仅存外链+提取码 · 先发后审
+          {moderationMode === 'manual'
+            ? '免登录直投 · 仅存外链+提取码 · 全量人工先审后发'
+            : '免登录直投 · 仅存外链+提取码 · 先发后审'}
         </span>
       </div>
 
@@ -836,6 +919,7 @@ export function SubmitStarterForm({
 
       {activeTab === 'review' ? (
         <form onSubmit={handleReviewSubmit} noValidate className="space-y-5">
+          <fieldset disabled={submitting} className="space-y-5 disabled:opacity-80">
           {/* 蜜罐字段 */}
           <input
             type="text"
@@ -866,6 +950,14 @@ export function SubmitStarterForm({
                 value={courseCode}
                 onChange={handleCourseChange}
               />
+              {!courseCode && invalidDefaultCourseCode && (
+                <p
+                  role="status"
+                  className="mt-1.5 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/80 px-3 py-2 text-[12px] text-[#8A5400]"
+                >
+                  链接中的课程号「{invalidDefaultCourseCode}」未在当前目录中找到，请重新选择关联课程。
+                </p>
+              )}
               {courseSwitchNotice && (
                 <p
                   role="status"
@@ -885,7 +977,7 @@ export function SubmitStarterForm({
                   onChange={(e) => setTerm(e.target.value)}
                   required
                   maxLength={60}
-                  placeholder="例如：2025-2026学年秋冬"
+                  placeholder="例如：2026-2027学年秋冬"
                   className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
                 />
                 <div className="flex flex-wrap gap-1.5">
@@ -1427,6 +1519,8 @@ export function SubmitStarterForm({
           {/* 四、署名与内部核对 */}
           {renderSignatureAndInternalBlock()}
 
+          </fieldset>
+
           {error && (
             <div
               ref={errorRef}
@@ -1440,7 +1534,10 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>），常规评价默认直接上线，触发风控或高频投稿将转入审核队列。
+              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>），
+              {moderationMode === 'manual'
+                ? '当前为全量人工先审后发模式，提交后进入管理员审核队列。'
+                : '常规评价默认直接上线，触发风控或高频投稿将转入审核队列。'}
             </span>
             <button
               type="submit"
@@ -1454,6 +1551,7 @@ export function SubmitStarterForm({
       ) : (
         /* 模式 2：仅分享学习资料外链 */
         <form onSubmit={handleResourceSubmit} noValidate className="space-y-5">
+          <fieldset disabled={submitting} className="space-y-5 disabled:opacity-80">
           <input
             type="text"
             name="website"
@@ -1497,16 +1595,32 @@ export function SubmitStarterForm({
                   value={courseCode}
                   onChange={handleCourseChange}
                 />
+                {!courseCode && invalidDefaultCourseCode && (
+                  <p
+                    role="status"
+                    className="mt-1.5 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/80 px-3 py-2 text-[12px] text-[#8A5400]"
+                  >
+                    链接中的课程号「{invalidDefaultCourseCode}」未在当前目录中找到，请重新选择关联课程。
+                  </p>
+                )}
+                {courseSwitchNotice && (
+                  <p
+                    role="status"
+                    className="mt-1.5 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/80 px-3 py-2 text-[12px] text-[#8A5400]"
+                  >
+                    {courseSwitchNotice}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5 text-[13px]">
                 <span className="block font-medium text-[#16202C]">适用学年学期（选填）</span>
                 <input
                   type="text"
-                  value={term}
-                  onChange={(e) => setTerm(e.target.value)}
+                  value={resourceTerm}
+                  onChange={(e) => setResourceTerm(e.target.value)}
                   maxLength={60}
-                  placeholder="如：2025-2026学年秋冬"
+                  placeholder="留空不填，或如：2026-2027学年秋冬"
                   className="h-10 w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
                 />
               </div>
@@ -1645,6 +1759,7 @@ export function SubmitStarterForm({
 
           {/* 二、署名与内部核对 */}
           {renderSignatureAndInternalBlock()}
+          </fieldset>
 
           {error && (
             <div
@@ -1659,7 +1774,10 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              每条资料将独立生成稿件编号（<span className="font-mono">ZX-FILE-2026-XXXX</span>），常规资料默认直接上线，触发风控或高频分享将转入审核队列。
+              每条资料将独立生成稿件编号（<span className="font-mono">ZX-FILE-2026-XXXX</span>），
+              {moderationMode === 'manual'
+                ? '当前为全量人工先审后发模式，提交后进入管理员审核队列。'
+                : '常规资料默认直接上线，触发风控或高频分享将转入审核队列。'}
             </span>
             <button
               type="submit"

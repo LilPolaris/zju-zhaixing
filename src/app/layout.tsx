@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { AppShellLayout } from '@/components/shell/AppShellLayout';
 import { MantineThemeProvider } from '@/components/shell/MantineThemeProvider';
 import { getAdminSession } from '@/lib/auth';
+import { getModerationMode } from '@/lib/moderation';
 import { getShellMeta } from '@/lib/queries';
 
 export const metadata: Metadata = {
@@ -21,6 +22,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     getShellMeta().catch(() => ({ totalCourses: 0, pendingReviews: 0 })),
   ]);
 
+  const moderationMode = getModerationMode();
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -32,6 +35,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             admin={admin}
             totalCourses={shellMeta.totalCourses}
             pendingReviews={shellMeta.pendingReviews}
+            moderationMode={moderationMode}
           >
             {children}
           </AppShellLayout>

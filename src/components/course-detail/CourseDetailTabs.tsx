@@ -22,7 +22,7 @@ import {
   type PublicReviewItem,
   type ResourceCategory,
 } from '@/types/domain';
-import { isSafeDocumentUrl, isSafeHttpUrl } from '@/lib/client-utils';
+import { formatDateShanghai, isSafeDocumentUrl, isSafeHttpUrl } from '@/lib/client-utils';
 import { ReviewMarkdown } from './ReviewMarkdown';
 import { ReportForm } from './ReportForm';
 import { ResourceCardActions } from './ResourceCardActions';
@@ -79,6 +79,9 @@ export function CourseDetailTabs({
   const [selectedCategory, setSelectedCategory] = useState<ResourceCategory | 'ALL'>('ALL');
   const [reportReviewId, setReportReviewId] = useState<string | null>(null);
   const [reportResourceId, setReportResourceId] = useState<string | null>(null);
+  const [voteOverrides, setVoteOverrides] = useState<
+    Record<string, { upvotes: number; downvotes: number; myVote: 1 | -1 | 0 }>
+  >({});
 
   const terms = useMemo(() => {
     const unique = Array.from(new Set(reviews.map((r) => r.term).filter(Boolean)));
@@ -106,13 +109,17 @@ export function CourseDetailTabs({
 
     return [...list].sort((a, b) => {
       if (sortMode === 'votes') {
-        if (b.netVotes !== a.netVotes) return b.netVotes - a.netVotes;
+        const voteA = voteOverrides[a.id];
+        const voteB = voteOverrides[b.id];
+        const netA = voteA ? voteA.upvotes - voteA.downvotes : a.netVotes;
+        const netB = voteB ? voteB.upvotes - voteB.downvotes : b.netVotes;
+        if (netB !== netA) return netB - netA;
       }
       const timeA = a.publishedAt ? Date.parse(a.publishedAt) : 0;
       const timeB = b.publishedAt ? Date.parse(b.publishedAt) : 0;
       return timeB - timeA;
     });
-  }, [reviews, selectedTerm, selectedTeacher, sortMode]);
+  }, [reviews, selectedTerm, selectedTeacher, sortMode, voteOverrides]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<ResourceCategory, number> = {
@@ -527,9 +534,12 @@ export function CourseDetailTabs({
                         <div className="flex flex-wrap items-center gap-2">
                           <VoteButtons
                             reviewId={rev.id}
-                            initialUpvotes={rev.upvotes}
-                            initialDownvotes={rev.downvotes}
-                            initialMyVote={rev.myVote}
+                            initialUpvotes={voteOverrides[rev.id]?.upvotes ?? rev.upvotes}
+                            initialDownvotes={voteOverrides[rev.id]?.downvotes ?? rev.downvotes}
+                            initialMyVote={voteOverrides[rev.id]?.myVote ?? rev.myVote}
+                            onVoteChange={(next) =>
+                              setVoteOverrides((prev) => ({ ...prev, [rev.id]: next }))
+                            }
                           />
                           <button
                             type="button"
@@ -550,7 +560,7 @@ export function CourseDetailTabs({
                           </button>
                         </div>
                         <span className="font-mono text-[11.5px] text-[#8C96A4]">
-                          {rev.publishedAt ? `发布于 ${rev.publishedAt.slice(0, 10)}` : ''}
+                          {rev.publishedAt ? `发布于 ${formatDateShanghai(rev.publishedAt)}` : ''}
                         </span>
                       </div>
 
@@ -667,7 +677,7 @@ export function CourseDetailTabs({
                         >
                           {RESOURCE_CATEGORY_LABELS[res.category]}
                         </span>
-                        <span className="text-[14px] font-semibold text-[#16202C]">
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere] text-[14px] font-semibold text-[#16202C]">
                           {res.title}
                         </span>
                       </div>
@@ -680,13 +690,13 @@ export function CourseDetailTabs({
                         )}
                         {res.publishedAt && (
                           <span className="font-mono text-[#8C96A4]">
-                            {res.publishedAt.slice(0, 10)}
+                            {formatDateShanghai(res.publishedAt)}
                           </span>
                         )}
                       </div>
 
                       {res.accessNote && (
-                        <p className="text-[12.5px] text-[#424D5C]">
+                        <p className="break-words [overflow-wrap:anywhere] text-[12.5px] text-[#424D5C]">
                           访问说明：{res.accessNote}
                         </p>
                       )}
