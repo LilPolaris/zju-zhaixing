@@ -24,14 +24,23 @@ export default async function CoursesPage({
     return Number.isFinite(n) ? n : undefined;
   };
 
+  const q = pick('q');
+  const sortParam = pick('sort');
+  const sort: CoursesFilterParams['sort'] =
+    sortParam === 'hot' || sortParam === 'rating' || sortParam === 'code'
+      ? sortParam
+      : q
+        ? 'relevance'
+        : 'hot';
+
   const filters: CoursesFilterParams = {
-    q: pick('q'),
+    q,
     department: pick('department'),
     campus: pick('campus'),
     credits: pickNumber('credits'),
     hasReviews: pick('hasReviews') === '1',
     hasResources: pick('hasResources') === '1',
-    sort: (pick('sort') as CoursesFilterParams['sort']) || 'hot',
+    sort,
   };
 
   const result = await getCourses(filters);
