@@ -13,16 +13,29 @@ export function CoursePoolView({
   result,
   filters,
   initialView = 'grid',
+  explicitSort,
 }: {
   result: CoursesResult;
   filters: CoursesFilterParams;
   initialView?: 'grid' | 'list';
+  explicitSort?: CoursesFilterParams['sort'];
 }) {
   const [view, setView] = useState<'grid' | 'list'>(initialView);
+  const [queryText, setQueryText] = useState(filters.q ?? '');
+  const [sortValue, setSortValue] = useState<NonNullable<CoursesFilterParams['sort']>>(
+    explicitSort ?? (filters.q ? 'relevance' : 'hot'),
+  );
+  const [sortTouched, setSortTouched] = useState(Boolean(explicitSort));
 
   useEffect(() => {
     setView(initialView);
   }, [initialView]);
+
+  useEffect(() => {
+    setQueryText(filters.q ?? '');
+    setSortValue(explicitSort ?? (filters.q ? 'relevance' : 'hot'));
+    setSortTouched(Boolean(explicitSort));
+  }, [filters.q, explicitSort]);
 
   /** 切换视图：同步到地址栏（view=list），筛选提交后由服务端回灌，不会丢回卡片 */
   const changeView = (next: 'grid' | 'list') => {
@@ -113,8 +126,19 @@ export function CoursePoolView({
         <input
           type="text"
           name="q"
-          defaultValue={filters.q ?? ''}
-          placeholder="课程号 / 课程名 / 教师"
+          value={queryText}
+          onChange={(e) => {
+            const next = e.target.value;
+            setQueryText(next);
+            const hasNextQ = next.trim().length > 0;
+            if (!sortTouched) {
+              setSortValue(hasNextQ ? 'relevance' : 'hot');
+            } else if (!hasNextQ && sortValue === 'relevance') {
+              setSortValue('hot');
+              setSortTouched(false);
+            }
+          }}
+          placeholder="课程号 / 课程名 / 俗称 / 教师"
           className="h-9 min-w-[200px] flex-1 rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px]"
         />
         <select
@@ -159,11 +183,16 @@ export function CoursePoolView({
           ))}
         </select>
         <select
-          name="sort"
-          defaultValue={filters.sort ?? 'hot'}
+          name={sortTouched ? 'sort' : undefined}
+          aria-label="排序方式"
+          value={sortValue}
+          onChange={(e) => {
+            setSortValue(e.target.value as NonNullable<CoursesFilterParams['sort']>);
+            setSortTouched(true);
+          }}
           className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
         >
-          {filters.q && <option value="relevance">相关度</option>}
+          {queryText.trim().length > 0 && <option value="relevance">相关度优先</option>}
           <option value="hot">热门优先</option>
           <option value="rating">推荐度优先</option>
           <option value="code">按课程号</option>
@@ -226,7 +255,11 @@ export function CoursePoolView({
               {hotSearches.map((word) => (
                 <Link
                   key={word}
-                  href={`/courses?q=${encodeURIComponent(word)}`}
+                  href={
+                    view === 'list'
+                      ? `/courses?q=${encodeURIComponent(word)}&view=list`
+                      : `/courses?q=${encodeURIComponent(word)}`
+                  }
                   className="inline-flex h-8 items-center rounded-full border border-[#D5E3F5] bg-[#F4F8FD] px-3.5 text-[12.5px] font-medium text-[#0B5CAD] hover:bg-[#EEF5FD]"
                 >
                   {word}

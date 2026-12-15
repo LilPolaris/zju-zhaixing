@@ -173,6 +173,7 @@ export function SubmitStarterForm({
   const [internalStudentId, setInternalStudentId] = useState('');
   const [internalContact, setInternalContact] = useState('');
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [courseSwitchNotice, setCourseSwitchNotice] = useState<string | null>(null);
 
   // 评价专属字段
   const [teacherNamesText, setTeacherNamesText] = useState('');
@@ -259,6 +260,31 @@ export function SubmitStarterForm({
       if (prev.length >= MAX_FEATURE_TAGS) return prev;
       return [...prev, tag];
     });
+  };
+
+  /** 切换关联课程时清理上一门课的专属修读信息与授权勾选，保留署名偏好且不静默清空正文 */
+  const handleCourseChange = (nextCode: string) => {
+    if (nextCode === courseCode) return;
+    setCourseCode(nextCode);
+    setTeacherNamesText('');
+    setTeachingClass('');
+    setFinalGrade('');
+    setRatings(INITIAL_RATINGS);
+    setSelectedTags([]);
+    setShowRatingValidation(false);
+    setRightsConfirmed(false);
+
+    const hasDraftBody =
+      contentMarkdown.trim().length > 0 || externalContentUrl.trim().length > 0;
+    if (hasDraftBody) {
+      const nextCourse = courses.find((c) => c.code === nextCode);
+      const label = nextCourse ? `${nextCourse.code} ${nextCourse.name}` : nextCode;
+      setCourseSwitchNotice(
+        `已切换课程为 ${label}，并重置教师、打分、标签与授权勾选；请核对已填正文或外链是否属于当前课程后再重新勾选授权。`,
+      );
+    } else {
+      setCourseSwitchNotice(null);
+    }
   };
 
   const handleRatingChange = (field: RatingFieldKey, val: number | 'skip' | undefined) => {
@@ -372,13 +398,18 @@ export function SubmitStarterForm({
           finalGrade: finalGrade.trim() || undefined,
           signatureMode,
           displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
-          internalName: rewardCollectionEnabled ? internalName.trim() || undefined : undefined,
-          internalStudentId: rewardCollectionEnabled
-            ? internalStudentId.trim() || undefined
-            : undefined,
-          internalContact: rewardCollectionEnabled
-            ? internalContact.trim() || undefined
-            : undefined,
+          internalName:
+            rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
+              ? internalName.trim() || undefined
+              : undefined,
+          internalStudentId:
+            rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
+              ? internalStudentId.trim() || undefined
+              : undefined,
+          internalContact:
+            rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
+              ? internalContact.trim() || undefined
+              : undefined,
           authorCollege: authorCollege.trim() || undefined,
           sourceType,
           sourceUrlOrCitation:
@@ -413,6 +444,11 @@ export function SubmitStarterForm({
       }
 
       const data = json as CreateReviewResponse;
+      const hasInternalContact = Boolean(
+        rewardCollectionEnabled &&
+          signatureMode !== 'ANONYMOUS' &&
+          (internalName.trim() || internalStudentId.trim() || internalContact.trim()),
+      );
       setSuccessInfo({
         kind: 'review',
         courseCode,
@@ -423,11 +459,15 @@ export function SubmitStarterForm({
             rewardEligible: data.rewardEligible,
             status: data.status,
             anonymous: signatureMode === 'ANONYMOUS',
+            hasInternalContact,
           },
         ],
       });
 
-      // 清空本次正文与打分，方便继续写下一篇
+      // 清空本次课程专属字段、正文与打分，保留可复用的署名偏好，方便继续写下一篇
+      setTeacherNamesText('');
+      setTeachingClass('');
+      setFinalGrade('');
       setRatings(INITIAL_RATINGS);
       setSelectedTags([]);
       setShowRatingValidation(false);
@@ -441,6 +481,7 @@ export function SubmitStarterForm({
       setAttachedResources([]);
       setInternalNote('');
       setRightsConfirmed(false);
+      setCourseSwitchNotice(null);
     } catch {
       setError('网络请求失败，请检查网络连接后重试');
     } finally {
@@ -504,13 +545,18 @@ export function SubmitStarterForm({
             term: term.trim() || undefined,
             signatureMode,
             displayAuthor: signatureMode === 'ANONYMOUS' ? undefined : displayAuthor.trim(),
-            internalName: rewardCollectionEnabled ? internalName.trim() || undefined : undefined,
-            internalStudentId: rewardCollectionEnabled
-              ? internalStudentId.trim() || undefined
-              : undefined,
-            internalContact: rewardCollectionEnabled
-              ? internalContact.trim() || undefined
-              : undefined,
+            internalName:
+              rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
+                ? internalName.trim() || undefined
+                : undefined,
+            internalStudentId:
+              rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
+                ? internalStudentId.trim() || undefined
+                : undefined,
+            internalContact:
+              rewardCollectionEnabled && signatureMode !== 'ANONYMOUS'
+                ? internalContact.trim() || undefined
+                : undefined,
             rightsConfirmed,
           }),
         });
@@ -528,12 +574,18 @@ export function SubmitStarterForm({
         }
 
         const data = json as CreateResourceResponse;
+        const hasInternalContact = Boolean(
+          rewardCollectionEnabled &&
+            signatureMode !== 'ANONYMOUS' &&
+            (internalName.trim() || internalStudentId.trim() || internalContact.trim()),
+        );
         succeeded.push({
           manuscriptCode: data.manuscriptCode,
           title: item.title.trim(),
           rewardEligible: data.rewardEligible,
           status: data.status,
           anonymous: signatureMode === 'ANONYMOUS',
+          hasInternalContact,
         });
       }
 
@@ -640,13 +692,15 @@ export function SubmitStarterForm({
         <div className="flex items-start gap-2 text-[12.5px] font-medium text-[#16202C]">
           <IconLock size={15} className="mt-0.5 shrink-0 text-[#003F88]" />
           <span>
-            {rewardCollectionEnabled
-              ? '内部核对信息（选填，仅后台审稿、返修与发奖联络可见，严禁在任何前台页面或公开接口返回）'
-              : '隐私保护提示：网页端当前暂不收集姓名、学号与联系方式（核奖另走学院统一渠道）'}
+            {!rewardCollectionEnabled
+              ? '隐私保护提示：网页端当前暂不收集姓名、学号与联系方式（核奖另走学院统一渠道）'
+              : signatureMode === 'ANONYMOUS'
+                ? '隐私保护提示：已选择匿名投稿，系统不会收集或留存任何姓名、学号与联系方式'
+                : '内部核对信息（选填，仅后台审稿、返修与发奖联络可见，严禁在任何前台页面或公开接口返回）'}
           </span>
         </div>
 
-        {rewardCollectionEnabled && (
+        {rewardCollectionEnabled && signatureMode !== 'ANONYMOUS' && (
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             <label className="block space-y-1 text-[12px]">
               <span className="text-[#424D5C]">姓名（选填）</span>
@@ -808,8 +862,16 @@ export function SubmitStarterForm({
               <CourseSearchSelect
                 courses={courses}
                 value={courseCode}
-                onChange={setCourseCode}
+                onChange={handleCourseChange}
               />
+              {courseSwitchNotice && (
+                <p
+                  role="status"
+                  className="mt-1.5 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/80 px-3 py-2 text-[12px] text-[#8A5400]"
+                >
+                  {courseSwitchNotice}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -1376,14 +1438,14 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>）并进入后台待审核队列。
+              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>）；常规纯文字原创评价默认直接上线，外链与风控稿件进入审核队列。
             </span>
             <button
               type="submit"
               disabled={submitting}
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#003F88] px-6 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00326D] disabled:opacity-60"
             >
-              <span>{submitting ? '正在提交评价...' : '提交课程评价（进入审核队列）'}</span>
+              <span>{submitting ? '正在提交评价...' : '提交课程评价'}</span>
             </button>
           </div>
         </form>
@@ -1431,7 +1493,7 @@ export function SubmitStarterForm({
                 <CourseSearchSelect
                   courses={courses}
                   value={courseCode}
-                  onChange={setCourseCode}
+                  onChange={handleCourseChange}
                 />
               </div>
 

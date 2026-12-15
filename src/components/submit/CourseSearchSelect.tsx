@@ -67,6 +67,7 @@ export function CourseSearchSelect({
 }: CourseSearchSelectProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
@@ -78,7 +79,7 @@ export function CourseSearchSelect({
   const [remoteItems, setRemoteItems] = useState<CourseOption[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [remoteFailed, setRemoteFailed] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeCode, setActiveCode] = useState<string | null>(null);
   const trimmedQuery = query.trim();
 
   const selectedCourse = useMemo(
@@ -101,6 +102,10 @@ export function CourseSearchSelect({
   }, [courses, query]);
 
   const visibleItems = remoteItems ?? localItems;
+  const activeIndex = useMemo(
+    () => (activeCode ? visibleItems.findIndex((item) => item.code === activeCode) : -1),
+    [visibleItems, activeCode],
+  );
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -113,14 +118,21 @@ export function CourseSearchSelect({
   }, []);
 
   useEffect(() => {
-    setActiveIndex(0);
+    setActiveCode(null);
   }, [query, open]);
 
+  // 联想结果稳定后，如当前高亮课号仍存在则保持，否则仅在列表非空且非加载中时默认高亮首项
   useEffect(() => {
-    setActiveIndex((prev) =>
-      visibleItems.length === 0 ? 0 : Math.min(prev, visibleItems.length - 1),
-    );
-  }, [visibleItems.length]);
+    if (!open || searching) return;
+    if (activeCode && visibleItems.some((item) => item.code === activeCode)) return;
+    setActiveCode(visibleItems[0]?.code ?? null);
+  }, [open, searching, visibleItems, activeCode]);
+
+  // 键盘上下移动时自动将当前高亮选项滚入可视区
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [open, activeIndex]);
 
   // 防抖实时联想：清空/单字母/组词中均不请求，失败时自动回退本地目录
   useEffect(() => {
@@ -128,7 +140,10 @@ export function CourseSearchSelect({
     const seq = requestSeqRef.current + 1;
     requestSeqRef.current = seq;
 
-    if (!open) return;
+    if (!open) {
+      setSearching(false);
+      return;
+    }
 
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
@@ -218,19 +233,22 @@ export function CourseSearchSelect({
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((prev) => (visibleItems.length > 0 ? (prev + 1) % visibleItems.length : 0));
+      if (visibleItems.length === 0) return;
+      const nextIdx = activeIndex >= 0 ? (activeIndex + 1) % visibleItems.length : 0;
+      setActiveCode(visibleItems[nextIdx].code);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((prev) =>
-        visibleItems.length > 0
-          ? (prev - 1 + visibleItems.length) % visibleItems.length
-          : 0,
-      );
-    } else if (e.key === 'Enter' && visibleItems[activeIndex]) {
+      if (visibleItems.length === 0) return;
+      const nextIdx =
+        activeIndex >= 0
+          ? (activeIndex - 1 + visibleItems.length) % visibleItems.length
+          : visibleItems.length - 1;
+      setActiveCode(visibleItems[nextIdx].code);
+    } else if (e.key === 'Enter' && activeIndex >= 0 && visibleItems[activeIndex]) {
       e.preventDefault();
       selectCourse(visibleItems[activeIndex].code);
     } else if (e.key === 'Enter') {
-      // 联想面板展开时回车不提交外层投稿表单，避免误提交半填状态
+      // 联想面板展开或远程结果尚未稳定时回车不误选也不提交外层投稿表单
       e.preventDefault();
     } else if (e.key === 'Escape') {
       setOpen(false);
@@ -346,10 +364,13 @@ export function CourseSearchSelect({
                 return (
                   <li
                     key={course.code}
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
+                    }}
                     id={`${listboxId}-option-${idx}`}
                     role="option"
                     aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIndex(idx)}
+                    onMouseEnter={() => setActiveCode(course.code)}
                     onClick={() => selectCourse(course.code)}
                     className={[
                       'flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-left text-[12.5px] transition-colors',

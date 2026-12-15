@@ -13,8 +13,8 @@ interface AliasEntry {
   aliases: string[];
 }
 
-const ALIAS_ENTRIES: AliasEntry[] = Array.isArray(aliasConfig)
-  ? (aliasConfig as AliasEntry[])
+const ALIAS_ENTRIES: AliasEntry[] = Array.isArray(aliasConfig.entries)
+  ? (aliasConfig.entries as AliasEntry[])
   : [];
 
 const ALLOWED_TAG_SET = new Set<string>(COURSE_FEATURE_TAGS);
@@ -142,13 +142,24 @@ export function searchCourseItems(
       continue;
     }
 
-    // L1: 俗称 / 简称别名词典命中
-    const hitAlias = item.aliases.find((alias) => {
-      const a = alias.toLowerCase();
-      return a === q || a.includes(q) || q.includes(a);
-    });
-    if (hitAlias) {
-      upsertMatch(card, 88, `别名命中：${hitAlias}`);
+    // L1: 俗称 / 简称别名词典命中（精确命中高于包含命中，避免理论课压过实验课）
+    const exactAlias = item.aliases.find((alias) => alias.toLowerCase() === q);
+    if (exactAlias) {
+      upsertMatch(card, 90, `别名命中：${exactAlias}`);
+      continue;
+    }
+    const containsAlias = item.aliases.find((alias) =>
+      alias.toLowerCase().includes(q),
+    );
+    if (containsAlias) {
+      upsertMatch(card, 86, `别名命中：${containsAlias}`);
+      continue;
+    }
+    const containedAlias = item.aliases.find((alias) =>
+      q.includes(alias.toLowerCase()),
+    );
+    if (containedAlias) {
+      upsertMatch(card, 82, `别名命中：${containedAlias}`);
       continue;
     }
 

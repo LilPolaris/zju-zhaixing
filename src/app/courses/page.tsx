@@ -26,12 +26,14 @@ export default async function CoursesPage({
 
   const q = pick('q');
   const sortParam = pick('sort');
-  const sort: CoursesFilterParams['sort'] =
-    sortParam === 'hot' || sortParam === 'rating' || sortParam === 'code'
+  const explicitSort: CoursesFilterParams['sort'] | undefined =
+    sortParam === 'hot' ||
+    sortParam === 'rating' ||
+    sortParam === 'code' ||
+    (sortParam === 'relevance' && Boolean(q))
       ? sortParam
-      : q
-        ? 'relevance'
-        : 'hot';
+      : undefined;
+  const sort: CoursesFilterParams['sort'] = explicitSort ?? (q ? 'relevance' : 'hot');
 
   const filters: CoursesFilterParams = {
     q,
@@ -45,5 +47,12 @@ export default async function CoursesPage({
 
   const result = await getCourses(filters);
   const initialView = pick('view') === 'list' ? 'list' : 'grid';
-  return <CoursePoolView result={result} filters={filters} initialView={initialView} />;
+  return (
+    <CoursePoolView
+      result={result}
+      filters={filters}
+      initialView={initialView}
+      explicitSort={explicitSort}
+    />
+  );
 }

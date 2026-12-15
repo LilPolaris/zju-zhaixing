@@ -5,6 +5,19 @@ import Link from 'next/link';
 import type { CurriculumResult } from '@/types/domain';
 
 /**
+ * 提取建议修读学期的主年级（兼容「大一春夏」与真实教务「一（秋冬）」「二年级起（具体学期未列）」格式，
+ * 仅解析前缀主建议学期，避免「二（春夏）（主修建议三（秋冬））」被误判为大三）。
+ */
+function extractPrimaryGrade(recommendedTerm: string | null | undefined): string | null {
+  if (!recommendedTerm) return null;
+  const trimmed = recommendedTerm.trim();
+  const match = /^(?:大)?([一二三四])(?:（|\(|年级|秋冬|春夏|秋|冬|春|夏|短)/.exec(
+    trimmed,
+  );
+  return match ? `大${match[1]}` : null;
+}
+
+/**
  * 前端包 B 专属目录：src/components/curriculum/
  * 学院-年份动态培养方案树占位（卡片点击携带学院与年级上下文跳转详情页）
  */
@@ -13,8 +26,9 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
   // 培养方案页内过滤状态
   const [keyword, setKeyword] = useState('');
   const [selectedTerm, setSelectedTerm] = useState('全部');
+  const hasActiveFilter = keyword.trim().length > 0 || selectedTerm !== '全部';
 
-  // 根据关键词和建议修读学期筛选当前方案中的课程
+  // 根据关键词和建议修读主年级筛选当前方案中的课程
   const filteredModules = useMemo(() => {
     const query = keyword.trim().toLowerCase();
 
@@ -29,7 +43,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
 
           const matchesTerm =
             selectedTerm === '全部' ||
-            course.recommendedTerm?.includes(selectedTerm) === true;
+            extractPrimaryGrade(course.recommendedTerm) === selectedTerm;
 
           return matchesKeyword && matchesTerm;
         }),
@@ -241,6 +255,27 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
               )}
             </section>
           ))}
+        </div>
+      ) : data.modules.length > 0 && hasActiveFilter ? (
+        <div className="rounded-xl border border-dashed border-[#D8DEE7] bg-[#F7F9FB] px-6 py-12 text-center">
+          <p className="text-[15px] font-medium text-[#424D5C]">
+            当前筛选条件下没有匹配的课程
+          </p>
+          <p className="mt-2 text-[13px] text-[#8A94A3]">
+            可以清空关键词或切换回「全部年级」查看本方案全部课程。
+          </p>
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setKeyword('');
+                setSelectedTerm('全部');
+              }}
+              className="inline-flex rounded-lg border border-[#D5DCE4] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#16202C] hover:bg-[#F2F5F9]"
+            >
+              重置筛选
+            </button>
+          </div>
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-[#D8DEE7] bg-[#F7F9FB] px-6 py-12 text-center">

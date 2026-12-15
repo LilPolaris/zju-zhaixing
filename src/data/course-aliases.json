@@ -1,135 +1,241 @@
-
-[
-  {
-    "nameContains": "微积分",
-    "aliases": ["高数", "高等数学", "微积分甲", "微积分乙"]
-  },
-  {
-    "nameContains": "线性代数",
-    "aliases": ["线代", "线代甲", "线代乙"]
-  },
-  {
-    "nameContains": "概率论",
-    "aliases": ["概统", "概率统计", "概率"]
-  },
-  {
-    "nameContains": "大学物理",
-    "aliases": ["大物", "大物甲", "大物乙", "普物"]
-  },
-  {
-    "nameContains": "大学物理实验",
-    "aliases": ["大物实验", "物实"]
-  },
-  {
-    "nameContains": "模拟电子",
-    "aliases": ["模电", "模电实验"]
-  },
-  {
-    "nameContains": "数字电子",
-    "aliases": ["数电", "数电实验", "数字逻辑"]
-  },
-  {
-    "nameContains": "信号与系统",
-    "aliases": ["信号", "信系", "信号系统"]
-  },
-  {
-    "nameContains": "数字信号处理",
-    "aliases": ["DSP", "数信"]
-  },
-  {
-    "nameContains": "C语言",
-    "aliases": ["C程", "程设", "C程序设计"]
-  },
-  {
-    "nameContains": "程序设计",
-    "aliases": ["程设", "编程基础"]
-  },
-  {
-    "nameContains": "数据结构",
-    "aliases": ["数构", "DS", "FDS", "ADS"]
-  },
-  {
-    "nameContains": "电路",
-    "aliases": ["电路原理", "电分", "电路分析"]
-  },
-  {
-    "nameContains": "微机原理",
-    "aliases": ["微原", "单片机", "嵌入式"]
-  },
-  {
-    "nameContains": "生物医学传感器",
-    "aliases": ["传感器", "生医传感"]
-  },
-  {
-    "nameContains": "医学成像",
-    "aliases": ["医成", "医学影像", "影像原理"]
-  },
-  {
-    "nameContains": "解剖",
-    "aliases": ["人解", "人体解剖", "系统解剖"]
-  },
-  {
-    "nameContains": "生理学",
-    "aliases": ["生理", "人体生理"]
-  },
-  {
-    "nameContains": "机器学习",
-    "aliases": ["ML", "机学", "人工智能"]
-  },
-  {
-    "nameContains": "毛泽东思想",
-    "aliases": ["毛概"]
-  },
-  {
-    "nameContains": "马克思主义基本原理",
-    "aliases": ["马原"]
-  },
-  {
-    "nameContains": "中国近现代史纲要",
-    "aliases": ["史纲", "近代史"]
-  },
-  {
-    "nameContains": "思想道德与法治",
-    "aliases": ["思修", "思法"]
-  },
-  {
-    "nameContains": "习近平新时代中国特色社会主义思想",
-    "aliases": ["习概", "新思想"]
-  },
-  {
-    "code": "21120430",
-    "aliases": ["电路模电", "电模"]
-  },
-  {
-    "code": "21120431",
-    "aliases": ["电路模电实验", "电模实验"]
-  },
-  {
-    "code": "21120450",
-    "aliases": ["数电设计", "数字电路"]
-  },
-  {
-    "code": "21120180",
-    "aliases": ["信号系统"]
-  },
-  {
-    "code": "21190210",
-    "aliases": ["医学图像", "医图处理"]
-  },
-  {
-    "code": "21120230",
-    "aliases": ["微机", "微机接口"]
-  },
-  {
-    "code": "061B0090",
-    "aliases": ["常微分"]
-  },
-  {
-    "code": "061B0170",
-    "aliases": ["数理统计"]
-  },
-  {
-    "code": "081C0130",
-    "aliases": ["工图", "工程制图"]
-  }
-]
+{
+  "$comment": "前端包 B 专属维护文件：课程俗称/简称别名词典。优先按课程名关键字（nameContains）绑定以同时覆盖新旧两套教务课号，必要时可用 code 精确绑定。",
+  "entries": [
+    {
+      "nameContains": "微积分",
+      "aliases": ["高数", "高等数学", "微积分甲", "微积分乙"]
+    },
+    {
+      "nameContains": "线性代数",
+      "aliases": ["线代", "线代甲", "线代乙"]
+    },
+    {
+      "nameContains": "概率论",
+      "aliases": ["概统", "概率统计", "概率", "数理统计"]
+    },
+    {
+      "nameContains": "常微分方程",
+      "aliases": ["常微", "常微分", "ODE"]
+    },
+    {
+      "nameContains": "复变函数",
+      "aliases": ["复变", "复变积分"]
+    },
+    {
+      "nameContains": "大学物理实验",
+      "aliases": ["大物实验", "物实"]
+    },
+    {
+      "nameContains": "大学物理",
+      "aliases": ["大物", "大物甲", "大物乙", "普物"]
+    },
+    {
+      "nameContains": "普通化学",
+      "aliases": ["普化", "普化乙", "大化"]
+    },
+    {
+      "nameContains": "大学生物学",
+      "aliases": ["大生", "普生"]
+    },
+    {
+      "nameContains": "大学英语",
+      "aliases": ["大英", "大英3", "大英4"]
+    },
+    {
+      "nameContains": "工程图学",
+      "aliases": ["工图", "工程制图"]
+    },
+    {
+      "nameContains": "工程训练",
+      "aliases": ["金工", "金工实习", "工训"]
+    },
+    {
+      "nameContains": "军事理论",
+      "aliases": ["军理"]
+    },
+    {
+      "nameContains": "形势与政策",
+      "aliases": ["形策", "形政"]
+    },
+    {
+      "nameContains": "电路与模拟电子技术实验",
+      "aliases": ["电模实验", "模电实验", "电路模电实验"]
+    },
+    {
+      "nameContains": "电路与模拟电子技术",
+      "aliases": ["模电", "电模", "电路模电", "电路原理", "电分", "电路分析"]
+    },
+    {
+      "nameContains": "模拟电子",
+      "aliases": ["模电", "模电实验"]
+    },
+    {
+      "nameContains": "电路与电子技术实验",
+      "aliases": ["电电实验", "模电实验", "数电实验"]
+    },
+    {
+      "nameContains": "电路与电子技术",
+      "aliases": ["电电", "电路电子", "电路原理", "电分", "电路分析", "模电", "数电"]
+    },
+    {
+      "nameContains": "数字电路",
+      "aliases": ["数电", "数电设计", "数字逻辑"]
+    },
+    {
+      "nameContains": "数字电子",
+      "aliases": ["数电", "数电实验", "数字逻辑"]
+    },
+    {
+      "nameContains": "信号与系统",
+      "aliases": ["信号", "信系", "信号系统"]
+    },
+    {
+      "nameContains": "生物医学信号处理",
+      "aliases": ["生医信号", "信号", "信号处理"]
+    },
+    {
+      "nameContains": "数字信号处理",
+      "aliases": ["DSP", "数信", "信号处理"]
+    },
+    {
+      "nameContains": "DSP技术应用",
+      "aliases": ["DSP", "DSP应用"]
+    },
+    {
+      "nameContains": "C程序设计",
+      "aliases": ["C程", "C语言", "程设"]
+    },
+    {
+      "nameContains": "C语言",
+      "aliases": ["C程", "程设", "C程序设计"]
+    },
+    {
+      "nameContains": "Python程序设计",
+      "aliases": ["Python", "蟒蛇"]
+    },
+    {
+      "nameContains": "程序设计",
+      "aliases": ["程设", "编程基础"]
+    },
+    {
+      "nameContains": "高级程序设计",
+      "aliases": ["高程", "C++"]
+    },
+    {
+      "nameContains": "数据结构",
+      "aliases": ["数构", "DS", "FDS", "ADS"]
+    },
+    {
+      "nameContains": "硬件描述语言",
+      "aliases": ["HDL", "Verilog", "FPGA"]
+    },
+    {
+      "nameContains": "软件工程",
+      "aliases": ["软工"]
+    },
+    {
+      "nameContains": "微机原理",
+      "aliases": ["微原", "微机", "微机接口", "单片机"]
+    },
+    {
+      "nameContains": "嵌入式系统",
+      "aliases": ["嵌入式", "单片机"]
+    },
+    {
+      "nameContains": "生物医学传感",
+      "aliases": ["传感器", "生医传感", "传感"]
+    },
+    {
+      "nameContains": "传感技术与应用",
+      "aliases": ["传感器", "传感"]
+    },
+    {
+      "nameContains": "医学成像",
+      "aliases": ["医成", "医学影像", "影像原理"]
+    },
+    {
+      "nameContains": "医学图像处理",
+      "aliases": ["医学图像", "医图", "医图处理", "DIP"]
+    },
+    {
+      "nameContains": "数字图像处理",
+      "aliases": ["数图", "DIP"]
+    },
+    {
+      "nameContains": "磁共振成像",
+      "aliases": ["MRI", "核磁", "磁共振"]
+    },
+    {
+      "nameContains": "解剖",
+      "aliases": ["人解", "人体解剖", "系统解剖"]
+    },
+    {
+      "nameContains": "生理学",
+      "aliases": ["生理", "人体生理", "工生", "定生"]
+    },
+    {
+      "nameContains": "细胞分子生物学",
+      "aliases": ["细生", "分生", "细胞生物"]
+    },
+    {
+      "nameContains": "生物医学信息学",
+      "aliases": ["生信", "生医信息"]
+    },
+    {
+      "nameContains": "生物信息学",
+      "aliases": ["生信"]
+    },
+    {
+      "nameContains": "生物医学统计学",
+      "aliases": ["生统", "医统"]
+    },
+    {
+      "nameContains": "自动控制理论",
+      "aliases": ["自控", "自控原理", "控原"]
+    },
+    {
+      "nameContains": "误差理论与数据处理",
+      "aliases": ["误差", "误理"]
+    },
+    {
+      "nameContains": "仪器系统设计",
+      "aliases": ["仪设", "医仪"]
+    },
+    {
+      "nameContains": "临床医学概论",
+      "aliases": ["临床", "临概"]
+    },
+    {
+      "nameContains": "人工智能",
+      "aliases": ["AI", "人智"]
+    },
+    {
+      "nameContains": "机器学习",
+      "aliases": ["ML", "机学", "模式识别"]
+    },
+    {
+      "nameContains": "毕业设计",
+      "aliases": ["毕设"]
+    },
+    {
+      "nameContains": "毛泽东思想",
+      "aliases": ["毛概"]
+    },
+    {
+      "nameContains": "马克思主义基本原理",
+      "aliases": ["马原"]
+    },
+    {
+      "nameContains": "中国近现代史纲要",
+      "aliases": ["史纲", "近代史"]
+    },
+    {
+      "nameContains": "思想道德与法治",
+      "aliases": ["思修", "思法"]
+    },
+    {
+      "nameContains": "习近平新时代中国特色社会主义思想",
+      "aliases": ["习概", "新思想"]
+    }
+  ]
+}

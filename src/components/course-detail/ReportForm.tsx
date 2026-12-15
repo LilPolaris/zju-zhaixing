@@ -197,7 +197,7 @@ export function ReportForm({ targetType, targetId, onClose }: ReportFormProps) {
           {submitting ? '正在提交举报...' : '提交举报'}
         </button>
         <span className="text-[11px] text-[#8C96A4]">
-          同一访客对同一内容重复提交会合并为一条反馈
+          同一访客对同一内容重复提交将更新你此前的反馈原因与说明
         </span>
       </div>
     </form>

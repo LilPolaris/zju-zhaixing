@@ -21,6 +21,8 @@ export interface SubmittedManuscriptItem {
   status?: ReviewStatus;
   /** 本次投稿是否选择匿名，用于准确展示发奖说明 */
   anonymous?: boolean;
+  /** 是否填写了内部核奖联络信息（未填写时引导凭稿号走核奖渠道） */
+  hasInternalContact?: boolean;
 }
 
 interface SubmitSuccessCardProps {
@@ -44,6 +46,7 @@ export function SubmitSuccessCard({
   const allCodes = items.map((i) => i.manuscriptCode).join('、');
   const rewardEligible = items.some((i) => i.rewardEligible);
   const hasAnonymousItem = items.some((i) => i.anonymous);
+  const hasInternalContact = items.some((i) => i.hasInternalContact);
   const allPublished = items.length > 0 && items.every((i) => i.status === 'PUBLISHED');
 
   const heading =
@@ -107,12 +110,12 @@ export function SubmitSuccessCard({
               key={item.manuscriptCode}
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E8ECF1] bg-[#F7F9FB] px-3 py-2"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1 break-words">
                 <span className="font-mono text-[14px] font-bold text-[#003F88]">
                   {item.manuscriptCode}
                 </span>
                 {item.title && (
-                  <span className="ml-2 text-[12.5px] text-[#424D5C]">{item.title}</span>
+                  <span className="ml-2 break-all text-[12.5px] text-[#424D5C]">{item.title}</span>
                 )}
                 {item.status && (
                   <span
@@ -148,9 +151,13 @@ export function SubmitSuccessCard({
             • 发奖资格：
             {rewardEligible ? (
               <span className="font-medium text-[#168A5C]">
-                {allPublished
-                  ? '已直接上线，将按此稿件编号与内部核对信息联络发奖'
-                  : '公开署名投稿，过审后将按此稿件编号与内部核对信息联络发奖'}
+                {hasInternalContact
+                  ? allPublished
+                    ? '已直接上线，将按此稿件编号与内部核对信息联络发奖'
+                    : '公开署名投稿，过审后将按此稿件编号与内部核对信息联络发奖'
+                  : allPublished
+                    ? '已直接上线，暂未填写内部联络信息，请妥善留存稿件编号以便后续凭稿号核奖'
+                    : '公开署名投稿，暂未填写内部联络信息，过审后请凭稿件编号走核奖渠道'}
               </span>
             ) : (
               <span className="text-[#647080]">

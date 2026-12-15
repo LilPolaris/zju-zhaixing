@@ -134,9 +134,12 @@ export async function POST(request: Request) {
         term: data.term?.trim() || null,
         signatureMode: data.signatureMode,
         displayAuthor: isAnonymous ? null : data.displayAuthor?.trim() || null,
-        internalName: collectRewardIdentity ? data.internalName?.trim() || null : null,
-        internalStudentId: collectRewardIdentity ? data.internalStudentId?.trim() || null : null,
-        internalContact: collectRewardIdentity ? data.internalContact?.trim() || null : null,
+        internalName:
+          collectRewardIdentity && !isAnonymous ? data.internalName?.trim() || null : null,
+        internalStudentId:
+          collectRewardIdentity && !isAnonymous ? data.internalStudentId?.trim() || null : null,
+        internalContact:
+          collectRewardIdentity && !isAnonymous ? data.internalContact?.trim() || null : null,
         rewardEligible: collectRewardIdentity && !isAnonymous,
         rightsConfirmed: true,
         status: moderation.status,
