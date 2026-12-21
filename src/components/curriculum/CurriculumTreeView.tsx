@@ -426,7 +426,7 @@ export function CurriculumTreeView({
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-[#D8DEE7] bg-[#F7F9FB] px-4 py-6 text-center text-[13px] text-[#8A94A3]">
-                  该模块暂无课程映射记录。
+                  该模块暂无课程。
                 </div>
               )}
             </section>

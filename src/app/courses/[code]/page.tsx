@@ -261,7 +261,7 @@ export default async function CourseDetailPage({
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="rounded bg-[#003F88] px-2 py-0.5 text-[11px] font-medium text-white">
-                      当前方案上下文
+                      当前培养方案
                     </span>
                     <span className="font-semibold text-[#16202C]">
                       {contextMapping.collegeName} {contextMapping.entryYear}级
