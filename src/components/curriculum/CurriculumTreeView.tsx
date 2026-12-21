@@ -1,7 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import {
+  isMinorModuleName,
+  type CurriculumScope,
+} from '@/lib/curriculum-scope';
 import type { CurriculumResult } from '@/types/domain';
 
 /**
@@ -28,20 +32,114 @@ function formatPlanCredits(
 }
 
 /**
- * 学院-年份动态培养方案树（卡片点击携带学院与年级上下文跳转详情页）
+ * 学院-年份动态培养方案树（支持主修与微辅修/辅修分视角浏览）
  */
-export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
+export function CurriculumTreeView({
+  data,
+  initialScope = 'major',
+}: {
+  data: CurriculumResult;
+  initialScope?: CurriculumScope;
+}) {
   const collegeCode = data.selectedCollege?.code ?? '';
-  // 培养方案页内过滤状态
+  const [scope, setScope] = useState<CurriculumScope>(initialScope);
   const [keyword, setKeyword] = useState('');
   const [selectedTerm, setSelectedTerm] = useState('全部');
+
+  useEffect(() => {
+    setScope(initialScope);
+  }, [initialScope, data.selectedPlanId]);
+
+  const handleScopeChange = (nextScope: CurriculumScope) => {
+    setScope(nextScope);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextScope === 'minor') {
+        url.searchParams.set('scope', 'minor');
+      } else {
+        url.searchParams.delete('scope');
+      }
+      window.history.replaceState(null, '', url.pathname + url.search);
+    }
+  };
+
+  const { majorModules, minorModules, majorCourseCount, minorCourseCount } = useMemo(() => {
+    const major: CurriculumResult['modules'] = [];
+    const minor: CurriculumResult['modules'] = [];
+    let majorCount = 0;
+    let minorCount = 0;
+
+    for (const mod of data.modules) {
+      if (isMinorModuleName(mod.name)) {
+        minor.push(mod);
+        minorCount += mod.courses.length;
+      } else {
+        major.push(mod);
+        majorCount += mod.courses.length;
+      }
+    }
+
+    return {
+      majorModules: major,
+      minorModules: minor,
+      majorCourseCount: majorCount,
+      minorCourseCount: minorCount,
+    };
+  }, [data.modules]);
+
+  // 微辅修/辅修视角下，若单个模块内同时存在多个类别（如「微辅修」与「辅修专业（项目）」），按类别拆成清晰小节
+  const scopedModules = useMemo(() => {
+    if (scope === 'major') return majorModules;
+
+    const sections: CurriculumResult['modules'] = [];
+    for (const mod of minorModules) {
+      const distinctCategories = [
+        ...new Set(mod.courses.map((c) => c.category?.trim() || '').filter(Boolean)),
+      ];
+      if (distinctCategories.length >= 2) {
+        for (const cat of distinctCategories) {
+          sections.push({
+            id: `${mod.id}::${cat}`,
+            name: cat,
+            creditRequirement: null,
+            courses: mod.courses.filter((c) => (c.category?.trim() || '') === cat),
+          });
+        }
+        const uncategorized = mod.courses.filter((c) => !(c.category?.trim()));
+        if (uncategorized.length > 0) {
+          sections.push({
+            id: `${mod.id}::other`,
+            name: mod.name,
+            creditRequirement: null,
+            courses: uncategorized,
+          });
+        }
+      } else {
+        sections.push(mod);
+      }
+    }
+    return sections;
+  }, [scope, majorModules, minorModules]);
+
   const hasActiveFilter = keyword.trim().length > 0 || selectedTerm !== '全部';
 
-  // 根据关键词和建议修读主年级筛选当前方案中的课程
+  const sameYearDefaultPlan = useMemo(() => {
+    if (data.selectedYear === null) return null;
+    return (
+      data.plans.find(
+        (p) =>
+          p.entryYear === data.selectedYear &&
+          p.id !== data.selectedPlanId &&
+          !p.track,
+      ) ?? null
+    );
+  }, [data.plans, data.selectedPlanId, data.selectedYear]);
+
+  // 根据关键词和建议修读主年级筛选当前视角中的课程
   const filteredModules = useMemo(() => {
     const query = keyword.trim().toLowerCase();
 
-    return data.modules
+    return scopedModules
       .map((mod) => ({
         ...mod,
         courses: mod.courses.filter((course) => {
@@ -60,13 +158,76 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
         }),
       }))
       .filter((mod) => mod.courses.length > 0);
-  }, [data.modules, keyword, selectedTerm]);
+  }, [scopedModules, keyword, selectedTerm]);
+
+  const buildPlanHref = (plan: CurriculumResult['plans'][number], targetScope = scope) => {
+    const qs = new URLSearchParams();
+    if (collegeCode) qs.set('college', collegeCode);
+    qs.set('year', String(plan.entryYear));
+    qs.set('plan', plan.id);
+    if (targetScope === 'minor') qs.set('scope', 'minor');
+    return `/curriculum?${qs.toString()}`;
+  };
+
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E8ECF1] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
           {data.planTitle ?? '培养方案'}
         </h1>
+
+        {data.modules.length > 0 && (
+          <div
+            role="tablist"
+            aria-label="修读类型切换"
+            className="inline-flex rounded-lg border border-[#D5DCE4] bg-[#F7F9FB] p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scope === 'major'}
+              onClick={() => handleScopeChange('major')}
+              className={[
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors',
+                scope === 'major'
+                  ? 'bg-[#003F88] text-white shadow-sm'
+                  : 'text-[#424D5C] hover:text-[#16202C]',
+              ].join(' ')}
+            >
+              <span>主修</span>
+              <span
+                className={[
+                  'font-mono text-[11px]',
+                  scope === 'major' ? 'text-white/80' : 'text-[#8A94A3]',
+                ].join(' ')}
+              >
+                {majorCourseCount}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scope === 'minor'}
+              onClick={() => handleScopeChange('minor')}
+              className={[
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors',
+                scope === 'minor'
+                  ? 'bg-[#003F88] text-white shadow-sm'
+                  : 'text-[#424D5C] hover:text-[#16202C]',
+              ].join(' ')}
+            >
+              <span>微辅修 / 辅修</span>
+              <span
+                className={[
+                  'font-mono text-[11px]',
+                  scope === 'minor' ? 'text-white/80' : 'text-[#8A94A3]',
+                ].join(' ')}
+              >
+                {minorCourseCount}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 学院与年级联动切换器 */}
@@ -77,7 +238,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
             data.colleges.map((col) => (
               <Link
                 key={col.code}
-                href={`/curriculum?college=${encodeURIComponent(col.code)}`}
+                href={`/curriculum?college=${encodeURIComponent(col.code)}${scope === 'minor' ? '&scope=minor' : ''}`}
                 className={[
                   'rounded-lg px-2.5 py-1 text-[12.5px] font-medium transition-colors',
                   col.code === collegeCode
@@ -107,7 +268,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
               return (
                 <Link
                   key={plan.id}
-                  href={`/curriculum?college=${encodeURIComponent(collegeCode)}&year=${plan.entryYear}&plan=${encodeURIComponent(plan.id)}`}
+                  href={buildPlanHref(plan)}
                   className={[
                     'rounded-md px-2.5 py-1 font-mono text-[12px] font-medium transition-colors',
                     plan.id === data.selectedPlanId
@@ -125,8 +286,8 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
         </div>
       </div>
 
-           {/* 培养方案页内过滤 */}
-      {data.modules.length > 0 && (
+      {/* 培养方案页内过滤 */}
+      {scopedModules.length > 0 && (
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E8ECF1] bg-white p-4">
           <div className="min-w-[220px] flex-1">
             <label
@@ -271,13 +432,13 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
             </section>
           ))}
         </div>
-      ) : data.modules.length > 0 && hasActiveFilter ? (
+      ) : scopedModules.length > 0 && hasActiveFilter ? (
         <div className="rounded-xl border border-dashed border-[#D8DEE7] bg-[#F7F9FB] px-6 py-12 text-center">
           <p className="text-[15px] font-medium text-[#424D5C]">
             当前筛选条件下没有匹配的课程
           </p>
           <p className="mt-2 text-[13px] text-[#8A94A3]">
-            可以清空关键词或切换回「全部年级」查看本方案全部课程。
+            可以清空关键词或切换回「全部年级」查看当前视角全部课程。
           </p>
           <div className="mt-4">
             <button
@@ -290,6 +451,32 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
             >
               重置筛选
             </button>
+          </div>
+        </div>
+      ) : data.modules.length > 0 && scope === 'minor' ? (
+        <div className="rounded-xl border border-dashed border-[#D8DEE7] bg-[#F7F9FB] px-6 py-12 text-center">
+          <p className="text-[15px] font-medium text-[#424D5C]">
+            当前方案未单列微辅修或辅修课程
+          </p>
+          <p className="mt-2 text-[13px] text-[#8A94A3]">
+            可切回「主修」查看本方案课程，或切换至同年级普通班查看微辅修要求。
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleScopeChange('major')}
+              className="inline-flex rounded-lg bg-[#003F88] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#00326D]"
+            >
+              查看主修课程
+            </button>
+            {sameYearDefaultPlan && (
+              <Link
+                href={buildPlanHref(sameYearDefaultPlan, 'minor')}
+                className="inline-flex rounded-lg border border-[#D5DCE4] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#16202C] hover:bg-[#F2F5F9]"
+              >
+                查看 {sameYearDefaultPlan.entryYear}级普通班微辅修
+              </Link>
+            )}
           </div>
         </div>
       ) : (

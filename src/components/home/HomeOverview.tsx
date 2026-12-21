@@ -10,6 +10,7 @@ export function HomeOverview({ data }: { data: HomeData }) {
   const curriculumHref = data.defaultCollegeCode
     ? `/curriculum?college=${encodeURIComponent(data.defaultCollegeCode)}&year=${data.defaultEntryYear}`
     : `/curriculum?year=${data.defaultEntryYear}`;
+  const minorCurriculumHref = `${curriculumHref}&scope=minor`;
 
   return (
     <div className="space-y-8">
@@ -63,16 +64,24 @@ export function HomeOverview({ data }: { data: HomeData }) {
 
       {/* 培养方案快捷入口 */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[16px] font-semibold text-[#16202C]">
-            培养方案速览（{data.defaultEntryYear} 级）
+            培养方案速览（{data.defaultEntryYear} 级主修）
           </h2>
-          <Link
-            href={curriculumHref}
-            className="text-[12.5px] font-medium text-[#0B5CAD] hover:underline"
-          >
-            切换 2021–2026 级 →
-          </Link>
+          <div className="flex items-center gap-3 text-[12.5px] font-medium">
+            <Link
+              href={minorCurriculumHref}
+              className="text-[#647080] hover:text-[#003F88] hover:underline"
+            >
+              微辅修 / 辅修
+            </Link>
+            <Link
+              href={curriculumHref}
+              className="text-[#0B5CAD] hover:underline"
+            >
+              切换 2021–2026 级 →
+            </Link>
+          </div>
         </div>
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           {data.curriculumPreview.map((mod) => (

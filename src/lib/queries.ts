@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { isMinorModuleName } from '@/lib/curriculum-scope';
 import {
   aggregateTopTags,
   searchCourseItems,
@@ -383,26 +384,28 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
       })
     : [];
 
-  const curriculumPreview = defaultPlanModules.map((mod) => ({
-    moduleId: mod.id,
-    moduleName: mod.name,
-    courseCount: mod._count.courses,
-    courses: mod.courses
-      .map((mapping) => {
-        const card = courseCardById.get(mapping.courseId);
-        if (!card) return null;
-        return {
-          ...card,
-          mappingId: mapping.id,
-          planCourseCode: mapping.courseCode ?? card.code,
-          planCredits: mapping.planCredits,
-          category: mapping.category,
-          recommendedTerm: mapping.recommendedTerm,
-          changeBadge: mapping.changeBadge,
-        };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null),
-  }));
+  const curriculumPreview = defaultPlanModules
+    .filter((mod) => !isMinorModuleName(mod.name))
+    .map((mod) => ({
+      moduleId: mod.id,
+      moduleName: mod.name,
+      courseCount: mod._count.courses,
+      courses: mod.courses
+        .map((mapping) => {
+          const card = courseCardById.get(mapping.courseId);
+          if (!card) return null;
+          return {
+            ...card,
+            mappingId: mapping.id,
+            planCourseCode: mapping.courseCode ?? card.code,
+            planCredits: mapping.planCredits,
+            category: mapping.category,
+            recommendedTerm: mapping.recommendedTerm,
+            changeBadge: mapping.changeBadge,
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null),
+    }));
 
   return {
     stats: {
