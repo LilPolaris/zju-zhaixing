@@ -173,7 +173,7 @@ export function MetricsCard({
   };
 
   return (
-    <section className="flex h-full flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-5">
+    <section className="flex flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-5">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

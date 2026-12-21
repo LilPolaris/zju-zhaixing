@@ -407,46 +407,52 @@ export function AppShellLayout({
                     role="listbox"
                     className="max-h-[340px] divide-y divide-[#F0F2F5] overflow-y-auto"
                   >
-                    {suggestions.map((item, index) => (
-                      <li key={item.code}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            navigateToCourse(item.code);
-                          }}
-                          className={[
-                            'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors',
-                            index === activeIndex ? 'bg-[#EEF5FD]' : 'hover:bg-[#F7F9FB]',
-                          ].join(' ')}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="truncate text-[13px] font-semibold text-[#16202C]">
-                                {item.name}
-                              </span>
-                              <span className="font-mono text-[11px] text-[#647080]">
-                                {item.code}
-                              </span>
-                              {item.matchReason && (
-                                <span className="rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
-                                  {item.matchReason}
+                    {suggestions.map((item, index) => {
+                      const matchedFormer = item.matchReason?.startsWith('曾用代码：')
+                        ? item.matchReason.slice('曾用代码：'.length)
+                        : null;
+                      const extraFormer = (item.formerCodes ?? []).filter(
+                        (code) => code !== matchedFormer,
+                      );
+                      return (
+                        <li key={item.code}>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              navigateToCourse(item.code);
+                            }}
+                            className={[
+                              'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors',
+                              index === activeIndex ? 'bg-[#EEF5FD]' : 'hover:bg-[#F7F9FB]',
+                            ].join(' ')}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="truncate text-[13px] font-semibold text-[#16202C]">
+                                  {item.name}
                                 </span>
-                              )}
+                                <span className="font-mono text-[11px] text-[#647080]">
+                                  {item.code}
+                                </span>
+                                {item.matchReason && (
+                                  <span className="rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
+                                    {item.matchReason}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 truncate text-[11.5px] text-[#8C96A4]">
+                                {item.departmentName} · {item.credits.toFixed(1)} 学分
+                                {extraFormer.length > 0 ? ` · 曾用 ${extraFormer.join('/')}` : ''}
+                              </div>
                             </div>
-                            <div className="mt-0.5 truncate text-[11.5px] text-[#8C96A4]">
-                              {item.departmentName} · {item.credits.toFixed(1)} 学分
-                              {item.formerCodes && item.formerCodes.length > 0
-                                ? ` · 曾用 ${item.formerCodes.join('/')}`
-                                : ''}
+                            <div className="shrink-0 whitespace-nowrap text-right font-mono text-[11.5px] text-[#647080]">
+                              {item.reviewCount} 评 · {item.resourceCount} 资料
                             </div>
-                          </div>
-                          <div className="shrink-0 text-right font-mono text-[11.5px] text-[#647080]">
-                            {item.reviewCount} 评 · {item.resourceCount} 资
-                          </div>
-                        </button>
-                      </li>
-                    ))}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <div className="px-3.5 py-3 text-[12.5px] text-[#8C96A4]">

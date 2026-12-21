@@ -363,57 +363,69 @@ export function CoursePoolView({
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-[#E8ECF1] bg-[#F7F9FB] text-[12px] text-[#647080]">
               <tr>
-                <th className="px-4 py-2.5 font-medium">课程号 / 课程名</th>
-                <th className="px-4 py-2.5 font-medium">开课院系</th>
-                <th className="px-4 py-2.5 font-medium">学分</th>
-                <th className="px-4 py-2.5 font-medium">校区</th>
-                <th className="px-4 py-2.5 font-medium">推荐程度</th>
-                <th className="px-4 py-2.5 font-medium">评价 / 资料</th>
+                <th className="min-w-[240px] px-4 py-2.5 font-medium">课程号 / 课程名</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">开课院系</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">学分</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">校区</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">推荐程度</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">评价 / 资料</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0F2F5]">
-              {result.items.map((course) => (
-                <tr key={course.code} className="hover:bg-[#F7F9FB]">
-                  <td className="px-4 py-2.5">
-                    <Link
-                      href={`/courses/${encodeURIComponent(course.code)}`}
-                      className="font-medium text-[#16202C] hover:text-[#003F88]"
-                    >
-                      <span className="mr-2 font-mono text-[12px] text-[#647080]">
-                        {course.code}
-                      </span>
-                      {course.name}
-                      {course.formerCodes && course.formerCodes.length > 0 && (
-                        <span className="ml-2 font-mono text-[11px] font-normal text-[#8C96A4]">
-                          曾用 {course.formerCodes.map((fc) => fc.code).join('/')}
+              {result.items.map((course) => {
+                const matchedFormer = course.matchReason?.startsWith('曾用代码：')
+                  ? course.matchReason.slice('曾用代码：'.length)
+                  : null;
+                const extraFormer = (course.formerCodes ?? []).filter(
+                  (fc) => fc.code !== matchedFormer,
+                );
+                return (
+                  <tr key={course.code} className="hover:bg-[#F7F9FB]">
+                    <td className="px-4 py-2.5">
+                      <Link
+                        href={`/courses/${encodeURIComponent(course.code)}`}
+                        className="font-medium text-[#16202C] hover:text-[#003F88]"
+                      >
+                        <span className="mr-2 font-mono text-[12px] text-[#647080]">
+                          {course.code}
                         </span>
-                      )}
-                      {course.matchReason && (
-                        <span className="ml-2 rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
-                          {course.matchReason}
+                        {course.name}
+                        {extraFormer.length > 0 && (
+                          <span className="ml-2 font-mono text-[11px] font-normal text-[#8C96A4]">
+                            曾用 {extraFormer.map((fc) => fc.code).join('/')}
+                          </span>
+                        )}
+                        {course.matchReason && (
+                          <span className="ml-2 inline-block whitespace-nowrap rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
+                            {course.matchReason}
+                          </span>
+                        )}
+                      </Link>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[#647080]">
+                      {course.departmentName}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono">
+                      {course.credits.toFixed(1)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[12.5px] text-[#647080]">
+                      {campusText(course.campuses)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono">
+                      {course.recommendAverage !== null ? (
+                        <span className="font-semibold text-[#C97A00]">
+                          {course.recommendAverage.toFixed(1)} / 5.0
                         </span>
+                      ) : (
+                        <span className="text-[12px] text-[#8C96A4]">不足 4 份</span>
                       )}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2.5 text-[#647080]">{course.departmentName}</td>
-                  <td className="px-4 py-2.5 font-mono">{course.credits.toFixed(1)}</td>
-                  <td className="px-4 py-2.5 text-[12.5px] text-[#647080]">
-                    {campusText(course.campuses)}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono">
-                    {course.recommendAverage !== null ? (
-                      <span className="font-semibold text-[#C97A00]">
-                        {course.recommendAverage.toFixed(1)} / 5.0
-                      </span>
-                    ) : (
-                      <span className="text-[12px] text-[#8C96A4]">不足 4 份</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-[#647080]">
-                    {course.reviewCount} 评 · {course.resourceCount} 资料
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[#647080]">
+                      {course.reviewCount} 评 · {course.resourceCount} 资料
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

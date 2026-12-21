@@ -124,7 +124,7 @@ export default async function CourseDetailPage({
       </div>
 
       {/* 上半区双卡片：左课程基础档案 + 右五维量化评价 */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
         <section className="flex flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-5 lg:col-span-7">
           <div>
             <div className="flex flex-wrap items-center gap-2">

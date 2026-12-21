@@ -397,9 +397,17 @@ export function CourseSearchSelect({
                           {typeof course.credits === 'number'
                             ? ` · ${course.credits.toFixed(1)} 学分`
                             : ''}
-                          {course.formerCodes && course.formerCodes.length > 0
-                            ? ` · 曾用 ${course.formerCodes.join('/')}`
-                            : ''}
+                          {(() => {
+                            const matchedFormer = course.matchReason?.startsWith('曾用代码：')
+                              ? course.matchReason.slice('曾用代码：'.length)
+                              : null;
+                            const extraFormer = (course.formerCodes ?? []).filter(
+                              (code) => code !== matchedFormer,
+                            );
+                            return extraFormer.length > 0
+                              ? ` · 曾用 ${extraFormer.join('/')}`
+                              : '';
+                          })()}
                           {typeof course.reviewCount === 'number'
                             ? ` · ${course.reviewCount} 条评价`
                             : ''}

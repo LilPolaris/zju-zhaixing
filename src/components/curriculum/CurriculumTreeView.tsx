@@ -215,36 +215,43 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
                       <Link
                         key={course.mappingId ?? course.code}
                         href={href}
-                        className="rounded-xl border border-[#E8ECF1] bg-white p-4 transition-colors hover:border-[#0B5CAD]"
+                        className="flex flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-4 transition-colors hover:border-[#0B5CAD]"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[12px] text-[#647080]">
-                            {course.planCourseCode ?? course.code}
-                          </span>
-                          {course.recommendedTerm && (
-                            <span className="rounded bg-[#EEF5FD] px-2 py-0.5 text-[11px] font-medium text-[#003F88]">
-                              {course.recommendedTerm}
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                            <span className="shrink-0 font-mono text-[12px] text-[#647080]">
+                              {course.planCourseCode ?? course.code}
                             </span>
-                          )}
-                        </div>
-                        <div className="mt-1.5 text-[14.5px] font-semibold text-[#16202C]">
-                          {course.name}
-                          {course.category && (
-                            <small className="ml-2 font-normal text-[#647080]">
-                              {course.category}
-                            </small>
-                          )}
-                        </div>
-                        {course.changeBadge && (
-                          <div className="mt-1.5 inline-block rounded border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 text-[11px] font-medium text-[#C97A00]">
-                            {course.changeBadge}
+                            {course.recommendedTerm && (
+                              <span className="inline-flex flex-wrap items-center rounded bg-[#EEF5FD] px-2 py-0.5 text-[11px] font-medium leading-snug text-[#003F88]">
+                                {course.recommendedTerm.split('／').map((seg, idx, arr) => (
+                                  <span key={`${seg}-${idx}`} className="whitespace-nowrap">
+                                    {seg}
+                                    {idx < arr.length - 1 ? '／' : ''}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
                           </div>
-                        )}
+                          <div className="mt-1.5 text-[14.5px] font-semibold text-[#16202C]">
+                            {course.name}
+                            {course.category && (
+                              <small className="ml-2 font-normal text-[#647080]">
+                                {course.category}
+                              </small>
+                            )}
+                          </div>
+                          {course.changeBadge && (
+                            <div className="mt-1.5 inline-block rounded border border-[#F5DFB0] bg-[#FEF6E6] px-2 py-0.5 text-[11px] font-medium text-[#C97A00]">
+                              {course.changeBadge}
+                            </div>
+                          )}
+                        </div>
                         <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#647080]">
-                          <span className="font-mono">
+                          <span className="whitespace-nowrap font-mono">
                             {formatPlanCredits(course.planCredits, course.credits)}
                           </span>
-                          <span className="font-mono">
+                          <span className="whitespace-nowrap font-mono">
                             <span className="text-[#C97A00]">
                               {course.recommendAverage !== null
                                 ? `推荐 ${course.recommendAverage.toFixed(1)}`
