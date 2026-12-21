@@ -1,5 +1,6 @@
 import { getModerationMode, isRewardIdentityCollectionEnabled } from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
+import { findCourseByAnyCode } from '@/lib/queries';
 import { SubmitStarterForm } from '@/components/submit/SubmitStarterForm';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,10 @@ export default async function SubmitPage({
         name: true,
         departmentName: true,
         credits: true,
+        codes: {
+          orderBy: { sortOrder: 'asc' },
+          select: { code: true, isPrimary: true },
+        },
         teachers: {
           include: {
             teacher: {
@@ -38,10 +43,15 @@ export default async function SubmitPage({
     name: c.name,
     departmentName: c.departmentName,
     credits: c.credits,
+    formerCodes: c.codes
+      .filter((item) => !item.isPrimary && item.code !== c.code)
+      .map((item) => item.code),
     teachers: c.teachers.map((t) => t.teacher.name),
   }));
 
-  const defaultCourseCode = typeof sp.course === 'string' ? sp.course : undefined;
+  const rawCourseCode = typeof sp.course === 'string' ? sp.course.trim() : undefined;
+  const resolvedCourse = rawCourseCode ? await findCourseByAnyCode(rawCourseCode) : null;
+  const defaultCourseCode = resolvedCourse?.code ?? rawCourseCode;
   const defaultMode = sp.mode === 'files' ? 'files' : 'review';
   const rewardCollectionEnabled = isRewardIdentityCollectionEnabled();
   const moderationMode = getModerationMode();

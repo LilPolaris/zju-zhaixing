@@ -65,6 +65,7 @@ model Course {
   updatedAt      DateTime @updatedAt
 
   teachers           CourseTeacher[]
+  codes              CourseCode[]
   curriculumMappings CurriculumCourse[]
   reviews            Review[]
   resources          CourseResource[]
@@ -73,6 +74,22 @@ model Course {
 
   @@index([departmentName])
   @@index([name])
+}
+
+model CourseCode {
+  id         String   @id @default(cuid())
+  courseId   String
+  code       String   @unique // 历年/现行教务课程代码（全局唯一，支持新旧课号合并映射）
+  codeSystem String   @default("NEW") // NEW | OLD
+  credits    Float    // 该代码对应的教务学分
+  isPrimary  Boolean  @default(false) // 是否为主代码（与 Course.code 对齐）
+  sortOrder  Int      @default(0) // 主代码为 0，其余曾用代码按较新到较旧排序
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
 }
 
 model CourseRelation {
@@ -147,15 +164,16 @@ model CurriculumModule {
 }
 
 model CurriculumCourse {
-  id              String  @id @default(cuid())
+  id              String   @id @default(cuid())
   moduleId        String
   courseId        String
-  category        String  @default("") // 原表课程类别，如微辅修、辅修专业（项目）
-  planCredits     String? // 本方案列出的学分或学分表达式
-  recommendedTerm String? // 建议修读学期，如 大二秋冬
-  changeBadge     String? // 变更角标，如 2025级起调至大三秋冬 / 2024级起删除
+  courseCode      String?  // 该培养方案当年实际列出的课程代码（如 2022 级老代码）
+  category        String   @default("") // 原表课程类别，如微辅修、辅修专业（项目）
+  planCredits     String?  // 本方案列出的学分或学分表达式
+  recommendedTerm String?  // 建议修读学期，如 大二秋冬
+  changeBadge     String?  // 变更角标，如 2025级起调至大三秋冬 / 2024级起删除
   isRequired      Boolean? @default(true) // 原表未注明必选修时保留空值
-  sortOrder       Int     @default(0)
+  sortOrder       Int      @default(0)
 
   module CurriculumModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   course Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -169,10 +187,11 @@ model CurriculumCourse {
 // ============================================================================
 
 model Review {
-  id             String  @id @default(cuid())
-  manuscriptCode String  @unique // 唯一稿件编号，如 ZX-2026-0104
-  courseId       String
-  authorUserId   String? // 历史问卷来稿尚未绑定校内账号时可为 null
+  id                 String  @id @default(cuid())
+  manuscriptCode     String  @unique // 唯一稿件编号，如 ZX-2026-0104
+  courseId           String
+  courseCodeSnapshot String? // 后台静默记录投稿/导入时命中的具体课程代码（留待溯源或未来拆课）
+  authorUserId       String? // 历史问卷来稿尚未绑定校内账号时可为 null
 
   // --- 基本修读信息 (Q1-Q7) ---
   term                String  // Q2 修读学年及学期，如 2025-2026学年秋冬
@@ -260,10 +279,11 @@ model ReviewVote {
 // ============================================================================
 
 model CourseResource {
-  id                String    @id @default(cuid())
-  manuscriptCode    String?   @unique // 独立资料投稿编号，如 ZX-FILE-2026-0001
-  courseId          String
-  reviewId          String?   // 若随评价附带分享则关联 reviewId
+  id                 String    @id @default(cuid())
+  manuscriptCode     String?   @unique // 独立资料投稿编号，如 ZX-FILE-2026-0001
+  courseId           String
+  courseCodeSnapshot String?   // 后台静默记录投稿/导入时命中的具体课程代码
+  reviewId           String?   // 若随评价附带分享则关联 reviewId
   uploaderUserId    String?
   title             String
   category          String    @default("STUDY_NOTES") // SLIDES_SYLLABUS | STUDY_NOTES | PAST_EXAMS | LAB_GUIDE | CC98_LINK | OTHER

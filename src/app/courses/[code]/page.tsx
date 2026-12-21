@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -7,12 +7,19 @@ import {
   IconUpload,
 } from '@tabler/icons-react';
 import { getVoterKey } from '@/lib/security';
-import { getCourseDetail } from '@/lib/queries';
+import { findCourseByAnyCode, getCourseDetail } from '@/lib/queries';
 import { CurriculumMappingsList } from '@/components/course-detail/CurriculumMappingsList';
 import { MetricsCard } from '@/components/course-detail/MetricsCard';
 import { CourseDetailTabs } from '@/components/course-detail/CourseDetailTabs';
 
 export const dynamic = 'force-dynamic';
+
+function formatPlanCreditsLabel(planCredits: string | null | undefined, fallbackCredits: number): string {
+  const raw = planCredits?.trim();
+  if (!raw) return `${fallbackCredits.toFixed(1)} 学分`;
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return `${Number(raw).toFixed(1)} 学分`;
+  return raw.includes('学分') ? raw : `${raw} 学分`;
+}
 
 /**
  * 核心开发专属目录：src/app/courses/[code]/
@@ -31,10 +38,35 @@ export default async function CourseDetailPage({
     getVoterKey(),
   ]);
 
-  const data = await getCourseDetail(decodeURIComponent(code), voterKey);
+  const decodedCode = decodeURIComponent(code).trim();
+  const resolved = await findCourseByAnyCode(decodedCode);
+  if (!resolved) {
+    notFound();
+  }
+
+  // 访问历史曾用代码或非规范大小写代码时，保留查询参数自动跳转至主课程页
+  if (resolved.code !== decodedCode) {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(sp)) {
+      if (typeof value === 'string') {
+        qs.append(key, value);
+      } else if (Array.isArray(value)) {
+        for (const item of value) qs.append(key, item);
+      }
+    }
+    const suffix = qs.toString();
+    redirect(`/courses/${encodeURIComponent(resolved.code)}${suffix ? `?${suffix}` : ''}`);
+  }
+
+  const data = await getCourseDetail(resolved.code, voterKey);
   if (!data) {
     notFound();
   }
+
+  const formerCodes = data.course.codes.filter((item) => !item.isPrimary);
+  const creditValues = data.course.codes.map((item) => item.credits);
+  const minCredit = Math.min(...creditValues);
+  const maxCredit = Math.max(...creditValues);
 
   const contextCollege = typeof sp.college === 'string' ? sp.college : undefined;
   const contextYear = typeof sp.year === 'string' && sp.year ? Number(sp.year) : undefined;
@@ -89,7 +121,7 @@ export default async function CourseDetailPage({
           <span>{backLabel}</span>
         </Link>
         <span className="font-mono text-[11.5px] text-[#8C96A4]">
-          免登录公开档案 · 按标准课程号唯一建档
+          免登录公开档案 · 同课新旧代码合并归档
         </span>
       </div>
 
@@ -107,6 +139,41 @@ export default async function CourseDetailPage({
                 </span>
               )}
             </div>
+
+            {formerCodes.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11.5px] text-[#647080]">
+                {data.course.hasCreditChange ? (
+                  <>
+                    <span className="font-sans text-[#424D5C]">历年代码与学分：</span>
+                    {data.course.codes.map((variant, idx) => (
+                      <span
+                        key={variant.code}
+                        className={[
+                          'rounded px-1.5 py-0.5',
+                          variant.isPrimary
+                            ? 'bg-[#EEF5FD] font-semibold text-[#003F88]'
+                            : 'bg-[#F7F9FB] text-[#647080] ring-1 ring-[#E8ECF1]',
+                        ].join(' ')}
+                      >
+                        {variant.code} ({variant.credits.toFixed(1)}学分{idx === 0 ? '·现行' : ''})
+                      </span>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-sans text-[#647080]">曾用代码：</span>
+                    {formerCodes.map((variant) => (
+                      <span
+                        key={variant.code}
+                        className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[#424D5C] ring-1 ring-[#E8ECF1]"
+                      >
+                        {variant.code}
+                      </span>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
 
             <h1 className="mt-2 font-serif text-[23px] font-bold leading-snug text-[#16202C]">
               {data.course.name}
@@ -126,10 +193,25 @@ export default async function CourseDetailPage({
             {/* 3 格基础属性条 */}
             <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#F0F2F5] bg-[#F7F9FB] p-3.5 sm:grid-cols-3">
               <div>
-                <div className="text-[11px] text-[#647080]">学分</div>
-                <div className="mt-0.5 font-mono text-[14.5px] font-semibold text-[#16202C]">
-                  {data.course.credits.toFixed(1)} 学分
+                <div className="text-[11px] text-[#647080]">
+                  {contextMapping?.planCredits ? '本方案学分' : '学分'}
                 </div>
+                <div className="mt-0.5 font-mono text-[14.5px] font-semibold text-[#16202C]">
+                  {contextMapping?.planCredits
+                    ? formatPlanCreditsLabel(contextMapping.planCredits, data.course.credits)
+                    : `${data.course.credits.toFixed(1)} 学分`}
+                </div>
+                {contextMapping?.planCredits &&
+                /^\d+(?:\.\d+)?$/.test(contextMapping.planCredits.trim()) &&
+                Number(contextMapping.planCredits.trim()) !== data.course.credits ? (
+                  <div className="mt-0.5 font-mono text-[11px] text-[#647080]">
+                    现行 {data.course.credits.toFixed(1)} 学分
+                  </div>
+                ) : !contextMapping?.planCredits && data.course.hasCreditChange ? (
+                  <div className="mt-0.5 font-mono text-[11px] text-[#647080]">
+                    历年 {minCredit.toFixed(1)}–{maxCredit.toFixed(1)} 学分
+                  </div>
+                ) : null}
               </div>
               <div>
                 <div className="text-[11px] text-[#647080]">开课院系</div>
@@ -210,6 +292,11 @@ export default async function CourseDetailPage({
                       {contextMapping.collegeName} {contextMapping.entryYear}级
                       {contextMapping.track}
                     </span>
+                    {contextMapping.courseCode && (
+                      <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#0B5CAD] ring-1 ring-[#D6E6F8]">
+                        {contextMapping.courseCode}
+                      </span>
+                    )}
                     <span>·</span>
                     <span>{contextMapping.moduleName}</span>
                     {contextMapping.category && (
@@ -269,6 +356,7 @@ export default async function CourseDetailPage({
             dimensions={data.metrics.dimensions}
             reviewCount={data.reviews.length}
             courseCode={data.course.code}
+            hasCreditChange={data.course.hasCreditChange}
           />
         </div>
       </div>

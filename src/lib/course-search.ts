@@ -128,17 +128,34 @@ export function searchCourseItems(
     const deptLower = card.departmentName.toLowerCase();
     const teacherLower = item.teacherNames.toLowerCase();
 
-    // L0: 课程号 / 课程名直接命中
+    const formerCodes = card.formerCodes ?? [];
+
+    // L0: 主课程号 / 课程名直接命中
     if (codeLower === q || nameLower === q) {
       upsertMatch(card, 100, null);
+      continue;
+    }
+    const exactFormer = formerCodes.find((item) => item.code.toLowerCase() === q);
+    if (exactFormer) {
+      upsertMatch(card, 99, `曾用代码：${exactFormer.code}`);
       continue;
     }
     if (codeLower.startsWith(q) || nameLower.startsWith(q)) {
       upsertMatch(card, 92, null);
       continue;
     }
+    const prefixFormer = formerCodes.find((item) => item.code.toLowerCase().startsWith(q));
+    if (prefixFormer) {
+      upsertMatch(card, 91, `曾用代码：${prefixFormer.code}`);
+      continue;
+    }
     if (codeLower.includes(q) || nameLower.includes(q)) {
       upsertMatch(card, 84, null);
+      continue;
+    }
+    const includesFormer = formerCodes.find((item) => item.code.toLowerCase().includes(q));
+    if (includesFormer) {
+      upsertMatch(card, 83, `曾用代码：${includesFormer.code}`);
       continue;
     }
 

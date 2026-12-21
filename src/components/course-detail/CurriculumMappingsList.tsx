@@ -11,6 +11,8 @@ export interface CurriculumMappingItem {
   category: string;
   collegeCode?: string;
   collegeName?: string;
+  courseCode?: string | null;
+  planCredits?: string | null;
   recommendedTerm: string | null;
   changeBadge: string | null;
 }
@@ -59,10 +61,22 @@ export function CurriculumMappingsList({
             <span className="rounded bg-[#EEF5FD] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#003F88]">
               {m.entryYear}级{m.track || ''}
             </span>
+            {m.courseCode && (
+              <span className="font-mono text-[11px] text-[#647080]">{m.courseCode}</span>
+            )}
             <span className="font-medium text-[#16202C]">{m.moduleName}</span>
             {m.category && (
               <span className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[11px] text-[#647080]">
                 {m.category}
+              </span>
+            )}
+            {m.planCredits && (
+              <span className="font-mono text-[11px] text-[#424D5C]">
+                {/^\d+(?:\.\d+)?$/.test(m.planCredits.trim())
+                  ? `${Number(m.planCredits.trim()).toFixed(1)}学分`
+                  : m.planCredits.includes('学分')
+                    ? m.planCredits
+                    : `${m.planCredits}学分`}
               </span>
             )}
             <span className="text-[#647080]">

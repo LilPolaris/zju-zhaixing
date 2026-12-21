@@ -236,7 +236,7 @@ async function checkSite(baseUrl: URL, timeoutMs: number, expectRealData: boolea
     results.push({
       id: 'http.real-data.note',
       status: 'warn',
-      message: '已开启 --expect-real-data：公有检查不读取真实库计数，请登录后核对 /api/health?db=1 或 PG 对账 197/7/31/599（2026 两班 69/63）。',
+      message: '已开启 --expect-real-data：公有检查不读取真实库计数，请登录后核对 /api/health?db=1 或 PG 对账 125 门课 / 197 代码 / 7 方案 / 31 模块 / 599 条修读要求（2026 两班 69/63）。',
     });
   }
   results.push(await get('http.reviews.mine', '/api/reviews?mine=1', 401, (body) => (

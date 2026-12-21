@@ -23,49 +23,78 @@ COLLEGE = {
 DEMO_TABLES = (
     "ContentReport", "ReviewVote", "AuditLog", "Review", "CourseResource", "CourseRelation",
     "CourseTeacher", "Teacher", "CurriculumCourse", "CurriculumModule",
-    "CurriculumPlan", "Course", "Article", "ManuscriptSequence",
+    "CurriculumPlan", "CourseCode", "Course", "Article", "ManuscriptSequence",
 )
 DEMO_USER_IDS = ("3230100001", "3220100008", "3230100002")
+SPLIT_CONFIG_PATH = PROJECT_ROOT / "src" / "data" / "course-code-splits.json"
 
 
-def sheet_records(sheet, columns):
+def sheet_records(sheet, columns, optional_columns=()):
     rows = sheet.iter_rows(min_row=5, values_only=True)
     header = next(rows)
     indexes = [header.index(column) for column in columns]
+    opt_indexes = [header.index(column) if column in header else None for column in optional_columns]
     for row in rows:
         if any(value is not None for value in row):
-            yield [row[index] for index in indexes]
+            yield [row[index] for index in indexes] + [
+                row[index] if index is not None else None for index in opt_indexes
+            ]
 
 
 def optional_text(value):
-    return None if value in (None, "") else str(value)
+    return None if value in (None, "") else str(value).strip()
+
+
+def load_force_split_codes():
+    if not SPLIT_CONFIG_PATH.is_file():
+        return set()
+    parsed = json.loads(SPLIT_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw = parsed.get("forceSplitCodes", []) if isinstance(parsed, dict) else []
+    return {str(code).strip().upper() for code in raw if isinstance(code, str) and code.strip()}
+
+
+def infer_code_system(code, raw_system):
+    text = optional_text(raw_system) or ""
+    if "新" in text or text.upper() == "NEW":
+        return "NEW"
+    if "老" in text or "旧" in text or text.upper() == "OLD":
+        return "OLD"
+    return "NEW" if re.match(r"^[A-Z]{2,}", code) else "OLD"
 
 
 def read_curriculum(path):
+    force_split_codes = load_force_split_codes()
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
-        courses = []
-        course_codes = set()
-        for code, name, credits, department in sheet_records(workbook["代码与培养方案"], [
-            "课程代码", "教务课程名称", "教务学分", "开课部门",
-        ]):
+        raw_courses = []
+        raw_course_by_code = {}
+        for code, name, credits, department, raw_system in sheet_records(
+            workbook["代码与培养方案"],
+            ["课程代码", "教务课程名称", "教务学分", "开课部门"],
+            optional_columns=["代码体系"],
+        ):
             code = optional_text(code)
-            if not code or code in course_codes or not name:
+            name = optional_text(name)
+            if not code or code in raw_course_by_code or not name:
                 raise ValueError("课程代码或名称为空，或课程代码有重复")
             credits = float(credits) if credits is not None else math.nan
             if not math.isfinite(credits):
                 raise ValueError(f"课程 {code} 的教务学分无效")
-            course_codes.add(code)
-            courses.append({
-                "code": code, "name": str(name), "credits": credits,
+            item = {
+                "code": code,
+                "name": name,
+                "credits": credits,
                 "departmentName": optional_text(department) or "",
-            })
-        if not courses:
+                "codeSystem": infer_code_system(code, raw_system),
+            }
+            raw_course_by_code[code] = item
+            raw_courses.append(item)
+        if not raw_courses:
             raise ValueError("课程代码清单为空")
 
         plans = {}
-        mappings = []
-        mapping_keys = set()
+        raw_mappings = []
+        plans_by_code = {}
         for pos, (code, plan, module, category, credits, term) in enumerate(
             sheet_records(workbook["各届修读要求"], [
                 "课程代码", "培养方案", "课程模块", "课程类别", "方案学分", "建议修读学期",
@@ -73,7 +102,7 @@ def read_curriculum(path):
         ):
             code = optional_text(code)
             match = re.fullmatch(r"(\d{4})级(.*)", plan) if isinstance(plan, str) else None
-            if code not in course_codes or not match or not module:
+            if code not in raw_course_by_code or not match or not module:
                 raise ValueError(f"无法匹配培养方案第 {pos + 5} 行")
             year, track = match.groups()
             year = int(year)
@@ -82,23 +111,121 @@ def read_curriculum(path):
             entry = plans.setdefault((year, track), {
                 "entryYear": year, "track": track, "title": title,
             })
-            module = str(module)
-            category = optional_text(category) or ""
-            key = (year, track, module, code, category)
-            if key in mapping_keys or entry["title"] != title:
-                raise ValueError(f"培养方案第 {pos + 5} 行的修读要求重复或方案名称冲突")
-            mapping_keys.add(key)
-            mappings.append({
-                "courseCode": code, "entryYear": year, "track": track, "moduleName": module,
-                "category": category, "planCredits": optional_text(credits),
-                "recommendedTerm": optional_text(term), "sortOrder": pos,
-                "isRequired": True if "必修" in category else False if "选修" in category else None,
+            if entry["title"] != title:
+                raise ValueError(f"培养方案第 {pos + 5} 行的方案名称冲突")
+            plans_by_code.setdefault(code, set()).add((year, track))
+            raw_mappings.append({
+                "rawCode": code,
+                "entryYear": year,
+                "track": track,
+                "moduleName": str(module).strip(),
+                "category": optional_text(category) or "",
+                "planCredits": optional_text(credits),
+                "recommendedTerm": optional_text(term),
+                "sortOrder": pos,
+                "isRequired": True if "必修" in (optional_text(category) or "")
+                else False if "选修" in (optional_text(category) or "")
+                else None,
             })
-        if not mappings:
+        if not raw_mappings:
             raise ValueError("培养方案映射为空")
     finally:
         workbook.close()
-    return {"college": COLLEGE, "courses": courses, "plans": list(plans.values()), "mappings": mappings}
+
+    # 按「同名 + 同开课院系 + 同届培养方案不并存」自动归并新旧代码，forceSplitCodes 显式跳过归并。
+    grouped_candidates = {}
+    for item in raw_courses:
+        key = (item["name"], item["departmentName"])
+        grouped_candidates.setdefault(key, []).append(item)
+
+    merged_groups = []
+    for members in grouped_candidates.values():
+        forced = [m for m in members if m["code"].upper() in force_split_codes]
+        eligible = [m for m in members if m["code"].upper() not in force_split_codes]
+        for item in forced:
+            merged_groups.append([item])
+        if len(eligible) <= 1:
+            if eligible:
+                merged_groups.append(eligible)
+            continue
+
+        has_same_plan_overlap = False
+        seen_plans = set()
+        for item in eligible:
+            item_plans = plans_by_code.get(item["code"], set())
+            if seen_plans & item_plans:
+                has_same_plan_overlap = True
+                break
+            seen_plans |= item_plans
+
+        if has_same_plan_overlap:
+            for item in eligible:
+                merged_groups.append([item])
+        else:
+            merged_groups.append(eligible)
+
+    def code_rank(item):
+        years = [yr for yr, _ in plans_by_code.get(item["code"], set())]
+        return (
+            1 if item["codeSystem"] == "NEW" else 0,
+            max(years) if years else 0,
+            min(years) if years else 0,
+            item["code"],
+        )
+
+    courses = []
+    course_codes = []
+    code_to_primary = {}
+    for group in merged_groups:
+        ordered = sorted(group, key=code_rank, reverse=True)
+        primary = ordered[0]
+        courses.append({
+            "code": primary["code"],
+            "name": primary["name"],
+            "credits": primary["credits"],
+            "departmentName": primary["departmentName"],
+        })
+        for idx, item in enumerate(ordered):
+            code_to_primary[item["code"]] = primary["code"]
+            course_codes.append({
+                "code": item["code"],
+                "primaryCourseCode": primary["code"],
+                "codeSystem": item["codeSystem"],
+                "credits": item["credits"],
+                "isPrimary": idx == 0,
+                "sortOrder": idx,
+            })
+
+    mappings = []
+    mapping_keys = set()
+    for item in raw_mappings:
+        primary_code = code_to_primary[item["rawCode"]]
+        key = (item["entryYear"], item["track"], item["moduleName"], primary_code, item["category"])
+        if key in mapping_keys:
+            raise ValueError(
+                f"归并后培养方案修读要求重复：{item['entryYear']}级{item['track']} {item['moduleName']} {primary_code} ({item['rawCode']})"
+            )
+        mapping_keys.add(key)
+        mappings.append({
+            "courseCode": primary_code,
+            "planCourseCode": item["rawCode"],
+            "entryYear": item["entryYear"],
+            "track": item["track"],
+            "moduleName": item["moduleName"],
+            "category": item["category"],
+            "planCredits": item["planCredits"],
+            "recommendedTerm": item["recommendedTerm"],
+            "sortOrder": item["sortOrder"],
+            "isRequired": item["isRequired"],
+        })
+
+    return {
+        "college": COLLEGE,
+        "courses": courses,
+        "courseCodes": course_codes,
+        "plans": list(plans.values()),
+        "mappings": mappings,
+    }
 
 
 def sql_value(value):
@@ -139,17 +266,20 @@ def build_sql(data, clean_demo=False, schema=None, allow_wipe_submissions=False)
     sql += """
 CREATE TEMP TABLE courses_in (code text PRIMARY KEY, name text, credits double precision, department text)
 ON COMMIT DROP;
+CREATE TEMP TABLE course_codes_in (code text PRIMARY KEY, primary_code text, code_system text, credits double precision, is_primary boolean, sort_order int)
+ON COMMIT DROP;
 CREATE TEMP TABLE plans_in (yr int, track text, title text, PRIMARY KEY (yr, track))
 ON COMMIT DROP;
-CREATE TEMP TABLE map_in (code text, yr int, track text, module text, category text,
+CREATE TEMP TABLE map_in (code text, plan_code text, yr int, track text, module text, category text,
                           credits text, term text, pos int, required boolean,
                           PRIMARY KEY (yr, track, module, code, category))
 ON COMMIT DROP;
 """
     sql += insert_rows("courses_in", data["courses"], ("code", "name", "credits", "departmentName"))
+    sql += insert_rows("course_codes_in", data["courseCodes"], ("code", "primaryCourseCode", "codeSystem", "credits", "isPrimary", "sortOrder"))
     sql += insert_rows("plans_in", data["plans"], ("entryYear", "track", "title"))
     sql += insert_rows("map_in", data["mappings"], (
-        "courseCode", "entryYear", "track", "moduleName", "category", "planCredits",
+        "courseCode", "planCourseCode", "entryYear", "track", "moduleName", "category", "planCredits",
         "recommendedTerm", "sortOrder", "isRequired",
     ))
     values = ", ".join(sql_value(data["college"][field]) for field in ("code", "name", "shortName", "isPrimary"))
@@ -170,6 +300,73 @@ LEFT JOIN LATERAL (
 ON CONFLICT (code) DO UPDATE SET name=excluded.name, credits=excluded.credits,
   "departmentName"=excluded."departmentName", "departmentId"=excluded."departmentId", "updatedAt"=now();
 
+-- 若目标库中存在历史单码建档的旧 Course 行，无损合并其关联评价/资料/教师/关系到主 Course 后再清理冗余旧行
+CREATE TEMP TABLE legacy_merge ON COMMIT DROP AS
+SELECT old_c.id AS old_id, old_c.code AS old_code, new_c.id AS target_id
+FROM course_codes_in cc
+JOIN "Course" old_c ON old_c.code = cc.code
+JOIN "Course" new_c ON new_c.code = cc.primary_code
+WHERE old_c.id <> new_c.id;
+
+UPDATE "Review" r
+SET "courseCodeSnapshot" = COALESCE(r."courseCodeSnapshot", lm.old_code),
+    "courseId" = lm.target_id
+FROM legacy_merge lm
+WHERE r."courseId" = lm.old_id;
+
+UPDATE "CourseResource" cr
+SET "courseCodeSnapshot" = COALESCE(cr."courseCodeSnapshot", lm.old_code),
+    "courseId" = lm.target_id
+FROM legacy_merge lm
+WHERE cr."courseId" = lm.old_id;
+
+INSERT INTO "CourseTeacher" (id,"courseId","teacherId","recentTerm")
+SELECT gen_random_uuid()::text, lm.target_id, ct."teacherId", ct."recentTerm"
+FROM "CourseTeacher" ct
+JOIN legacy_merge lm ON ct."courseId" = lm.old_id
+ON CONFLICT ("courseId","teacherId") DO NOTHING;
+
+DELETE FROM "CourseTeacher" ct
+USING legacy_merge lm
+WHERE ct."courseId" = lm.old_id;
+
+INSERT INTO "CourseRelation" (id,"courseId","relatedCourseId","relationType",note)
+SELECT gen_random_uuid()::text,
+       COALESCE(lm1.target_id, rel."courseId"),
+       COALESCE(lm2.target_id, rel."relatedCourseId"),
+       rel."relationType",
+       rel.note
+FROM "CourseRelation" rel
+LEFT JOIN legacy_merge lm1 ON rel."courseId" = lm1.old_id
+LEFT JOIN legacy_merge lm2 ON rel."relatedCourseId" = lm2.old_id
+WHERE (lm1.old_id IS NOT NULL OR lm2.old_id IS NOT NULL)
+  AND COALESCE(lm1.target_id, rel."courseId") <> COALESCE(lm2.target_id, rel."relatedCourseId")
+ON CONFLICT ("courseId","relatedCourseId","relationType") DO NOTHING;
+
+DELETE FROM "CourseRelation" rel
+USING legacy_merge lm
+WHERE rel."courseId" = lm.old_id OR rel."relatedCourseId" = lm.old_id;
+
+DELETE FROM "CurriculumCourse" cc
+USING legacy_merge lm
+WHERE cc."courseId" = lm.old_id;
+
+DELETE FROM "Course" c
+USING legacy_merge lm
+WHERE c.id = lm.old_id;
+
+INSERT INTO "CourseCode" (id,"courseId",code,"codeSystem",credits,"isPrimary","sortOrder","createdAt","updatedAt")
+SELECT gen_random_uuid()::text, c.id, cc.code, cc.code_system, cc.credits, cc.is_primary, cc.sort_order, now(), now()
+FROM course_codes_in cc
+JOIN "Course" c ON c.code = cc.primary_code
+ON CONFLICT (code) DO UPDATE SET
+  "courseId"=excluded."courseId",
+  "codeSystem"=excluded."codeSystem",
+  credits=excluded.credits,
+  "isPrimary"=excluded."isPrimary",
+  "sortOrder"=excluded."sortOrder",
+  "updatedAt"=now();
+
 INSERT INTO "CurriculumPlan" (id,"collegeId","entryYear",track,title,"updatedAt")
 SELECT gen_random_uuid()::text,c.id,p.yr,p.track,p.title,now()
 FROM plans_in p JOIN "College" c ON c.code='CBEIS'
@@ -184,12 +381,16 @@ INSERT INTO "CurriculumModule" (id,"planId",name,"sortOrder")
 SELECT gen_random_uuid()::text,plan_id,module,min(pos) FROM mapped_plans GROUP BY plan_id,module
 ON CONFLICT ("planId",name) DO UPDATE SET "sortOrder"=excluded."sortOrder";
 
-INSERT INTO "CurriculumCourse" (id,"moduleId","courseId",category,"planCredits","recommendedTerm","sortOrder","isRequired")
-SELECT gen_random_uuid()::text,cm.id,c.id,m.category,m.credits,m.term,m.pos,m.required
+INSERT INTO "CurriculumCourse" (id,"moduleId","courseId","courseCode",category,"planCredits","recommendedTerm","sortOrder","isRequired")
+SELECT gen_random_uuid()::text,cm.id,c.id,m.plan_code,m.category,m.credits,m.term,m.pos,m.required
 FROM mapped_plans m JOIN "CurriculumModule" cm ON cm."planId"=m.plan_id AND cm.name=m.module
 JOIN "Course" c ON c.code=m.code
-ON CONFLICT ("moduleId","courseId",category) DO UPDATE SET "planCredits"=excluded."planCredits",
-  "recommendedTerm"=excluded."recommendedTerm","sortOrder"=excluded."sortOrder","isRequired"=excluded."isRequired";
+ON CONFLICT ("moduleId","courseId",category) DO UPDATE SET
+  "courseCode"=excluded."courseCode",
+  "planCredits"=excluded."planCredits",
+  "recommendedTerm"=excluded."recommendedTerm",
+  "sortOrder"=excluded."sortOrder",
+  "isRequired"=excluded."isRequired";
 COMMIT;
 """
     return sql
@@ -340,7 +541,7 @@ def main():
             )
     except (KeyError, ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"导入失败：{error}\n")
-    print(f"已导入 {len(data['courses'])} 个课程号、{len(data['mappings'])} 条修读要求。")
+    print(f"已导入 {len(data['courses'])} 门课程（覆盖 {len(data['courseCodes'])} 个课程号）、{len(data['mappings'])} 条修读要求。")
 
 
 if __name__ == "__main__":

@@ -17,6 +17,16 @@ function extractPrimaryGrade(recommendedTerm: string | null | undefined): string
   return match ? `大${match[1]}` : null;
 }
 
+function formatPlanCredits(
+  planCredits: string | null | undefined,
+  fallbackCredits: number,
+): string {
+  const raw = planCredits?.trim();
+  if (!raw) return `${fallbackCredits.toFixed(1)} 学分`;
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return `${Number(raw).toFixed(1)} 学分`;
+  return raw.includes('学分') ? raw : `${raw} 学分`;
+}
+
 /**
  * 前端包 B 专属目录：src/components/curriculum/
  * 学院-年份动态培养方案树占位（卡片点击携带学院与年级上下文跳转详情页）
@@ -39,7 +49,9 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
           const matchesKeyword =
             !query ||
             course.name.toLowerCase().includes(query) ||
-            course.code.toLowerCase().includes(query);
+            course.code.toLowerCase().includes(query) ||
+            (course.planCourseCode?.toLowerCase().includes(query) ?? false) ||
+            (course.formerCodes?.some((fc) => fc.code.toLowerCase().includes(query)) ?? false);
 
           const matchesTerm =
             selectedTerm === '全部' ||
@@ -210,7 +222,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[12px] text-[#647080]">
-                            {course.code}
+                            {course.planCourseCode ?? course.code}
                           </span>
                           {course.recommendedTerm && (
                             <span className="rounded bg-[#EEF5FD] px-2 py-0.5 text-[11px] font-medium text-[#003F88]">
@@ -233,7 +245,7 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
                         )}
                         <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#647080]">
                           <span className="font-mono">
-                            {course.credits.toFixed(1)} 学分
+                            {formatPlanCredits(course.planCredits, course.credits)}
                           </span>
                           <span className="font-mono">
                             <span className="text-[#C97A00]">

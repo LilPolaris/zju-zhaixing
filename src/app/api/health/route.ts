@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
   try {
     const [
       courseCount,
+      courseCodeCount,
       planCount,
       moduleCount,
       mappingCount,
@@ -40,13 +41,26 @@ export async function GET(request: NextRequest) {
       resourceCount,
     ] = await Promise.all([
       prisma.course.count(),
+      prisma.courseCode.count(),
       prisma.curriculumPlan.count(),
       prisma.curriculumModule.count(),
       prisma.curriculumCourse.count(),
       prisma.review.count(),
       prisma.courseResource.count(),
-      prisma.review.findFirst({ select: { id: true, tagsJson: true, reportCount: true } }),
-      prisma.courseResource.findFirst({ select: { id: true, accessCode: true, revisionCount: true, reportCount: true } }),
+      prisma.courseCode.findFirst({ select: { id: true, code: true, isPrimary: true } }),
+      prisma.curriculumCourse.findFirst({ select: { id: true, courseCode: true } }),
+      prisma.review.findFirst({
+        select: { id: true, tagsJson: true, reportCount: true, courseCodeSnapshot: true },
+      }),
+      prisma.courseResource.findFirst({
+        select: {
+          id: true,
+          accessCode: true,
+          revisionCount: true,
+          reportCount: true,
+          courseCodeSnapshot: true,
+        },
+      }),
       prisma.reviewVote.findFirst({ select: { id: true, voterKey: true } }),
       prisma.manuscriptSequence.findFirst({ select: { prefix: true, number: true } }),
       prisma.contentReport.findFirst({ select: { id: true } }),
@@ -61,6 +75,7 @@ export async function GET(request: NextRequest) {
       rewardIdentityCollection,
       counts: {
         courses: courseCount,
+        courseCodes: courseCodeCount,
         curriculumPlans: planCount,
         curriculumModules: moduleCount,
         curriculumCourses: mappingCount,

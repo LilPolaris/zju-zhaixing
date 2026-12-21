@@ -238,6 +238,25 @@ async function main() {
     });
     courseMap.set(c.code, record.id);
 
+    await prisma.courseCode.upsert({
+      where: { code: c.code },
+      update: {
+        courseId: record.id,
+        codeSystem: /^[A-Z]{2,}/.test(c.code) ? 'NEW' : 'OLD',
+        credits: c.credits,
+        isPrimary: true,
+        sortOrder: 0,
+      },
+      create: {
+        courseId: record.id,
+        code: c.code,
+        codeSystem: /^[A-Z]{2,}/.test(c.code) ? 'NEW' : 'OLD',
+        credits: c.credits,
+        isPrimary: true,
+        sortOrder: 0,
+      },
+    });
+
     for (const tName of c.teachers) {
       const teacherId = teacherMap.get(tName);
       if (teacherId) {
@@ -352,6 +371,7 @@ async function main() {
         await prisma.curriculumCourse.upsert({
           where: { moduleId_courseId_category: { moduleId: mod.id, courseId, category: '' } },
           update: {
+            courseCode: item.code,
             recommendedTerm: item.term,
             changeBadge: item.badge ?? null,
             sortOrder: idx + 1,
@@ -359,6 +379,7 @@ async function main() {
           create: {
             moduleId: mod.id,
             courseId,
+            courseCode: item.code,
             recommendedTerm: item.term,
             changeBadge: item.badge ?? null,
             sortOrder: idx + 1,

@@ -548,7 +548,18 @@ function resourceData(row: Row, options: Options, flag: Flag) {
   };
 }
 
-type Course = { id: string; code: string; name: string; departmentName: string };
+type Course = {
+  id: string;
+  code: string;
+  name: string;
+  departmentName: string;
+  codes: Array<{ code: string }>;
+};
+
+type MatchedCourse = {
+  course: Course;
+  matchedCode: string | null;
+};
 
 function courseIndex(courses: Course[], key: (course: Course) => string): Map<string, Course[]> {
   const index = new Map<string, Course[]>();
@@ -561,21 +572,56 @@ function courseIndex(courses: Course[], key: (course: Course) => string): Map<st
 }
 
 function courseMatcher(courses: Course[]) {
-  const byCode = courseIndex(courses, ({ code }) => code.trim().toUpperCase());
+  const byCode = new Map<string, Array<{ course: Course; rawCode: string }>>();
+  const addCode = (rawCode: string, course: Course) => {
+    const k = rawCode.trim().toUpperCase();
+    if (!k) return;
+    const list = byCode.get(k) ?? [];
+    if (!list.some((item) => item.course.id === course.id)) {
+      list.push({ course, rawCode: rawCode.trim() });
+      byCode.set(k, list);
+    }
+  };
+  for (const course of courses) {
+    addCode(course.code, course);
+    for (const alias of course.codes) {
+      addCode(alias.code, course);
+    }
+  }
   const byName = courseIndex(courses, ({ name }) => name.trim());
-  return (value: string | null, flag: Flag): Course | undefined => {
+  return (value: string | null, flag: Flag): MatchedCourse | undefined => {
     if (!value) {
       flag('缺少关联课程。');
       return undefined;
     }
     const normalized = value.normalize('NFKC').toUpperCase();
+    const directHits = byCode.get(normalized);
+    if (directHits && directHits.length === 1) {
+      return { course: directHits[0].course, matchedCode: directHits[0].rawCode };
+    }
     const tokens = normalized.match(/[A-Z0-9]+(?:[._-][A-Z0-9]+)*/g) ?? [];
-    const matches = byCode.get(normalized)
-      ?? [...new Set(tokens.flatMap((token) => byCode.get(token) ?? []))];
-    const candidates = matches.length ? matches : byName.get(value) ?? [];
-    if (!candidates.length) flag('未找到匹配课程，需人工绑定。');
-    if (candidates.length > 1) flag('课程匹配有歧义，需人工绑定。');
-    return candidates.length === 1 ? candidates[0] : undefined;
+    const tokenHits = new Map<string, { course: Course; rawCode: string }>();
+    for (const token of tokens) {
+      for (const hit of byCode.get(token) ?? []) {
+        if (!tokenHits.has(hit.course.id)) {
+          tokenHits.set(hit.course.id, hit);
+        }
+      }
+    }
+    if (tokenHits.size === 1) {
+      const only = [...tokenHits.values()][0];
+      return { course: only.course, matchedCode: only.rawCode };
+    }
+    if (tokenHits.size > 1) {
+      flag('课程匹配有歧义，需人工绑定。');
+      return undefined;
+    }
+    const nameCandidates = byName.get(value.trim()) ?? [];
+    if (!nameCandidates.length) flag('未找到匹配课程，需人工绑定。');
+    if (nameCandidates.length > 1) flag('课程匹配有歧义，需人工绑定。');
+    return nameCandidates.length === 1
+      ? { course: nameCandidates[0], matchedCode: null }
+      : undefined;
   };
 }
 
@@ -595,7 +641,12 @@ function explicitManuscript(row: Row, kind: ManuscriptKind, flag: Flag): Manuscr
   return { code, prefix: match[1], number };
 }
 
-type Prepared = { rowNumber: number; course: Course; manuscript: Manuscript | null } & (
+type Prepared = {
+  rowNumber: number;
+  course: Course;
+  matchedCode: string | null;
+  manuscript: Manuscript | null;
+} & (
   | { kind: 'REVIEW'; data: ReturnType<typeof reviewData> }
   | { kind: 'RESOURCE'; data: ReturnType<typeof resourceData> }
 );
@@ -621,13 +672,21 @@ function prepareRows(rows: Row[], courses: Course[], options: Options) {
       issue.blocking ||= blocking;
     };
     if (row.invalidCells) flag('有单元格包含无效数据类型或空字符。');
-    const course = matchCourse(field(row, 'courseCode'), flag);
+    const matched = matchCourse(field(row, 'courseCode'), flag);
     const manuscript = explicitManuscript(row, options.kind, flag);
     const record = options.kind === 'REVIEW'
       ? { kind: options.kind, data: reviewData(row, options, flag) }
       : { kind: options.kind, data: resourceData(row, options, flag) };
     if (issue.reasons.length) flaggedForReview.push(issue);
-    if (!issue.blocking && course) prepared.push({ rowNumber: row.rowNumber, course, manuscript, ...record });
+    if (!issue.blocking && matched) {
+      prepared.push({
+        rowNumber: row.rowNumber,
+        course: matched.course,
+        matchedCode: matched.matchedCode,
+        manuscript,
+        ...record,
+      });
+    }
   }
   return { prepared, flaggedForReview };
 }
@@ -697,7 +756,12 @@ async function linkTeachers(tx: Prisma.TransactionClient, course: Course, data: 
 async function saveRow(tx: Prisma.TransactionClient, row: Prepared, manuscriptCode: string,
   options: Options, publishedAt: Date | null, update: boolean) {
   const where = { manuscriptCode };
-  const common = { courseId: row.course.id, status: options.status, publishedAt };
+  const common = {
+    courseId: row.course.id,
+    courseCodeSnapshot: row.matchedCode,
+    status: options.status,
+    publishedAt,
+  };
   const select = { revisionCount: true } as const;
   const revisionCount = { increment: 1 };
   if (row.kind === 'REVIEW') {
@@ -715,7 +779,15 @@ async function saveRow(tx: Prisma.TransactionClient, row: Prepared, manuscriptCo
 }
 
 async function runBatch(tx: Prisma.TransactionClient, rows: Row[], options: Options) {
-  const courses = await tx.course.findMany({ select: { id: true, code: true, name: true, departmentName: true } });
+  const courses = await tx.course.findMany({
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      departmentName: true,
+      codes: { select: { code: true } },
+    },
+  });
   const { prepared, flaggedForReview } = prepareRows(rows, courses, options);
   const imported: Entry[] = [];
   const updated: Entry[] = [];

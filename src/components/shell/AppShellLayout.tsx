@@ -436,6 +436,9 @@ export function AppShellLayout({
                             </div>
                             <div className="mt-0.5 truncate text-[11.5px] text-[#8C96A4]">
                               {item.departmentName} · {item.credits.toFixed(1)} 学分
+                              {item.formerCodes && item.formerCodes.length > 0
+                                ? ` · 曾用 ${item.formerCodes.join('/')}`
+                                : ''}
                             </div>
                           </div>
                           <div className="shrink-0 text-right font-mono text-[11.5px] text-[#647080]">

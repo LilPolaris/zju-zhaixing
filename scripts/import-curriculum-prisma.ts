@@ -8,17 +8,33 @@ import { parseArgs } from 'node:util';
 
 type College = { code: 'CBEIS'; name: string; shortName: string; isPrimary: boolean };
 type Course = { code: string; name: string; credits: number; departmentName: string };
+type CourseCodeRecord = {
+  code: string;
+  primaryCourseCode: string;
+  codeSystem: 'NEW' | 'OLD';
+  credits: number;
+  isPrimary: boolean;
+  sortOrder: number;
+};
 type PlanKey = { entryYear: number; track: string };
 type Plan = PlanKey & { title: string };
 type Module = PlanKey & { moduleName: string; sortOrder: number };
 type Mapping = Module & {
   courseCode: string;
+  planCourseCode: string;
   category: string;
   planCredits: string | null;
   recommendedTerm: string | null;
   isRequired: boolean | null;
 };
-type Curriculum = { college: College; courses: Course[]; plans: Plan[]; modules: Module[]; mappings: Mapping[] };
+type Curriculum = {
+  college: College;
+  courses: Course[];
+  courseCodes: CourseCodeRecord[];
+  plans: Plan[];
+  modules: Module[];
+  mappings: Mapping[];
+};
 
 const DEMO_USER_IDS = ['3230100001', '3220100008', '3230100002'];
 const BATCH_SIZE = 100;
@@ -49,6 +65,21 @@ function isCourse(value: unknown): value is Course {
     && isText(value.departmentName) && typeof value.credits === 'number' && Number.isFinite(value.credits);
 }
 
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647;
+}
+
+function isCourseCodeRecord(value: unknown): value is CourseCodeRecord {
+  return isRecord(value)
+    && isNonemptyText(value.code)
+    && isNonemptyText(value.primaryCourseCode)
+    && (value.codeSystem === 'NEW' || value.codeSystem === 'OLD')
+    && typeof value.credits === 'number'
+    && Number.isFinite(value.credits)
+    && typeof value.isPrimary === 'boolean'
+    && isNonNegativeInt(value.sortOrder);
+}
+
 function isPlan(value: unknown): value is Plan {
   return isRecord(value) && isPositiveInt(value.entryYear) && isText(value.track)
     && isNonemptyText(value.title);
@@ -56,7 +87,8 @@ function isPlan(value: unknown): value is Plan {
 
 function isMapping(value: unknown): value is Mapping {
   return isRecord(value) && isPositiveInt(value.entryYear) && isText(value.track)
-    && isNonemptyText(value.moduleName) && isNonemptyText(value.courseCode) && isText(value.category)
+    && isNonemptyText(value.moduleName) && isNonemptyText(value.courseCode)
+    && isNonemptyText(value.planCourseCode) && isText(value.category)
     && (value.planCredits === null || isText(value.planCredits))
     && (value.recommendedTerm === null || isText(value.recommendedTerm))
     && (value.isRequired === null || typeof value.isRequired === 'boolean')
@@ -88,21 +120,37 @@ function validateCurriculum(value: unknown): Curriculum {
   const { code, name, shortName, isPrimary } = value.college;
   const college: College = { code, name, shortName, isPrimary };
   const courses = readRows(value.courses, 'courses', isCourse);
+  const courseCodes = readRows(value.courseCodes, 'courseCodes', isCourseCodeRecord);
   const plans = readRows(value.plans, 'plans', isPlan);
   const mappings = readRows(value.mappings, 'mappings', isMapping);
-  const courseCodes = new Set(courses.map((course) => course.code));
+  const primaryCourseCodeSet = new Set(courses.map((course) => course.code));
+  const allCodeSet = new Set(courseCodes.map((item) => item.code));
   const planKeys = new Set(plans.map(planKey));
-  if (courseCodes.size !== courses.length || planKeys.size !== plans.length) {
+  if (
+    primaryCourseCodeSet.size !== courses.length
+    || allCodeSet.size !== courseCodes.length
+    || planKeys.size !== plans.length
+  ) {
     throw new Error('JSON 中的课程代码或方案键有重复。');
+  }
+  for (const [index, codeRow] of courseCodes.entries()) {
+    if (!primaryCourseCodeSet.has(codeRow.primaryCourseCode)) {
+      throw new Error('courseCodes 第 ' + (index + 1) + ' 条引用的主课程不存在。');
+    }
   }
 
   const modules = new Map<string, Module>();
   const mappingKeys = new Set<string>();
   for (const [index, mapping] of mappings.entries()) {
-    const { entryYear, track, moduleName, sortOrder, courseCode, category } = mapping;
+    const { entryYear, track, moduleName, sortOrder, courseCode, planCourseCode, category } = mapping;
     const key = moduleKey(mapping);
     const mappingKey = JSON.stringify([entryYear, track, moduleName, courseCode, category]);
-    if (!courseCodes.has(courseCode) || !planKeys.has(planKey(mapping)) || mappingKeys.has(mappingKey)) {
+    if (
+      !primaryCourseCodeSet.has(courseCode)
+      || !allCodeSet.has(planCourseCode)
+      || !planKeys.has(planKey(mapping))
+      || mappingKeys.has(mappingKey)
+    ) {
       throw new Error('mappings 第 ' + (index + 1) + ' 条引用不存在或与其他修读要求重复。');
     }
     mappingKeys.add(mappingKey);
@@ -111,7 +159,7 @@ function validateCurriculum(value: unknown): Curriculum {
       modules.set(key, { entryYear, track, moduleName, sortOrder });
     }
   }
-  return { college, courses, plans, mappings, modules: [...modules.values()] };
+  return { college, courses, courseCodes, plans, mappings, modules: [...modules.values()] };
 }
 
 function readWorkbook(path: string, python?: string): string {
@@ -145,9 +193,15 @@ function readCurriculum(path: string, python?: string): Curriculum {
 }
 
 function summarize(data: Curriculum): void {
+  const mergedCount = data.courseCodes.length - data.courses.length;
   console.log(
-    '课程 %d 门，方案 %d 个，模块 %d 个，修读要求 %d 条。',
-    data.courses.length, data.plans.length, data.modules.length, data.mappings.length,
+    '课程 %d 门（覆盖 %d 个教务代码，已归并 %d 个历史/同课代码），方案 %d 个，模块 %d 个，修读要求 %d 条。',
+    data.courses.length,
+    data.courseCodes.length,
+    mergedCount,
+    data.plans.length,
+    data.modules.length,
+    data.mappings.length,
   );
   const perPlan = new Map<string, number>();
   for (const mapping of data.mappings) {
@@ -189,6 +243,7 @@ async function clearDemo(
   await tx.curriculumCourse.deleteMany();
   await tx.curriculumModule.deleteMany();
   await tx.curriculumPlan.deleteMany();
+  await tx.courseCode.deleteMany();
   await tx.course.deleteMany();
   await tx.article.deleteMany();
   await tx.manuscriptSequence.deleteMany();
@@ -244,6 +299,123 @@ async function upsertCurriculum(tx: Prisma.TransactionClient, data: Curriculum):
     for (const { code, id } of saved) courseIds.set(code, id);
   }
 
+  // 若数据库此前按单代码存有旧 Course 行，先将其下属评价/资料/教师/关系无损合并到主 Course，再删除冗余旧行。
+  const legacyToPrimary = new Map<string, string>();
+  for (const codeRow of data.courseCodes) {
+    if (codeRow.code !== codeRow.primaryCourseCode) {
+      legacyToPrimary.set(codeRow.code, codeRow.primaryCourseCode);
+    }
+  }
+  if (legacyToPrimary.size > 0) {
+    const legacyCourses = await tx.course.findMany({
+      where: { code: { in: [...legacyToPrimary.keys()] } },
+      select: { id: true, code: true },
+    });
+    const oldIdToTargetId = new Map<string, string>();
+    for (const oldCourse of legacyCourses) {
+      const primaryCode = legacyToPrimary.get(oldCourse.code);
+      if (!primaryCode) continue;
+      const targetId = getId(courseIds, primaryCode);
+      if (targetId !== oldCourse.id) {
+        oldIdToTargetId.set(oldCourse.id, targetId);
+      }
+    }
+
+    if (oldIdToTargetId.size > 0) {
+      const legacyIds = [...oldIdToTargetId.keys()];
+      const remap = (id: string) => oldIdToTargetId.get(id) ?? id;
+
+      for (const oldCourse of legacyCourses) {
+        const targetId = oldIdToTargetId.get(oldCourse.id);
+        if (!targetId) continue;
+
+        await tx.review.updateMany({
+          where: { courseId: oldCourse.id, courseCodeSnapshot: null },
+          data: { courseCodeSnapshot: oldCourse.code },
+        });
+        await tx.review.updateMany({
+          where: { courseId: oldCourse.id },
+          data: { courseId: targetId },
+        });
+
+        await tx.courseResource.updateMany({
+          where: { courseId: oldCourse.id, courseCodeSnapshot: null },
+          data: { courseCodeSnapshot: oldCourse.code },
+        });
+        await tx.courseResource.updateMany({
+          where: { courseId: oldCourse.id },
+          data: { courseId: targetId },
+        });
+
+        const oldTeachers = await tx.courseTeacher.findMany({
+          where: { courseId: oldCourse.id },
+          select: { teacherId: true, recentTerm: true },
+        });
+        for (const t of oldTeachers) {
+          await tx.courseTeacher.upsert({
+            where: { courseId_teacherId: { courseId: targetId, teacherId: t.teacherId } },
+            create: { courseId: targetId, teacherId: t.teacherId, recentTerm: t.recentTerm },
+            update: {},
+          });
+        }
+        await tx.courseTeacher.deleteMany({ where: { courseId: oldCourse.id } });
+      }
+
+      const oldRelations = await tx.courseRelation.findMany({
+        where: { OR: [{ courseId: { in: legacyIds } }, { relatedCourseId: { in: legacyIds } }] },
+        select: { id: true, courseId: true, relatedCourseId: true, relationType: true, note: true },
+      });
+      for (const rel of oldRelations) {
+        const nextCourseId = remap(rel.courseId);
+        const nextRelatedId = remap(rel.relatedCourseId);
+        if (nextCourseId !== nextRelatedId) {
+          await tx.courseRelation.upsert({
+            where: {
+              courseId_relatedCourseId_relationType: {
+                courseId: nextCourseId,
+                relatedCourseId: nextRelatedId,
+                relationType: rel.relationType,
+              },
+            },
+            create: {
+              courseId: nextCourseId,
+              relatedCourseId: nextRelatedId,
+              relationType: rel.relationType,
+              note: rel.note,
+            },
+            update: {},
+          });
+        }
+      }
+      if (oldRelations.length > 0) {
+        await tx.courseRelation.deleteMany({
+          where: { id: { in: oldRelations.map((r) => r.id) } },
+        });
+      }
+
+      await tx.curriculumCourse.deleteMany({ where: { courseId: { in: legacyIds } } });
+      await tx.course.deleteMany({ where: { id: { in: legacyIds } } });
+    }
+  }
+
+  for (const batch of batches(data.courseCodes)) {
+    const rows = batch.map((codeRow) =>
+      Prisma.sql`(${randomUUID()}, ${getId(courseIds, codeRow.primaryCourseCode)}, ${codeRow.code},
+        ${codeRow.codeSystem}, ${codeRow.credits}, ${codeRow.isPrimary}, ${codeRow.sortOrder}, CURRENT_TIMESTAMP)`,
+    );
+    await tx.$executeRaw`
+      INSERT INTO "CourseCode" (id, "courseId", code, "codeSystem", credits, "isPrimary", "sortOrder", "updatedAt")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT (code) DO UPDATE SET
+        "courseId"=excluded."courseId",
+        "codeSystem"=excluded."codeSystem",
+        credits=excluded.credits,
+        "isPrimary"=excluded."isPrimary",
+        "sortOrder"=excluded."sortOrder",
+        "updatedAt"=excluded."updatedAt"
+    `;
+  }
+
   const planIds = new Map<string, string>();
   for (const batch of batches(data.plans)) {
     const rows = batch.map(({ entryYear, track, title }) =>
@@ -277,19 +449,31 @@ async function upsertCurriculum(tx: Prisma.TransactionClient, data: Curriculum):
 
   for (const batch of batches(data.mappings)) {
     const rows = batch.map((mapping) => {
-      const { moduleName, courseCode, category, planCredits, recommendedTerm, sortOrder, isRequired } = mapping;
+      const {
+        moduleName,
+        courseCode,
+        planCourseCode,
+        category,
+        planCredits,
+        recommendedTerm,
+        sortOrder,
+        isRequired,
+      } = mapping;
       const planId = getId(planIds, planKey(mapping));
       const moduleId = moduleIdsByPlan.get(planId)?.get(moduleName);
       if (moduleId === undefined) throw new Error('修读要求缺少所属模块的数据库 ID。');
-      return Prisma.sql`(${randomUUID()}, ${moduleId}, ${getId(courseIds, courseCode)}, ${category},
-        ${planCredits}, ${recommendedTerm}, ${sortOrder}, ${isRequired})`;
+      return Prisma.sql`(${randomUUID()}, ${moduleId}, ${getId(courseIds, courseCode)}, ${planCourseCode},
+        ${category}, ${planCredits}, ${recommendedTerm}, ${sortOrder}, ${isRequired})`;
     });
     await tx.$executeRaw`
-      INSERT INTO "CurriculumCourse" (id, "moduleId", "courseId", category, "planCredits",
+      INSERT INTO "CurriculumCourse" (id, "moduleId", "courseId", "courseCode", category, "planCredits",
                                     "recommendedTerm", "sortOrder", "isRequired")
       VALUES ${Prisma.join(rows)}
-      ON CONFLICT ("moduleId", "courseId", category) DO UPDATE SET "planCredits"=excluded."planCredits",
-        "recommendedTerm"=excluded."recommendedTerm", "sortOrder"=excluded."sortOrder",
+      ON CONFLICT ("moduleId", "courseId", category) DO UPDATE SET
+        "courseCode"=excluded."courseCode",
+        "planCredits"=excluded."planCredits",
+        "recommendedTerm"=excluded."recommendedTerm",
+        "sortOrder"=excluded."sortOrder",
         "isRequired"=excluded."isRequired"
     `;
   }

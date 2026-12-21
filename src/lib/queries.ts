@@ -12,6 +12,7 @@ import {
 } from '@/lib/metrics';
 import type {
   CourseCardItem,
+  CourseCodeVariant,
   CourseDetailResult,
   CourseSearchItem,
   CoursesFilterParams,
@@ -26,6 +27,96 @@ import type {
   SubmissionMode,
   TeacherCoursesResult,
 } from '@/types/domain';
+
+type RawCourseCodeRow = {
+  code: string;
+  codeSystem: string;
+  credits: number;
+  isPrimary: boolean;
+  sortOrder: number;
+};
+
+function mapCourseCodes(
+  rawCodes: RawCourseCodeRow[] | undefined,
+  fallbackPrimary: { code: string; credits: number },
+): CourseCodeVariant[] {
+  if (!rawCodes || rawCodes.length === 0) {
+    return [
+      {
+        code: fallbackPrimary.code,
+        codeSystem: /^[A-Z]{2,}/.test(fallbackPrimary.code) ? 'NEW' : 'OLD',
+        credits: fallbackPrimary.credits,
+        isPrimary: true,
+      },
+    ];
+  }
+  return [...rawCodes]
+    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder)
+    .map((item) => ({
+      code: item.code,
+      codeSystem: item.codeSystem === 'OLD' ? 'OLD' : 'NEW',
+      credits: item.credits,
+      isPrimary: item.isPrimary,
+    }));
+}
+
+function toFormerCodes(
+  rawCodes: RawCourseCodeRow[] | undefined,
+  primaryCode: string,
+): CourseCodeVariant[] {
+  if (!rawCodes || rawCodes.length === 0) return [];
+  return [...rawCodes]
+    .filter((item) => !item.isPrimary && item.code !== primaryCode)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((item) => ({
+      code: item.code,
+      codeSystem: item.codeSystem === 'OLD' ? 'OLD' : 'NEW',
+      credits: item.credits,
+      isPrimary: false,
+    }));
+}
+
+/**
+ * 通过任意教务课程代码（现行主代码或历史曾用代码，兼容大小写）解析对应主课程。
+ */
+export async function findCourseByAnyCode(
+  rawCode: string,
+): Promise<{ id: string; code: string; matchedCode: string } | null> {
+  const trimmed = rawCode.trim();
+  if (!trimmed) return null;
+
+  const upper = trimmed.toUpperCase();
+  const candidates = upper === trimmed ? [trimmed] : [trimmed, upper];
+
+  for (const candidate of candidates) {
+    const direct = await prisma.course.findUnique({
+      where: { code: candidate },
+      select: { id: true, code: true },
+    });
+    if (direct) {
+      return { id: direct.id, code: direct.code, matchedCode: direct.code };
+    }
+  }
+
+  for (const candidate of candidates) {
+    const alias = await prisma.courseCode.findUnique({
+      where: { code: candidate },
+      select: {
+        code: true,
+        course: { select: { id: true, code: true } },
+      },
+    });
+    if (alias?.course) {
+      return {
+        id: alias.course.id,
+        code: alias.course.code,
+        matchedCode: alias.code,
+      };
+    }
+  }
+
+  return null;
+}
 
 function toPublicReview(
   r: {
@@ -206,6 +297,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
     }),
     prisma.course.findMany({
       include: {
+        codes: { orderBy: { sortOrder: 'asc' } },
         teachers: { include: { teacher: { select: { id: true, name: true } } } },
         reviews: {
           where: { status: 'PUBLISHED' },
@@ -244,6 +336,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
       name: c.name,
       departmentName: c.departmentName,
       credits: c.credits,
+      formerCodes: toFormerCodes(c.codes, c.code),
       campuses: parseJsonArray(c.campusesJson),
       teachers: c.teachers.map((t) => t.teacher),
       recommendAverage: metrics.recommendAverage,
@@ -276,6 +369,8 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
             select: {
               id: true,
               courseId: true,
+              courseCode: true,
+              planCredits: true,
               category: true,
               recommendedTerm: true,
               changeBadge: true,
@@ -296,6 +391,8 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
         return {
           ...card,
           mappingId: mapping.id,
+          planCourseCode: mapping.courseCode ?? card.code,
+          planCredits: mapping.planCredits,
           category: mapping.category,
           recommendedTerm: mapping.recommendedTerm,
           changeBadge: mapping.changeBadge,
@@ -327,6 +424,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
 export async function getCourses(params: CoursesFilterParams = {}): Promise<CoursesResult> {
   const coursesRaw = await prisma.course.findMany({
     include: {
+      codes: { orderBy: { sortOrder: 'asc' } },
       teachers: { include: { teacher: { select: { id: true, name: true } } } },
       reviews: {
         where: { status: 'PUBLISHED' },
@@ -353,9 +451,11 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
 
   const searchableRecords: SearchableCourseRecord[] = coursesRaw.map((c) => {
     const campuses = parseJsonArray(c.campusesJson);
+    const formerCodes = toFormerCodes(c.codes, c.code);
     departmentSet.add(c.departmentName);
     campuses.forEach((site) => campusSet.add(site));
     creditSet.add(c.credits);
+    formerCodes.forEach((fc) => creditSet.add(fc.credits));
     const metrics = computeCourseMetrics(c.reviews);
     const tagArrays = c.reviews.map((r) => parseJsonArray(r.tagsJson));
     const topTags = aggregateTopTags(tagArrays, 3);
@@ -366,6 +466,7 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
       name: c.name,
       departmentName: c.departmentName,
       credits: c.credits,
+      formerCodes,
       campuses,
       teachers: c.teachers.map((t) => t.teacher),
       recommendAverage: metrics.recommendAverage,
@@ -393,8 +494,11 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
     if (params.campus && !item.campuses.includes(params.campus)) {
       return false;
     }
-    if (typeof params.credits === 'number' && item.credits !== params.credits) {
-      return false;
+    if (typeof params.credits === 'number') {
+      const matchesCredit =
+        item.credits === params.credits ||
+        (item.formerCodes?.some((fc) => fc.credits === params.credits) ?? false);
+      if (!matchesCredit) return false;
     }
     if (params.hasReviews && item.reviewCount === 0) {
       return false;
@@ -450,6 +554,16 @@ async function getQuickSearchCatalog(): Promise<SearchableCourseRecord[]> {
         departmentName: true,
         credits: true,
         campusesJson: true,
+        codes: {
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            code: true,
+            codeSystem: true,
+            credits: true,
+            isPrimary: true,
+            sortOrder: true,
+          },
+        },
         teachers: {
           select: {
             teacher: { select: { id: true, name: true } },
@@ -480,6 +594,7 @@ async function getQuickSearchCatalog(): Promise<SearchableCourseRecord[]> {
       name: c.name,
       departmentName: c.departmentName,
       credits: c.credits,
+      formerCodes: toFormerCodes(c.codes, c.code),
       campuses: parseJsonArray(c.campusesJson),
       teachers: c.teachers.map((t) => t.teacher),
       recommendAverage: null,
@@ -510,6 +625,7 @@ export async function searchCoursesQuick(
       name: item.name,
       departmentName: item.departmentName,
       credits: item.credits,
+      formerCodes: item.formerCodes?.map((fc) => fc.code) ?? [],
       reviewCount: item.reviewCount,
       resourceCount: item.resourceCount,
       matchReason: item.matchReason ?? null,
@@ -589,6 +705,7 @@ export async function getCurriculum(params?: {
             include: {
               course: {
                 include: {
+                  codes: { orderBy: { sortOrder: 'asc' } },
                   teachers: { include: { teacher: { select: { id: true, name: true } } } },
                   reviews: {
                     where: { status: 'PUBLISHED' },
@@ -635,6 +752,7 @@ export async function getCurriculum(params?: {
             name: c.name,
             departmentName: c.departmentName,
             credits: c.credits,
+            formerCodes: toFormerCodes(c.codes, c.code),
             campuses: parseJsonArray(c.campusesJson),
             teachers: c.teachers.map((t) => t.teacher),
             recommendAverage: metrics.recommendAverage,
@@ -642,6 +760,8 @@ export async function getCurriculum(params?: {
             reviewCount: c.reviews.length,
             resourceCount: c.resources.length,
             mappingId: mapping.id,
+            planCourseCode: mapping.courseCode ?? c.code,
+            planCredits: mapping.planCredits,
             category: mapping.category,
             recommendedTerm: mapping.recommendedTerm,
             changeBadge: mapping.changeBadge,
@@ -664,6 +784,7 @@ export async function getTeacherCourses(
         include: {
           course: {
             include: {
+              codes: { orderBy: { sortOrder: 'asc' } },
               teachers: { include: { teacher: { select: { id: true, name: true } } } },
               reviews: {
                 where: { status: 'PUBLISHED' },
@@ -699,6 +820,7 @@ export async function getTeacherCourses(
         name: c.name,
         departmentName: c.departmentName,
         credits: c.credits,
+        formerCodes: toFormerCodes(c.codes, c.code),
         campuses: parseJsonArray(c.campusesJson),
         teachers: c.teachers.map((t) => t.teacher),
         recommendAverage: metrics.recommendAverage,
@@ -727,9 +849,15 @@ export async function getCourseDetail(
   code: string,
   currentVoterKey?: string,
 ): Promise<CourseDetailResult | null> {
+  const resolved = await findCourseByAnyCode(code);
+  if (!resolved) {
+    return null;
+  }
+
   const course = await prisma.course.findUnique({
-    where: { code },
+    where: { id: resolved.id },
     include: {
+      codes: { orderBy: { sortOrder: 'asc' } },
       teachers: {
         include: {
           teacher: { select: { id: true, name: true, departmentName: true } },
@@ -776,6 +904,8 @@ export async function getCourseDetail(
   }
 
   const metrics = computeCourseMetrics(course.reviews);
+  const codes = mapCourseCodes(course.codes, { code: course.code, credits: course.credits });
+  const hasCreditChange = new Set(codes.map((item) => item.credits)).size > 1;
 
   return {
     course: {
@@ -785,6 +915,8 @@ export async function getCourseDetail(
       englishName: course.englishName,
       departmentName: course.departmentName,
       credits: course.credits,
+      codes,
+      hasCreditChange,
       campuses: parseJsonArray(course.campusesJson),
       description: course.description,
       teachers: course.teachers.map((t) => t.teacher),
@@ -799,6 +931,8 @@ export async function getCourseDetail(
         collegeName: m.module.plan.college.name,
         entryYear: m.module.plan.entryYear,
         moduleName: m.module.name,
+        courseCode: m.courseCode,
+        planCredits: m.planCredits,
         recommendedTerm: m.recommendedTerm,
         changeBadge: m.changeBadge,
       }))

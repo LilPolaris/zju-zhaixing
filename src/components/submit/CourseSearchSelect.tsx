@@ -17,6 +17,7 @@ export interface CourseOption {
   name: string;
   departmentName?: string;
   credits?: number;
+  formerCodes?: string[];
   teachers?: string[];
   reviewCount?: number;
   resourceCount?: number;
@@ -48,6 +49,7 @@ function mapRemoteItem(item: CourseSearchItem): CourseOption {
     name: item.name,
     departmentName: item.departmentName,
     credits: item.credits,
+    formerCodes: item.formerCodes,
     reviewCount: item.reviewCount,
     resourceCount: item.resourceCount,
     matchReason: item.matchReason,
@@ -95,7 +97,8 @@ export function CourseSearchSelect({
         return (
           c.code.toLowerCase().includes(q) ||
           c.name.toLowerCase().includes(q) ||
-          (c.departmentName?.toLowerCase().includes(q) ?? false)
+          (c.departmentName?.toLowerCase().includes(q) ?? false) ||
+          (c.formerCodes?.some((fc) => fc.toLowerCase().includes(q)) ?? false)
         );
       })
       .slice(0, LOCAL_LIMIT);
@@ -393,6 +396,9 @@ export function CourseSearchSelect({
                           {course.departmentName}
                           {typeof course.credits === 'number'
                             ? ` · ${course.credits.toFixed(1)} 学分`
+                            : ''}
+                          {course.formerCodes && course.formerCodes.length > 0
+                            ? ` · 曾用 ${course.formerCodes.join('/')}`
                             : ''}
                           {typeof course.reviewCount === 'number'
                             ? ` · ${course.reviewCount} 条评价`

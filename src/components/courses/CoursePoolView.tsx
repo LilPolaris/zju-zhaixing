@@ -277,16 +277,24 @@ export function CoursePoolView({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[12px] text-[#647080]">
-                    {course.code}
-                  </span>
-                  <span className="rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
+                  <div className="flex min-w-0 items-center gap-1.5 font-mono text-[12px]">
+                    <span className="shrink-0 text-[#424D5C]">{course.code}</span>
+                    {course.formerCodes && course.formerCodes.length > 0 && (
+                      <span
+                        className="truncate text-[11px] text-[#8C96A4]"
+                        title={`曾用代码：${course.formerCodes.map((fc) => `${fc.code} (${fc.credits.toFixed(1)}学分)`).join(' / ')}`}
+                      >
+                        / {course.formerCodes.map((fc) => fc.code).join(' / ')}
+                      </span>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
                     {course.credits.toFixed(1)} 学分
                   </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/courses/${course.code}`}
+                    href={`/courses/${encodeURIComponent(course.code)}`}
                     className="text-[15px] font-semibold text-[#16202C] hover:text-[#003F88]"
                   >
                     {course.name}
@@ -364,13 +372,18 @@ export function CoursePoolView({
                 <tr key={course.code} className="hover:bg-[#F7F9FB]">
                   <td className="px-4 py-2.5">
                     <Link
-                      href={`/courses/${course.code}`}
+                      href={`/courses/${encodeURIComponent(course.code)}`}
                       className="font-medium text-[#16202C] hover:text-[#003F88]"
                     >
                       <span className="mr-2 font-mono text-[12px] text-[#647080]">
                         {course.code}
                       </span>
                       {course.name}
+                      {course.formerCodes && course.formerCodes.length > 0 && (
+                        <span className="ml-2 font-mono text-[11px] font-normal text-[#8C96A4]">
+                          曾用 {course.formerCodes.map((fc) => fc.code).join('/')}
+                        </span>
+                      )}
                       {course.matchReason && (
                         <span className="ml-2 rounded bg-[#EEF5FD] px-1.5 py-0.5 text-[10.5px] font-medium text-[#003F88]">
                           {course.matchReason}

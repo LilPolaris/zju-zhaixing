@@ -5,7 +5,7 @@ import {
   evaluateResourceModeration,
   isRewardIdentityCollectionEnabled,
 } from '@/lib/moderation';
-import { prisma } from '@/lib/prisma';
+import { findCourseByAnyCode } from '@/lib/queries';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 
 const createResourceSchema = z
@@ -101,10 +101,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: '请求校验失败' }, { status: 400 });
   }
 
-  const course = await prisma.course.findUnique({
-    where: { code: data.courseCode },
-    select: { id: true },
-  });
+  const course = await findCourseByAnyCode(data.courseCode);
 
   if (!course) {
     return NextResponse.json(
@@ -131,6 +128,7 @@ export async function POST(request: Request) {
       data: {
         manuscriptCode,
         courseId: course.id,
+        courseCodeSnapshot: course.matchedCode,
         uploaderUserId: null,
         title: data.title,
         category: data.category,

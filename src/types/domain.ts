@@ -196,12 +196,21 @@ export interface CourseMetricsSummary {
   recommendValidCount: number;
 }
 
+export interface CourseCodeVariant {
+  code: string;
+  codeSystem: 'NEW' | 'OLD';
+  credits: number;
+  isPrimary: boolean;
+}
+
 export interface CourseCardItem {
   id: string;
   code: string;
   name: string;
   departmentName: string;
   credits: number;
+  /** 合并归档的曾用/其他教务代码（不含当前主代码，按较新到较旧排序） */
+  formerCodes?: CourseCodeVariant[];
   campuses: string[];
   teachers: Array<{ id: string; name: string }>;
   recommendAverage: number | null;
@@ -209,12 +218,15 @@ export interface CourseCardItem {
   reviewCount: number;
   resourceCount: number;
   mappingId?: string;
+  /** 培养方案卡片专用：该届培养方案当年实际列出的课程代码与学分文本 */
+  planCourseCode?: string | null;
+  planCredits?: string | null;
   category?: string;
   recommendedTerm?: string | null;
   changeBadge?: string | null;
   /** 第二轮：课程高频特征标签（最多展示 3 个） */
   topTags?: Array<{ tag: string; count: number }>;
-  /** 第二轮：模糊搜索命中原因提示（如 别名命中：高数 / 拼音命中 / 评价关键词命中） */
+  /** 第二轮：模糊搜索命中原因提示（如 别名命中：高数 / 拼音命中 / 曾用代码：15120461） */
   matchReason?: string | null;
 }
 
@@ -362,6 +374,10 @@ export interface CourseDetailResult {
     englishName: string | null;
     departmentName: string;
     credits: number;
+    /** 含当前主代码与全部曾用代码及其教务学分（主代码排首位） */
+    codes: CourseCodeVariant[];
+    /** 历年不同教务代码之间是否存在学分变动 */
+    hasCreditChange: boolean;
     campuses: string[];
     description: string | null;
     teachers: Array<{ id: string; name: string; departmentName: string | null }>;
@@ -375,6 +391,8 @@ export interface CourseDetailResult {
     collegeName: string;
     entryYear: number;
     moduleName: string;
+    courseCode: string | null;
+    planCredits: string | null;
     recommendedTerm: string | null;
     changeBadge: string | null;
   }>;
@@ -398,6 +416,7 @@ export interface CourseSearchItem {
   name: string;
   departmentName: string;
   credits: number;
+  formerCodes?: string[];
   reviewCount: number;
   resourceCount: number;
   matchReason: string | null;

@@ -9,6 +9,7 @@ interface MetricsCardProps {
   dimensions: DimensionStat[];
   reviewCount: number;
   courseCode: string;
+  hasCreditChange?: boolean;
 }
 
 function getPressureMeta(key: DimensionKey, average: number): {
@@ -42,6 +43,7 @@ export function MetricsCard({
   dimensions,
   reviewCount,
   courseCode,
+  hasCreditChange = false,
 }: MetricsCardProps) {
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
 
@@ -194,6 +196,12 @@ export function MetricsCard({
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#647080]">
           各维度排除「不评价」后独立统计；单个维度有效打分少于 4 份时仅隐藏该项均值与分布。
         </p>
+
+        {hasCreditChange && (
+          <p className="mt-2 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/80 px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[#9A5B00]">
+            历年学分有调整，参考难度与任务量时请留意评价中的修读学期。
+          </p>
+        )}
 
         <div className="mt-3.5 space-y-1.5">
           {valueDims.map(renderDimensionRow)}
