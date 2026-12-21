@@ -4,9 +4,6 @@ import type { CoursesFilterParams } from '@/types/domain';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * 前端包 A 专属文件：src/app/courses/page.tsx
- */
 export default async function CoursesPage({
   searchParams,
 }: {

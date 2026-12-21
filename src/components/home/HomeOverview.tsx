@@ -4,8 +4,7 @@ import { LatestResourcesFeed } from '@/components/home/LatestResourcesFeed';
 import type { HomeData } from '@/types/domain';
 
 /**
- * 前端包 A 专属目录：src/components/home/
- * 可自由替换为完整的 v2 首页交互组件（四栏收录台账、年级模块速览、动态流、热门课程表）
+ * 首页总览：四栏收录台账、年级模块速览、动态流、热门课程表
  */
 export function HomeOverview({ data }: { data: HomeData }) {
   const curriculumHref = data.defaultCollegeCode

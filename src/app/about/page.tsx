@@ -4,10 +4,6 @@ import { getModerationMode } from '@/lib/moderation';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * 前端包 B 专属目录：src/app/about/
- */
-
 export default function AboutPage() {
   const moderationMode = getModerationMode();
 

@@ -130,7 +130,6 @@ function formatAttachedResourcesMarkdown(items: AttachedRecommendedResource[]): 
 }
 
 /**
- * 核心开发专属目录：src/components/submit/
  * 免登录双模式投稿表单：写课程评价（POST /api/reviews）与分享资料外链（POST /api/resources）
  */
 export function SubmitStarterForm({

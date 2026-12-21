@@ -4,8 +4,7 @@ import { formatDateShanghai } from '@/lib/client-utils';
 import type { PublicReviewItem } from '@/types/domain';
 
 /**
- * 前端包 A：src/components/home/LatestReviewsFeed.tsx
- * 任务 2 —— 首页「最新发布评价」动态块
+ * 首页「最新发布评价」动态块
  * 数据来源：getHomeData() 返回的 data.latestReviews（最多 6 篇已发布评价，按发布时间倒序）
  */
 

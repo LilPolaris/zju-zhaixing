@@ -259,7 +259,7 @@ export async function getShellMeta(): Promise<{
 }
 
 /**
- * 1. 首页总览只读查询（前端包 A 直接调用）
+ * 1. 首页总览只读查询
  */
 export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
   const [
@@ -422,7 +422,7 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
 }
 
 /**
- * 2. 全校公共课程池只读查询（前端包 A 直接调用）
+ * 2. 全校公共课程池只读查询
  */
 export async function getCourses(params: CoursesFilterParams = {}): Promise<CoursesResult> {
   const coursesRaw = await prisma.course.findMany({
@@ -639,7 +639,7 @@ export async function searchCoursesQuick(
 }
 
 /**
- * 3. 培养方案「学院 - 年份」动态模块树只读查询（前端包 B 直接调用）
+ * 3. 培养方案「学院 - 年份」动态模块树只读查询
  */
 export async function getCurriculum(params?: {
   collegeCode?: string;
@@ -778,7 +778,7 @@ export async function getCurriculum(params?: {
 }
 
 /**
- * 4. 教师开设课程汇总只读查询（前端包 B 直接调用；严格不设教师个人评分/评论）
+ * 4. 教师开设课程汇总只读查询（严格不设教师个人评分/评论）
  */
 export async function getTeacherCourses(
   teacherId: string,
@@ -849,7 +849,7 @@ export async function getTeacherCourses(
 }
 
 /**
- * 5. 课程详情页只读查询（核心开发在 /courses/[code] 直接调用）
+ * 5. 课程详情页只读查询
  */
 export async function getCourseDetail(
   code: string,
@@ -963,7 +963,7 @@ export async function getCourseDetail(
       course.reviews.map((r) => parseJsonArray(r.tagsJson)),
       6,
     ),
-    // 首发暂不公开单篇原始成绩与成绩分布，待分桶清洗与隐私回归完成后于 12.20 后开放
+    // 暂不公开单篇原始成绩与成绩分布，待后续分桶脱敏后开放
     gradeDistribution: {
       validCount: 0,
       hidden: true,

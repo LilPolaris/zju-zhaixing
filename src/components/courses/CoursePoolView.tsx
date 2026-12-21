@@ -6,7 +6,6 @@ import { IconLayoutGrid, IconList } from '@tabler/icons-react';
 import type { CoursesFilterParams, CoursesResult } from '@/types/domain';
 
 /**
- * 前端包 A 专属目录：src/components/courses/
  * 网格/列表视图一键切换 + 组合筛选器（院系/校区/学分/有评价/有资料）
  */
 export function CoursePoolView({

@@ -5,7 +5,6 @@ import { getTeacherCourses } from '@/lib/queries';
 export const dynamic = 'force-dynamic';
 
 /**
- * 前端包 B 专属目录：src/app/teachers/[id]/
  * 业务红线：以课程为唯一主体，严禁设置教师个人评分或教师评论区
  */
 export default async function TeacherCoursesPage({

@@ -7,7 +7,6 @@ import { AdminQueueClient } from './AdminQueueClient';
 export const dynamic = 'force-dynamic';
 
 /**
- * 组长专属目录：src/app/admin/
  * 后台审核工作台与批量导入管理端（受管理员会话保护，严禁未鉴权暴露 internal* 字段）
  */
 export default async function AdminPage({

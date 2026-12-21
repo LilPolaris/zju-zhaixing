@@ -57,7 +57,6 @@ function mapRemoteItem(item: CourseSearchItem): CourseOption {
 }
 
 /**
- * 核心开发专属目录：src/components/submit/
  * 投稿页课程选择框：本地课程目录即时兜底 + 防抖调用 GET /api/courses/search?limit=8 模糊联想。
  * 输入法组词期间不请求；单字母拼音不请求；清空后回到本地完整目录。
  */

@@ -8,8 +8,7 @@ import {
 } from '@/types/domain';
 
 /**
- * 前端包 A：src/components/home/LatestResourcesFeed.tsx
- * 任务 3 —— 首页「近期新增资料」列表
+ * 首页「近期新增资料」列表
  * 数据来源：getHomeData() 返回的 data.latestResources（最多 6 份已发布资料，按发布时间倒序）
  */
 

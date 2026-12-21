@@ -1,5 +1,5 @@
 {
-  "$comment": "前端包 B 专属维护文件：课程俗称/简称别名词典。优先按课程名关键字（nameContains）绑定以同时覆盖新旧两套教务课号，必要时可用 code 精确绑定。",
+  "$comment": "课程俗称/简称别名词典。优先按课程名关键字（nameContains）绑定以同时覆盖新旧两套教务课号，必要时可用 code 精确绑定。",
   "entries": [
     {
       "nameContains": "微积分",

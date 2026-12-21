@@ -10,7 +10,6 @@ import { SubmitStarterForm } from '@/components/submit/SubmitStarterForm';
 export const dynamic = 'force-dynamic';
 
 /**
- * 核心开发专属目录：src/app/submit/
  * 免登录双模式投稿：写课程评价（POST /api/reviews）与分享资料外链（POST /api/resources）
  */
 export default async function SubmitPage({

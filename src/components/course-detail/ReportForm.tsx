@@ -25,7 +25,6 @@ const REPORT_REASONS = Object.entries(REPORT_REASON_LABELS) as Array<
 >;
 
 /**
- * 核心开发专属目录：src/components/course-detail/
  * 免登录举报表单：单选举报原因（遍历 REPORT_REASON_LABELS）+ 选填补充说明，提交 POST /api/reports。
  * 提交成功后直接展示后端返回的 message，不触发前端自动隐藏或删除公开内容。
  */

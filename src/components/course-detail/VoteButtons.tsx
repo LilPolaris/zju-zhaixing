@@ -13,7 +13,6 @@ interface VoteButtonsProps {
 }
 
 /**
- * 核心开发专属目录：src/components/course-detail/
  * 已接通 POST /api/reviews/[id]/vote（免登录访客 Cookie 投票，一人一票，重复点击取消）
  */
 export function VoteButtons({

@@ -23,7 +23,6 @@ function formatPlanCreditsLabel(planCredits: string | null | undefined, fallback
 }
 
 /**
- * 核心开发专属目录：src/app/courses/[code]/
  * 课程详情页：课程基础档案、五维量化横向柱图（单维度 <4 隐藏）、先修/后续衔接、评价与资料双 Tab
  */
 export default async function CourseDetailPage({

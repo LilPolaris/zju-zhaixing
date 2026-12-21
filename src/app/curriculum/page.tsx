@@ -3,9 +3,6 @@ import { CurriculumTreeView } from '@/components/curriculum/CurriculumTreeView';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * 前端包 B 专属目录：src/app/curriculum/
- */
 export default async function CurriculumPage({
   searchParams,
 }: {

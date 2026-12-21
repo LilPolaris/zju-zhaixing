@@ -5,7 +5,6 @@ import { AdminLoginForm } from './AdminLoginForm';
 export const dynamic = 'force-dynamic';
 
 /**
- * 组长专属目录：src/app/login/
  * 后台管理员独立登录页（前台浏览与投稿全面免登录，仅 /admin 需管理员口令）
  */
 export default async function LoginPage() {

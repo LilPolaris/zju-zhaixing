@@ -18,7 +18,6 @@ interface ResourceCardActionsProps {
 }
 
 /**
- * 核心开发专属目录：src/components/course-detail/
  * 资料卡片操作区：一键复制提取码、打开外链、展开举报不当内容（含外链失效原因）。
  */
 export function ResourceCardActions({

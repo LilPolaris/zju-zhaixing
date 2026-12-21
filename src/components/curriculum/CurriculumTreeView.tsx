@@ -28,8 +28,7 @@ function formatPlanCredits(
 }
 
 /**
- * 前端包 B 专属目录：src/components/curriculum/
- * 学院-年份动态培养方案树占位（卡片点击携带学院与年级上下文跳转详情页）
+ * 学院-年份动态培养方案树（卡片点击携带学院与年级上下文跳转详情页）
  */
 export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
   const collegeCode = data.selectedCollege?.code ?? '';
