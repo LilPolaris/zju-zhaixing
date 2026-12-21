@@ -26,10 +26,7 @@ export default async function TeacherCoursesPage({
           {data.teacher.name} · 开设课程汇总
         </h1>
         <p className="mt-1 text-[13px] text-[#647080]">
-          {data.teacher.departmentName ?? '浙江大学'} · 仅客观展示关联课程入口，不设教师个人评分或评论区。
-        </p>
-        <p className="mt-1 text-[12px] text-[#8C96A4]">
-          每门课程汇总其已发布评价，样本可来自不同学期和任课教师；达到 4 份有效推荐评分后显示课程推荐度。
+          {data.teacher.departmentName ?? '浙江大学'} · 仅汇总关联课程，不设教师个人评分；下方推荐度为课程整体评分。
         </p>
       </div>
 

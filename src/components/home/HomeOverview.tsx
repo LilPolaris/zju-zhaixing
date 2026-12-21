@@ -17,10 +17,10 @@ export function HomeOverview({ data }: { data: HomeData }) {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <div>
           <h1 className="font-serif text-[24px] font-bold text-[#16202C]">
-            摘星课程导航 · 首页总览
+            摘星课程导航
           </h1>
           <p className="mt-1 text-[13px] text-[#647080]">
-            免登录直达，一站查阅课程口碑、五维评价、培养方案与学习资料外链。
+            查课程评价、培养方案与学习资料。
           </p>
         </div>
         <div className="flex gap-2">

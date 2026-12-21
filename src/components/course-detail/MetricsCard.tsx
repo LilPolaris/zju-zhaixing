@@ -85,7 +85,7 @@ export function MetricsCard({
 
           {dim.hidden ? (
             <span className="text-right text-[11.5px] text-[#8C96A4]">
-              有效打分不足 4 份（当前 {dim.validCount} 份），暂不显示均值
+              不足 4 份（当前 {dim.validCount} 份）
             </span>
           ) : (
             <button
@@ -193,13 +193,13 @@ export function MetricsCard({
           </Link>
         </div>
 
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#647080]">
-          各维度排除「不评价」后独立统计；单个维度有效打分少于 4 份时仅隐藏该项均值与分布。
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#8C96A4]">
+          单项打分满 4 份后显示均值。
         </p>
 
         {hasCreditChange && (
           <p className="mt-2 rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/80 px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[#9A5B00]">
-            历年学分有调整，参考难度与任务量时请留意评价中的修读学期。
+            历年学分有调整，看难度和工作量时留意修读学期。
           </p>
         )}
 

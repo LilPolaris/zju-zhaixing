@@ -120,9 +120,6 @@ export default async function CourseDetailPage({
           <IconArrowLeft size={14} />
           <span>{backLabel}</span>
         </Link>
-        <span className="font-mono text-[11.5px] text-[#8C96A4]">
-          免登录公开档案 · 同课新旧代码合并归档
-        </span>
       </div>
 
       {/* 上半区双卡片：左课程基础档案 + 右五维量化评价 */}
@@ -130,8 +127,8 @@ export default async function CourseDetailPage({
         <section className="flex flex-col justify-between rounded-xl border border-[#E8ECF1] bg-white p-5 lg:col-span-7">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[12px] font-semibold tracking-wider text-[#0B5CAD]">
-                COURSE ARCHIVE / {data.course.code}
+              <span className="font-mono text-[12.5px] font-semibold tracking-wider text-[#0B5CAD]">
+                {data.course.code}
               </span>
               {contextMapping && (
                 <span className="rounded-full border border-[#D6E6F8] bg-[#EEF5FD] px-2.5 py-0.5 text-[11px] font-medium text-[#003F88]">
@@ -232,12 +229,7 @@ export default async function CourseDetailPage({
             {/* 已发布评价的高频课程特征标签 */}
             {data.topTags.length > 0 && (
               <div className="mt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                  <span className="font-medium text-[#424D5C]">课程特征标签</span>
-                  <span className="text-[11.5px] text-[#8C96A4]">
-                    来自已发布评价的高频勾选
-                  </span>
-                </div>
+                <div className="text-[12px] font-medium text-[#424D5C]">课程特征</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {data.topTags.map(({ tag, count }) => (
                     <span
@@ -255,9 +247,9 @@ export default async function CourseDetailPage({
             {/* 任课教师标签（仅作修读背景，不设个人评分） */}
             <div className="mt-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                <span className="font-medium text-[#424D5C]">历任任课教师</span>
+                <span className="font-medium text-[#424D5C]">任课教师</span>
                 <span className="text-[11.5px] text-[#8C96A4]">
-                  仅作修读背景参考，不设教师个人评分
+                  不设教师个人评分
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -325,7 +317,7 @@ export default async function CourseDetailPage({
                 <CurriculumMappingsList mappings={data.curriculumMappings} previewCount={4} />
               ) : (
                 <div className="text-[#647080]">
-                  全校公共课程池课程（暂未挂载至具体院系培养方案模块）
+                  暂未归入具体培养方案
                 </div>
               )}
             </div>

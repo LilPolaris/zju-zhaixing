@@ -124,7 +124,7 @@ export function MarkdownEditorWithPreview({
       )}
 
       <div className="flex items-center justify-between text-[11.5px] text-[#8C96A4]">
-        <span>支持 Markdown 标题、列表、表格与外链；请勿在正文中暴露个人学号或隐私水印。</span>
+        <span>支持 Markdown，请勿包含个人学号等隐私信息。</span>
         <span className="font-mono">{value.length} 字</span>
       </div>
     </div>

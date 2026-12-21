@@ -66,11 +66,8 @@ export function CurriculumTreeView({ data }: { data: CurriculumResult }) {
     <div className="space-y-6">
       <div className="border-b border-[#E8ECF1] pb-4">
         <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
-          {data.planTitle ?? '培养方案导航'}
+          {data.planTitle ?? '培养方案'}
         </h1>
-        <p className="mt-1 text-[13px] text-[#647080]">
-          按学院、入学年级与班型动态渲染培养方案模块（含微辅修、建议修读学期与变更角标），点击课程卡片携带方案上下文进入详情页。
-        </p>
       </div>
 
       {/* 学院与年级联动切换器 */}

@@ -58,23 +58,18 @@ export default async function SubmitPage({
 
   const moderationSummary =
     moderationMode === 'manual'
-      ? '当前处于全量人工先审后发模式，课程评价与学习资料外链提交后将进入管理员审核队列，过审后展示。'
-      : '课程评价与学习资料外链默认直接发布上线，仅触发风控词或短时高频投稿时转入管理员复核。';
+      ? '无需登录，提交后由管理员审核展示。'
+      : '无需登录，提交后默认直接发布，异常内容会转人工复核。';
 
   return (
     <div className="max-w-4xl space-y-6">
       <div className="border-b border-[#E8ECF1] pb-4">
-        <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#0B5CAD]">
-          CONTRIBUTE · 免登录投稿与外链分享
-        </span>
-        <h1 className="mt-1.5 font-serif text-[23px] font-bold text-[#16202C]">
-          写课程评价与分享学习资料
+        <h1 className="font-serif text-[23px] font-bold text-[#16202C]">
+          写评价 / 分享资料
         </h1>
         <p className="mt-1 text-[13px] leading-relaxed text-[#647080]">
-          点开即用，无需注册登录：{moderationSummary}
-          {rewardCollectionEnabled
-            ? '内部姓名、学号与联系方式仅后台可见，严禁前台公开。'
-            : '网页端当前暂不收集姓名、学号与联系方式。'}
+          {moderationSummary}
+          {rewardCollectionEnabled ? ' 姓名、学号与联系方式仅后台可见，不会公开。' : ''}
         </p>
       </div>
 

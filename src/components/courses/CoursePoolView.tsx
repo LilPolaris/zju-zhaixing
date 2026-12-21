@@ -88,11 +88,8 @@ export function CoursePoolView({
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8ECF1] pb-4">
         <div>
           <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
-            全部课程 — 全校公共课程池（{result.total}）
+            全部课程（{result.total}）
           </h1>
-          <p className="mt-1 text-[13px] text-[#647080]">
-            支持按关键词、开课院系、校区、学分及有无评价/资料组合筛选，卡片与列表视图一键切换。
-          </p>
         </div>
         <div className="flex gap-1.5">
           <button

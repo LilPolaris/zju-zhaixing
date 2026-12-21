@@ -81,7 +81,7 @@ export function RatingMatrixInput({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-[#647080]">
-          每项均支持 1–5 分点选或「不评价」；后台按各维度有效打分独立统计（少于 4 份仅隐藏该项）。
+          每项打 1–5 分，不想评就选「不评价」。
         </p>
         {hasUnselected && (
           <button

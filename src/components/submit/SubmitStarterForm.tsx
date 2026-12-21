@@ -699,11 +699,8 @@ export function SubmitStarterForm({
     <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
       <div className="border-b border-[#F0F2F5] pb-2.5">
         <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
-          {activeTab === 'review' ? '四、公开署名与内部核对信息' : '二、公开署名与内部核对信息'}
+          {activeTab === 'review' ? '四、署名与核对信息' : '二、署名与核对信息'}
         </h2>
-        <p className="mt-0.5 text-[12px] text-[#647080]">
-          支持免登录投稿：前台署名完全可控；手填内部信息仅用于审核发奖与失效补链联络。
-        </p>
       </div>
 
       {/* 三选一公开署名分段控件 */}
@@ -773,7 +770,7 @@ export function SubmitStarterForm({
         </label>
       ) : (
         <div className="rounded-lg border border-[#F5DFB0] bg-[#FEF6E6]/70 px-3.5 py-2.5 text-[12px] text-[#424D5C]">
-          已选择「匿名发布」：公开接口将物理剥离作者标识并统一显示为「匿名同学」，同时视为自动放弃本次投稿奖品。
+          已选匿名：前台只显示「匿名同学」，不参与投稿奖励。
         </div>
       )}
 
@@ -783,10 +780,10 @@ export function SubmitStarterForm({
           <IconLock size={15} className="mt-0.5 shrink-0 text-[#003F88]" />
           <span>
             {!rewardCollectionEnabled
-              ? '隐私保护提示：网页端当前暂不收集姓名、学号与联系方式（核奖另走学院统一渠道）'
+              ? '当前暂不收集姓名、学号与联系方式。'
               : signatureMode === 'ANONYMOUS'
-                ? '隐私保护提示：已选择匿名投稿，系统不会收集或留存任何姓名、学号与联系方式'
-                : '内部核对信息（选填，仅后台审稿、返修与发奖联络可见，严禁在任何前台页面或公开接口返回）'}
+                ? '匿名投稿不收集姓名、学号与联系方式。'
+                : '内部核对信息（选填，仅后台核奖与沟通修改用，不会公开）'}
           </span>
         </div>
 
@@ -909,12 +906,6 @@ export function SubmitStarterForm({
             <span>仅分享资料外链（免写评价）</span>
           </button>
         </div>
-
-        <span className="font-mono text-[11.5px] text-[#647080]">
-          {moderationMode === 'manual'
-            ? '免登录直投 · 仅存外链+提取码 · 全量人工先审后发'
-            : '免登录直投 · 仅存外链+提取码 · 先发后审'}
-        </span>
       </div>
 
       {/* 提交成功卡片 */}
@@ -951,11 +942,8 @@ export function SubmitStarterForm({
           <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
             <div className="border-b border-[#F0F2F5] pb-2.5">
               <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
-                一、投稿基本信息
+                一、课程与修读信息
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#647080]">
-                按标准课程号归档；任课教师仅作修读背景参考，不设教师个人评分。
-              </p>
             </div>
 
             <div className="space-y-1 text-[13px]">
@@ -1345,11 +1333,8 @@ export function SubmitStarterForm({
           <section className="space-y-4 rounded-xl border border-[#E8ECF1] bg-white p-5 sm:p-6">
             <div className="border-b border-[#F0F2F5] pb-2.5">
               <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
-                三、稿件提交形态与推荐资料外链
+                三、评价正文与资料链接
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#647080]">
-                可直接填写 Markdown 正文，或直接提交网盘/飞书/CC98 评价稿件外链（过审后同样展示在课程评价栏并保留署名）。
-              </p>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2">
@@ -1369,10 +1354,10 @@ export function SubmitStarterForm({
                     submissionMode === 'INLINE_TEXT' ? 'text-[#003F88]' : 'text-[#16202C]',
                   ].join(' ')}
                 >
-                  直接填写正文（支持短评或 8 段模板）
+                  直接写正文
                 </div>
                 <div className="mt-0.5 text-[11.5px] text-[#647080]">
-                  写几句真实感受也能提交，可一键展开 8 段参考标题
+                  短评或长文都可以，可一键填入参考模板
                 </div>
               </button>
 
@@ -1392,10 +1377,10 @@ export function SubmitStarterForm({
                     submissionMode === 'EXTERNAL_LINK' ? 'text-[#003F88]' : 'text-[#16202C]',
                   ].join(' ')}
                 >
-                  提供稿件外链（网盘 / 飞书 / CC98）
+                  贴外部链接
                 </div>
                 <div className="mt-0.5 text-[11.5px] text-[#647080]">
-                  站内免传大文件，粘贴外链 + 提取码即可
+                  网盘、飞书文档或 CC98 帖子链接
                 </div>
               </button>
             </div>
@@ -1573,10 +1558,8 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              提交后自动生成唯一稿件编号（<span className="font-mono">ZX-2026-XXXX</span>），
-              {moderationMode === 'manual'
-                ? '当前为全量人工先审后发模式，提交后进入管理员审核队列。'
-                : '常规评价默认直接上线，触发风控或高频投稿将转入审核队列。'}
+              提交后会生成稿件编号（<span className="font-mono">ZX-2026-XXXX</span>）
+              {moderationMode === 'manual' ? '，审核通过后展示。' : '。'}
             </span>
             <button
               type="submit"
@@ -1606,10 +1589,10 @@ export function SubmitStarterForm({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F2F5] pb-2.5">
               <div>
                 <h2 className="font-serif text-[16px] font-bold text-[#16202C]">
-                  一、关联课程与资料外链（支持一次添加多条）
+                  一、课程与资料链接
                 </h2>
                 <p className="mt-0.5 text-[12px] text-[#647080]">
-                  站内不托管大文件，统一登记网盘/飞书/CC98 外链 + 提取码，每条将分配独立稿号。
+                  填写网盘、飞书或 CC98 链接和提取码，最多一次添加 5 条。
                 </p>
               </div>
               {resourceDrafts.length < 5 && (
@@ -1837,10 +1820,8 @@ export function SubmitStarterForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-4">
             <span className="text-[12px] text-[#647080]">
-              每条资料将独立生成稿件编号（<span className="font-mono">ZX-FILE-2026-XXXX</span>），
-              {moderationMode === 'manual'
-                ? '当前为全量人工先审后发模式，提交后进入管理员审核队列。'
-                : '常规资料默认直接上线，触发风控或高频分享将转入审核队列。'}
+              每条资料会生成独立稿号（<span className="font-mono">ZX-FILE-2026-XXXX</span>）
+              {moderationMode === 'manual' ? '，审核通过后展示。' : '。'}
             </span>
             <button
               type="submit"

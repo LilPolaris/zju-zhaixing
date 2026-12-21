@@ -295,8 +295,8 @@ export function CourseDetailTabs({
               </p>
               <p className="mt-1 text-[12.5px] text-[#647080]">
                 {reviews.length === 0
-                  ? '欢迎分享你的修读体验，写一两句也能直接免登录投稿。'
-                  : '可以清空学期或教师筛选条件，或补充一篇新评价。'}
+                  ? '写一两句修读体验就能发，无需登录。'
+                  : '可以清空筛选条件，或补充一篇新评价。'}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {hasReviewFilter && (
@@ -639,7 +639,7 @@ export function CourseDetailTabs({
                   : `「${RESOURCE_CATEGORY_LABELS[selectedCategory as ResourceCategory]}」分类下暂无资料`}
               </p>
               <p className="mt-1 text-[12.5px] text-[#647080]">
-                资料纯走网盘/飞书/CC98 外链 + 提取码分享，免登录即可投稿。
+                支持分享网盘、飞书、CC98 等链接和提取码。
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {selectedCategory !== 'ALL' && (
