@@ -16,6 +16,13 @@ type CourseCodeRecord = {
   isPrimary: boolean;
   sortOrder: number;
 };
+type TeacherRecord = { name: string; departmentName: string };
+type CourseTeacherRecord = {
+  courseCode: string;
+  teacherName: string;
+  departmentName: string;
+  recentTerm: string | null;
+};
 type PlanKey = { entryYear: number; track: string };
 type Plan = PlanKey & { title: string };
 type Module = PlanKey & { moduleName: string; sortOrder: number };
@@ -31,6 +38,8 @@ type Curriculum = {
   college: College;
   courses: Course[];
   courseCodes: CourseCodeRecord[];
+  teachers: TeacherRecord[];
+  courseTeachers: CourseTeacherRecord[];
   plans: Plan[];
   modules: Module[];
   mappings: Mapping[];
@@ -95,6 +104,29 @@ function isMapping(value: unknown): value is Mapping {
     && isPositiveInt(value.sortOrder);
 }
 
+function isTeacherRecord(value: unknown): value is TeacherRecord {
+  return isRecord(value) && isNonemptyText(value.name) && isText(value.departmentName);
+}
+
+function isCourseTeacherRecord(value: unknown): value is CourseTeacherRecord {
+  return isRecord(value)
+    && isNonemptyText(value.courseCode)
+    && isNonemptyText(value.teacherName)
+    && isText(value.departmentName)
+    && (value.recentTerm === null || isText(value.recentTerm));
+}
+
+function readOptionalRows<T>(value: unknown, field: string, validate: (row: unknown) => row is T): T[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new Error(field + ' 必须是数组。');
+  }
+  return value.map((row: unknown, index) => {
+    if (!validate(row)) throw new Error(field + ' 第 ' + (index + 1) + ' 条数据无效。');
+    return row;
+  });
+}
+
 function readRows<T>(value: unknown, field: string, validate: (row: unknown) => row is T): T[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error(field + ' 必须是非空数组。');
@@ -121,6 +153,8 @@ function validateCurriculum(value: unknown): Curriculum {
   const college: College = { code, name, shortName, isPrimary };
   const courses = readRows(value.courses, 'courses', isCourse);
   const courseCodes = readRows(value.courseCodes, 'courseCodes', isCourseCodeRecord);
+  const teachers = readOptionalRows(value.teachers, 'teachers', isTeacherRecord);
+  const courseTeachers = readOptionalRows(value.courseTeachers, 'courseTeachers', isCourseTeacherRecord);
   const plans = readRows(value.plans, 'plans', isPlan);
   const mappings = readRows(value.mappings, 'mappings', isMapping);
   const primaryCourseCodeSet = new Set(courses.map((course) => course.code));
@@ -159,7 +193,16 @@ function validateCurriculum(value: unknown): Curriculum {
       modules.set(key, { entryYear, track, moduleName, sortOrder });
     }
   }
-  return { college, courses, courseCodes, plans, mappings, modules: [...modules.values()] };
+  return {
+    college,
+    courses,
+    courseCodes,
+    teachers,
+    courseTeachers,
+    plans,
+    mappings,
+    modules: [...modules.values()],
+  };
 }
 
 function readWorkbook(path: string, python?: string): string {
@@ -195,10 +238,12 @@ function readCurriculum(path: string, python?: string): Curriculum {
 function summarize(data: Curriculum): void {
   const mergedCount = data.courseCodes.length - data.courses.length;
   console.log(
-    '课程 %d 门（覆盖 %d 个教务代码，已归并 %d 个历史/同课代码），方案 %d 个，模块 %d 个，修读要求 %d 条。',
+    '课程 %d 门（覆盖 %d 个教务代码，已归并 %d 个历史/同课代码），教师 %d 人（%d 条授课关联），方案 %d 个，模块 %d 个，修读要求 %d 条。',
     data.courses.length,
     data.courseCodes.length,
     mergedCount,
+    data.teachers.length,
+    data.courseTeachers.length,
     data.plans.length,
     data.modules.length,
     data.mappings.length,
@@ -476,6 +521,47 @@ async function upsertCurriculum(tx: Prisma.TransactionClient, data: Curriculum):
         "sortOrder"=excluded."sortOrder",
         "isRequired"=excluded."isRequired"
     `;
+  }
+
+  if (data.teachers.length > 0 && data.courseTeachers.length > 0) {
+    const teacherKey = (name: string, dept: string) => JSON.stringify([name, dept]);
+    const teacherIds = new Map<string, string>();
+    for (const batch of batches(data.teachers)) {
+      const rows = batch.map(({ name, departmentName }) =>
+        Prisma.sql`(${randomUUID()}, ${name}, ${departmentName}, CURRENT_TIMESTAMP)`,
+      );
+      const saved = await tx.$queryRaw<{ id: string; name: string; departmentName: string | null }[]>`
+        INSERT INTO "Teacher" (id, name, "departmentName", "createdAt")
+        VALUES ${Prisma.join(rows)}
+        ON CONFLICT (name, "departmentName") DO UPDATE SET name=excluded.name
+        RETURNING id, name, "departmentName"
+      `;
+      for (const row of saved) {
+        teacherIds.set(teacherKey(row.name, row.departmentName ?? ''), row.id);
+      }
+    }
+
+    for (const batch of batches(data.courseTeachers)) {
+      const rows = batch
+        .map((ct) => {
+          const courseId = courseIds.get(ct.courseCode);
+          const teacherId = teacherIds.get(teacherKey(ct.teacherName, ct.departmentName));
+          if (!courseId || !teacherId) return null;
+          return Prisma.sql`(${randomUUID()}, ${courseId}, ${teacherId}, ${ct.recentTerm})`;
+        })
+        .filter((row): row is Prisma.Sql => row !== null);
+      if (rows.length === 0) continue;
+      await tx.$executeRaw`
+        INSERT INTO "CourseTeacher" (id, "courseId", "teacherId", "recentTerm")
+        VALUES ${Prisma.join(rows)}
+        ON CONFLICT ("courseId", "teacherId") DO UPDATE SET
+          "recentTerm" = CASE
+            WHEN excluded."recentTerm" IS NOT NULL AND ("CourseTeacher"."recentTerm" IS NULL OR excluded."recentTerm" > "CourseTeacher"."recentTerm")
+            THEN excluded."recentTerm"
+            ELSE "CourseTeacher"."recentTerm"
+          END
+      `;
+    }
   }
 }
 

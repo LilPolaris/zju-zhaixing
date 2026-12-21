@@ -129,6 +129,24 @@ def read_curriculum(path):
             })
         if not raw_mappings:
             raise ValueError("培养方案映射为空")
+
+        raw_openings = []
+        if "开课记录" in workbook.sheetnames:
+            for code, year_text, sem_text, teacher_text in sheet_records(
+                workbook["开课记录"], ["课程代码", "学年", "学期", "授课教师"],
+            ):
+                code = optional_text(code)
+                teacher_text = optional_text(teacher_text)
+                if not code or code not in raw_course_by_code or not teacher_text:
+                    continue
+                yr = optional_text(year_text) or ""
+                sem = optional_text(sem_text) or ""
+                term = f"{yr}学年{sem}" if yr else (sem or None)
+                raw_openings.append({
+                    "rawCode": code,
+                    "term": term,
+                    "teacherText": teacher_text,
+                })
     finally:
         workbook.close()
 
@@ -219,10 +237,44 @@ def read_curriculum(path):
             "isRequired": item["isRequired"],
         })
 
+    course_dept_by_primary = {c["code"]: c["departmentName"] for c in courses}
+    teacher_keys = {}
+    course_teacher_map = {}
+    for opening in raw_openings:
+        primary_code = code_to_primary.get(opening["rawCode"])
+        if not primary_code:
+            continue
+        dept_name = course_dept_by_primary.get(primary_code, "")
+        for part in re.split(r"[、,，;；/]+", opening["teacherText"]):
+            teacher_name = re.sub(r"\s+", " ", part).strip()
+            if not teacher_name or teacher_name in ("无", "-", "未知"):
+                continue
+            t_key = (teacher_name, dept_name)
+            if t_key not in teacher_keys:
+                teacher_keys[t_key] = {"name": teacher_name, "departmentName": dept_name}
+            ct_key = (primary_code, teacher_name, dept_name)
+            prev_term = course_teacher_map.get(ct_key)
+            next_term = opening["term"]
+            if ct_key not in course_teacher_map or (next_term and (not prev_term or next_term > prev_term)):
+                course_teacher_map[ct_key] = next_term
+
+    teachers = sorted(teacher_keys.values(), key=lambda t: (t["departmentName"], t["name"]))
+    course_teachers = [
+        {
+            "courseCode": primary_code,
+            "teacherName": teacher_name,
+            "departmentName": dept_name,
+            "recentTerm": recent_term,
+        }
+        for (primary_code, teacher_name, dept_name), recent_term in sorted(course_teacher_map.items())
+    ]
+
     return {
         "college": COLLEGE,
         "courses": courses,
         "courseCodes": course_codes,
+        "teachers": teachers,
+        "courseTeachers": course_teachers,
         "plans": list(plans.values()),
         "mappings": mappings,
     }
@@ -391,8 +443,38 @@ ON CONFLICT ("moduleId","courseId",category) DO UPDATE SET
   "recommendedTerm"=excluded."recommendedTerm",
   "sortOrder"=excluded."sortOrder",
   "isRequired"=excluded."isRequired";
-COMMIT;
 """
+    if data.get("teachers") and data.get("courseTeachers"):
+        sql += """
+CREATE TEMP TABLE teachers_in (name text, department text, PRIMARY KEY (name, department))
+ON COMMIT DROP;
+CREATE TEMP TABLE course_teachers_in (course_code text, teacher_name text, department text, recent_term text,
+  PRIMARY KEY (course_code, teacher_name, department))
+ON COMMIT DROP;
+"""
+        sql += insert_rows("teachers_in", data["teachers"], ("name", "departmentName"))
+        sql += insert_rows("course_teachers_in", data["courseTeachers"], (
+            "courseCode", "teacherName", "departmentName", "recentTerm",
+        ))
+        sql += """
+INSERT INTO "Teacher" (id,name,"departmentName","createdAt")
+SELECT gen_random_uuid()::text, t.name, t.department, now()
+FROM teachers_in t
+ON CONFLICT (name,"departmentName") DO NOTHING;
+
+INSERT INTO "CourseTeacher" (id,"courseId","teacherId","recentTerm")
+SELECT gen_random_uuid()::text, c.id, t.id, ct.recent_term
+FROM course_teachers_in ct
+JOIN "Course" c ON c.code = ct.course_code
+JOIN "Teacher" t ON t.name = ct.teacher_name AND t."departmentName" = ct.department
+ON CONFLICT ("courseId","teacherId") DO UPDATE SET
+  "recentTerm" = CASE
+    WHEN excluded."recentTerm" IS NOT NULL AND ("CourseTeacher"."recentTerm" IS NULL OR excluded."recentTerm" > "CourseTeacher"."recentTerm")
+    THEN excluded."recentTerm"
+    ELSE "CourseTeacher"."recentTerm"
+  END;
+"""
+    sql += "COMMIT;\n"
     return sql
 
 

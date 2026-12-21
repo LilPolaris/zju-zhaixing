@@ -56,6 +56,10 @@ export function isTrustedResourceHost(hostname: string): boolean {
   );
 }
 
+export function hasModerationRisk(text: string): boolean {
+  return SPAM_OR_CONTACT_PATTERNS.some((rule) => rule.regex.test(text));
+}
+
 export function evaluateReviewModeration(input: {
   submissionMode: string;
   contentMarkdown?: string | null;

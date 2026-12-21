@@ -1,6 +1,10 @@
 import { getModerationMode, isRewardIdentityCollectionEnabled } from '@/lib/moderation';
 import { prisma } from '@/lib/prisma';
 import { findCourseByAnyCode } from '@/lib/queries';
+import {
+  collectFrequentReviewTeachers,
+  mergeCourseTeachers,
+} from '@/lib/teacher-utils';
 import { SubmitStarterForm } from '@/components/submit/SubmitStarterForm';
 
 export const dynamic = 'force-dynamic';
@@ -14,11 +18,12 @@ export default async function SubmitPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [sp, coursesRaw] = await Promise.all([
+  const [sp, coursesRaw, publishedReviewTeachers] = await Promise.all([
     searchParams,
     prisma.course.findMany({
       orderBy: { code: 'asc' },
       select: {
+        id: true,
         code: true,
         name: true,
         departmentName: true,
@@ -28,6 +33,7 @@ export default async function SubmitPage({
           select: { code: true, isPrimary: true },
         },
         teachers: {
+          orderBy: [{ recentTerm: 'desc' }, { teacher: { name: 'asc' } }],
           include: {
             teacher: {
               select: { name: true },
@@ -36,7 +42,13 @@ export default async function SubmitPage({
         },
       },
     }),
+    prisma.review.findMany({
+      where: { status: 'PUBLISHED' },
+      select: { courseId: true, teacherNamesText: true },
+    }),
   ]);
+
+  const frequentTeachersByCourse = collectFrequentReviewTeachers(publishedReviewTeachers);
 
   const courses = coursesRaw.map((c) => ({
     code: c.code,
@@ -46,7 +58,10 @@ export default async function SubmitPage({
     formerCodes: c.codes
       .filter((item) => !item.isPrimary && item.code !== c.code)
       .map((item) => item.code),
-    teachers: c.teachers.map((t) => t.teacher.name),
+    teachers: mergeCourseTeachers(
+      c.teachers.map((t) => t.teacher.name),
+      frequentTeachersByCourse.get(c.id),
+    ),
   }));
 
   const rawCourseCode = typeof sp.course === 'string' ? sp.course.trim() : undefined;

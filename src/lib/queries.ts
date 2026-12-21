@@ -298,7 +298,10 @@ export async function getHomeData(currentVoterKey?: string): Promise<HomeData> {
     prisma.course.findMany({
       include: {
         codes: { orderBy: { sortOrder: 'asc' } },
-        teachers: { include: { teacher: { select: { id: true, name: true } } } },
+        teachers: {
+          orderBy: [{ recentTerm: 'desc' }, { teacher: { name: 'asc' } }],
+          include: { teacher: { select: { id: true, name: true } } },
+        },
         reviews: {
           where: { status: 'PUBLISHED' },
           select: {
@@ -425,7 +428,10 @@ export async function getCourses(params: CoursesFilterParams = {}): Promise<Cour
   const coursesRaw = await prisma.course.findMany({
     include: {
       codes: { orderBy: { sortOrder: 'asc' } },
-      teachers: { include: { teacher: { select: { id: true, name: true } } } },
+      teachers: {
+        orderBy: [{ recentTerm: 'desc' }, { teacher: { name: 'asc' } }],
+        include: { teacher: { select: { id: true, name: true } } },
+      },
       reviews: {
         where: { status: 'PUBLISHED' },
         select: {
@@ -859,6 +865,7 @@ export async function getCourseDetail(
     include: {
       codes: { orderBy: { sortOrder: 'asc' } },
       teachers: {
+        orderBy: [{ recentTerm: 'desc' }, { teacher: { name: 'asc' } }],
         include: {
           teacher: { select: { id: true, name: true, departmentName: true } },
         },

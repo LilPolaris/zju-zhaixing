@@ -11,6 +11,7 @@ import { findCourseByAnyCode, getCourseDetail } from '@/lib/queries';
 import { CurriculumMappingsList } from '@/components/course-detail/CurriculumMappingsList';
 import { MetricsCard } from '@/components/course-detail/MetricsCard';
 import { CourseDetailTabs } from '@/components/course-detail/CourseDetailTabs';
+import { TeacherTagsList } from '@/components/course-detail/TeacherTagsList';
 
 export const dynamic = 'force-dynamic';
 
@@ -252,24 +253,7 @@ export default async function CourseDetailPage({
                   不设教师个人评分
                 </span>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {data.course.teachers.length > 0 ? (
-                  data.course.teachers.map((t) => (
-                    <Link
-                      key={t.id}
-                      href={`/teachers/${t.id}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#E8ECF1] bg-[#F7F9FB] px-3 py-1 text-[12.5px] font-medium text-[#16202C] transition-colors hover:border-[#0B5CAD] hover:bg-[#EEF5FD] hover:text-[#003F88]"
-                    >
-                      <span>{t.name}</span>
-                      <span className="text-[11px] text-[#8C96A4]">↗</span>
-                    </Link>
-                  ))
-                ) : (
-                  <span className="rounded-full border border-dashed border-[#D5DCE4] bg-[#F7F9FB] px-3 py-1 text-[12px] text-[#8C96A4]">
-                    暂无记录
-                  </span>
-                )}
-              </div>
+              <TeacherTagsList teachers={data.course.teachers} previewCount={12} />
             </div>
 
             {/* 培养方案归属上下文 */}

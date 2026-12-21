@@ -491,7 +491,6 @@ export function AppShellLayout({
           <div className="flex-1">{children}</div>
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8ECF1] pt-5 text-[12px] text-[#8C96A4]">
             <span>ZJU 摘星课程导航</span>
-            <span>仅评课程本身，不设教师个人评分</span>
             {moderationMode === 'manual' && <span>内容审核后展示</span>}
           </footer>
         </main>

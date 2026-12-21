@@ -307,15 +307,22 @@ export function CoursePoolView({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {course.teachers.length > 0 ? (
-                    course.teachers.map((t) => (
-                      <Link
-                        key={t.id}
-                        href={`/teachers/${t.id}`}
-                        className="rounded-full border border-[#E8ECF1] bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C] hover:border-[#0B5CAD] hover:text-[#003F88]"
-                      >
-                        {t.name}
-                      </Link>
-                    ))
+                    <>
+                      {course.teachers.slice(0, 4).map((t) => (
+                        <Link
+                          key={t.id}
+                          href={`/teachers/${t.id}`}
+                          className="rounded-full border border-[#E8ECF1] bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C] hover:border-[#0B5CAD] hover:text-[#003F88]"
+                        >
+                          {t.name}
+                        </Link>
+                      ))}
+                      {course.teachers.length > 4 && (
+                        <span className="rounded-full bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11px] text-[#8C96A4]">
+                          +{course.teachers.length - 4} 位
+                        </span>
+                      )}
+                    </>
                   ) : (
                     <span className="text-[11.5px] text-[#8C96A4]">暂无教师记录</span>
                   )}

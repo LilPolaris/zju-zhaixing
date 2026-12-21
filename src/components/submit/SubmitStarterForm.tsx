@@ -201,6 +201,7 @@ export function SubmitStarterForm({
 
   // 评价专属字段
   const [teacherNamesText, setTeacherNamesText] = useState('');
+  const [showAllTeachers, setShowAllTeachers] = useState(false);
   const [showOptionalBg, setShowOptionalBg] = useState(false);
   const [teachingClass, setTeachingClass] = useState('');
   const [selectedCampuses, setSelectedCampuses] = useState<string[]>([]);
@@ -273,15 +274,68 @@ export function SubmitStarterForm({
     }
   };
 
+  const selectedTeacherList = useMemo(
+    () =>
+      teacherNamesText
+        .split(/[、，,;/；]+/)
+        .map((s) => s.trim())
+        .filter((s) => Boolean(s) && s !== '未知'),
+    [teacherNamesText],
+  );
+
+  const teacherQuickState = useMemo(() => {
+    const all = selectedCourse?.teachers ?? [];
+    if (all.length === 0) {
+      return { items: [] as string[], hiddenCount: 0, filtering: false };
+    }
+    const rawParts = teacherNamesText.split(/[、，,;/；]+/);
+    const lastPart = (rawParts[rawParts.length - 1] ?? '').trim();
+    const lastLower = lastPart.toLowerCase();
+    const isExactSelected = all.some((t) => t.toLowerCase() === lastLower);
+    const filtering = Boolean(lastPart) && lastPart !== '未知' && !isExactSelected;
+
+    const matched = filtering
+      ? all.filter((t) => t.toLowerCase().includes(lastLower))
+      : all;
+
+    // 已勾选的老师排在前面，方便取消；其余保持后端按热度/近期授课排好的顺序
+    const ordered = [...matched].sort((a, b) => {
+      const aSelected = selectedTeacherList.includes(a) ? 1 : 0;
+      const bSelected = selectedTeacherList.includes(b) ? 1 : 0;
+      return bSelected - aSelected;
+    });
+
+    const limit = 10;
+    if (showAllTeachers || ordered.length <= limit) {
+      return { items: ordered, hiddenCount: 0, filtering };
+    }
+    return {
+      items: ordered.slice(0, limit),
+      hiddenCount: ordered.length - limit,
+      filtering,
+    };
+  }, [selectedCourse, teacherNamesText, selectedTeacherList, showAllTeachers]);
+
   const handleToggleTeacher = (name: string) => {
-    const existing = teacherNamesText
-      .split(/[、，,/]+/)
-      .map((s) => s.trim())
-      .filter((s) => Boolean(s) && s !== '未知');
-    const next = existing.includes(name)
-      ? existing.filter((t) => t !== name)
-      : [...existing, name];
-    setTeacherNamesText(next.join('、'));
+    const rawParts = teacherNamesText.split(/[、，,;/；]+/).map((s) => s.trim());
+    const lastPart = rawParts[rawParts.length - 1] ?? '';
+    const allTeachers = selectedCourse?.teachers ?? [];
+    const existing = rawParts.filter((s) => Boolean(s) && s !== '未知');
+
+    if (existing.includes(name)) {
+      setTeacherNamesText(existing.filter((t) => t !== name).join('、'));
+      return;
+    }
+
+    // 若末尾正在输入半截姓名片段并命中了该老师，直接将半截片段补全为完整姓名
+    const isPartialFragment =
+      Boolean(lastPart) &&
+      lastPart !== '未知' &&
+      !allTeachers.some((t) => t.toLowerCase() === lastPart.toLowerCase()) &&
+      name.toLowerCase().includes(lastPart.toLowerCase());
+
+    const base = isPartialFragment ? existing.slice(0, -1) : existing;
+    setTeacherNamesText([...base, name].join('、'));
   };
 
   const handleToggleCampus = (campus: string) => {
@@ -303,6 +357,7 @@ export function SubmitStarterForm({
     if (submitting || nextCode === courseCode) return;
     const prevCourseCode = courseCode;
     setCourseCode(nextCode);
+    setShowAllTeachers(false);
     setTeacherNamesText('');
     setTeachingClass('');
     setSelectedCampuses([]);
@@ -1043,11 +1098,8 @@ export function SubmitStarterForm({
                   className="h-[38px] w-full rounded-lg border border-[#D5DCE4] bg-white px-3 text-[13px] outline-none focus:border-[#0B5CAD]"
                 />
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {(selectedCourse?.teachers ?? []).map((tName) => {
-                    const active = teacherNamesText
-                      .split(/[、，,/]+/)
-                      .map((s) => s.trim())
-                      .includes(tName);
+                  {teacherQuickState.items.map((tName) => {
+                    const active = selectedTeacherList.includes(tName);
                     return (
                       <button
                         key={tName}
@@ -1064,6 +1116,24 @@ export function SubmitStarterForm({
                       </button>
                     );
                   })}
+                  {teacherQuickState.hiddenCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTeachers(true)}
+                      className="rounded-full border border-dashed border-[#D5DCE4] bg-white px-2.5 py-0.5 text-[11.5px] text-[#0B5CAD] transition-colors hover:border-[#0B5CAD] hover:bg-[#EEF5FD]/60"
+                    >
+                      展开其余 {teacherQuickState.hiddenCount} 位
+                    </button>
+                  )}
+                  {showAllTeachers && (selectedCourse?.teachers?.length ?? 0) > 10 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTeachers(false)}
+                      className="rounded-full border border-[#E8ECF1] bg-white px-2.5 py-0.5 text-[11.5px] text-[#647080] hover:text-[#16202C]"
+                    >
+                      收起
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setTeacherNamesText('未知')}
