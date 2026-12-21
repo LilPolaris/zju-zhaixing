@@ -5,7 +5,7 @@
 [![Live Site](https://img.shields.io/badge/Live-zjuzhaixing.com-003F88?style=flat-square)](https://zjuzhaixing.com)
 [![Next.js](https://img.shields.io/badge/Next.js-15-111827?style=flat-square)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-MITNC--1.0_(No_Claude)-D97706?style=flat-square)](./LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](./LICENSE)
 
 **ZJU 摘星课程导航** 面向同学提供查课、按培养方案浏览修读路线、查看多维课程评价与检索学习资料外链的一站式入口。当前线上站点已部署于 **[zjuzhaixing.com](https://zjuzhaixing.com)**，首发收录浙江大学生物医学工程 `2021–2026 级`（含 `2026 级普通班` 与 `2026 级脑机智能创新班`）培养方案课程、历史新旧课号映射及任课教师开课记录，底层数据模型支持无改造扩展至任意院系或高校。
 
@@ -169,8 +169,4 @@ npm run verify:prod -- --url https://zjuzhaixing.com --expect-real-data
 
 ## 六、开源协议（License）
 
-本项目采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）。
-
-- **版权归属**：浙江大学生物医学工程与仪器科学学院学生会（Zhejiang University CBEIS Student Union）
-- **使用说明**：除 **Anthropic, PBC** 及其关联实体、代理方，以及由其运营的爬虫、模型、产品与工具（包括但不限于 Claude、Claude Code、ClaudeBot 等）外，任何个人与组织均可按 MIT 规则免费使用、复制、修改、分发和商用本项目。
-- **排除条款**：对上述排除主体明确保留全部权利，不授予任何形式的访问、抓取、索引、训练、微调、评估或使用许可。具体条款以根目录 [`LICENSE`](./LICENSE) 英文正文为准。
+本项目基于 **[MIT License](./LICENSE)** 开源，版权归属 **浙江大学生物医学工程与仪器科学学院学生会（Zhejiang University CBEIS Student Union）**。
