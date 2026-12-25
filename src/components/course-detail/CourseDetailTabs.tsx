@@ -88,7 +88,9 @@ export function CourseDetailTabs({
   >({});
 
   const terms = useMemo(() => {
-    const unique = Array.from(new Set(reviews.map((r) => r.term).filter(Boolean)));
+    const unique = Array.from(
+      new Set(reviews.map((r) => r.term).filter((t) => Boolean(t) && t !== '未知')),
+    );
     return unique.sort((a, b) => b.localeCompare(a, 'zh-CN'));
   }, [reviews]);
 
@@ -96,7 +98,9 @@ export function CourseDetailTabs({
     const set = new Set<string>();
     for (const r of reviews) {
       for (const name of splitTeachers(r.teacherNamesText)) {
-        set.add(name);
+        if (name && name !== '未知') {
+          set.add(name);
+        }
       }
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'));
@@ -226,33 +230,37 @@ export function CourseDetailTabs({
           {/* 筛选与排序工具栏 */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8ECF1] bg-[#F7F9FB] p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="按修读学期筛选"
-                value={selectedTerm}
-                onChange={(e) => setSelectedTerm(e.target.value)}
-                className="h-[34px] rounded-lg border border-[#D5DCE4] bg-white px-2.5 py-1.5 text-[12.5px] text-[#16202C]"
-              >
-                <option value="">全部修读学期</option>
-                {terms.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              {terms.length > 0 && (
+                <select
+                  aria-label="按修读学期筛选"
+                  value={selectedTerm}
+                  onChange={(e) => setSelectedTerm(e.target.value)}
+                  className="h-[34px] rounded-lg border border-[#D5DCE4] bg-white px-2.5 py-1.5 text-[12.5px] text-[#16202C]"
+                >
+                  <option value="">全部修读学期</option>
+                  {terms.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-              <select
-                aria-label="按任课教师筛选"
-                value={selectedTeacher}
-                onChange={(e) => setSelectedTeacher(e.target.value)}
-                className="h-[34px] rounded-lg border border-[#D5DCE4] bg-white px-2.5 py-1.5 text-[12.5px] text-[#16202C]"
-              >
-                <option value="">全部任课教师</option>
-                {teachers.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              {teachers.length > 0 && (
+                <select
+                  aria-label="按任课教师筛选"
+                  value={selectedTeacher}
+                  onChange={(e) => setSelectedTeacher(e.target.value)}
+                  className="h-[34px] rounded-lg border border-[#D5DCE4] bg-white px-2.5 py-1.5 text-[12.5px] text-[#16202C]"
+                >
+                  <option value="">全部任课教师</option>
+                  {teachers.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               {hasReviewFilter && (
                 <button
@@ -359,9 +367,11 @@ export function CourseDetailTabs({
                             匿名
                           </span>
                         )}
-                        <span className="rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
-                          {rev.term}
-                        </span>
+                        {rev.term && rev.term !== '未知' && (
+                          <span className="rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
+                            {rev.term}
+                          </span>
+                        )}
                         {rev.teacherNamesText && rev.teacherNamesText !== '未知' && (
                           <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C]">
                             {rev.teacherNamesText}

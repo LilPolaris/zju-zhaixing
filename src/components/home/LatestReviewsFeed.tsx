@@ -55,16 +55,21 @@ export function LatestReviewsFeed({ reviews }: { reviews: PublicReviewItem[] }) 
                     {review.courseName}
                   </Link>
                   <span className="font-mono text-[11.5px] text-[#647080]">{review.courseCode}</span>
-                  <span className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[11px] text-[#647080]">
-                    {review.term}
-                  </span>
+                  {review.term && review.term !== '未知' && (
+                    <span className="rounded bg-[#F7F9FB] px-1.5 py-0.5 text-[11px] text-[#647080]">
+                      {review.term}
+                    </span>
+                  )}
                   <span className="ml-auto text-[11.5px] text-[#8C96A4]">
                     {review.displayAuthor}
                     {publishedDate ? ` · ${publishedDate}` : ''}
                   </span>
                 </div>
                 <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-5 text-[#424D5C]">
-                  {summary || '（外链型评价，正文请点击详情查看）'}
+                  {summary ||
+                    (review.submissionMode === 'DOCUMENT_FILE'
+                      ? '（文档型评价，请点击详情查看）'
+                      : '（外链型评价，正文请点击详情查看）')}
                 </p>
                 <div className="mt-1.5 flex items-center gap-3 text-[11.5px] text-[#647080]">
                   <span className="inline-flex items-center gap-1">

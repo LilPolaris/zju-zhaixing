@@ -187,8 +187,13 @@ export default async function CourseDetailPage({
               </p>
             )}
 
-            {/* 3 格基础属性条 */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#F0F2F5] bg-[#F7F9FB] p-3.5 sm:grid-cols-3">
+            {/* 基础属性条（有校区数据时展示 3 格，否则展示 2 格避免反复出现暂无记录） */}
+            <div
+              className={[
+                'mt-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#F0F2F5] bg-[#F7F9FB] p-3.5',
+                data.course.campuses.length > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
+              ].join(' ')}
+            >
               <div>
                 <div className="text-[11px] text-[#647080]">
                   {contextMapping?.planCredits ? '本方案学分' : '学分'}
@@ -216,14 +221,14 @@ export default async function CourseDetailPage({
                   {data.course.departmentName || '暂无记录'}
                 </div>
               </div>
-              <div>
-                <div className="text-[11px] text-[#647080]">上课校区</div>
-                <div className="mt-0.5 text-[13px] font-medium text-[#16202C]">
-                  {data.course.campuses.length > 0
-                    ? data.course.campuses.join(' / ')
-                    : '暂无记录'}
+              {data.course.campuses.length > 0 && (
+                <div>
+                  <div className="text-[11px] text-[#647080]">上课校区</div>
+                  <div className="mt-0.5 text-[13px] font-medium text-[#16202C]">
+                    {data.course.campuses.join(' / ')}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* 已发布评价的高频课程特征标签 */}

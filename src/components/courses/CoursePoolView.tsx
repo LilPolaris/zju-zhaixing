@@ -149,23 +149,23 @@ export function CoursePoolView({
             </option>
           ))}
         </select>
-        <select
-          name="campus"
-          defaultValue={filters.campus ?? ''}
-          disabled={!hasCampusOptions && !filters.campus}
-          title={!hasCampusOptions ? '当前课程库暂无校区记录' : undefined}
-          className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px] disabled:cursor-not-allowed disabled:bg-[#F0F2F5] disabled:text-[#8C96A4]"
-        >
-          <option value="">{hasCampusOptions ? '全部校区' : '校区（暂无记录）'}</option>
-          {filters.campus && !result.facets.campuses.includes(filters.campus) && (
-            <option value={filters.campus}>{filters.campus}</option>
-          )}
-          {result.facets.campuses.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        {(hasCampusOptions || filters.campus) && (
+          <select
+            name="campus"
+            defaultValue={filters.campus ?? ''}
+            className="h-9 rounded-lg border border-[#D5DCE4] bg-white px-2.5 text-[13px]"
+          >
+            <option value="">全部校区</option>
+            {filters.campus && !result.facets.campuses.includes(filters.campus) && (
+              <option value={filters.campus}>{filters.campus}</option>
+            )}
+            {result.facets.campuses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           name="credits"
           defaultValue={filters.credits !== undefined ? String(filters.credits) : ''}
@@ -302,7 +302,8 @@ export function CoursePoolView({
                   )}
                 </div>
                 <div className="mt-1 text-[12px] text-[#647080]">
-                  {course.departmentName} · {campusText(course.campuses)}
+                  {course.departmentName}
+                  {course.campuses.length > 0 ? ` · ${campusText(course.campuses)}` : ''}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {course.teachers.length > 0 ? (
@@ -365,7 +366,9 @@ export function CoursePoolView({
                 <th className="min-w-[240px] px-4 py-2.5 font-medium">课程号 / 课程名</th>
                 <th className="whitespace-nowrap px-4 py-2.5 font-medium">开课院系</th>
                 <th className="whitespace-nowrap px-4 py-2.5 font-medium">学分</th>
-                <th className="whitespace-nowrap px-4 py-2.5 font-medium">校区</th>
+                {hasCampusOptions && (
+                  <th className="whitespace-nowrap px-4 py-2.5 font-medium">校区</th>
+                )}
                 <th className="whitespace-nowrap px-4 py-2.5 font-medium">推荐程度</th>
                 <th className="whitespace-nowrap px-4 py-2.5 font-medium">评价 / 资料</th>
               </tr>
@@ -407,9 +410,11 @@ export function CoursePoolView({
                     <td className="whitespace-nowrap px-4 py-2.5 font-mono">
                       {course.credits.toFixed(1)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[12.5px] text-[#647080]">
-                      {campusText(course.campuses)}
-                    </td>
+                    {hasCampusOptions && (
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[12.5px] text-[#647080]">
+                        {campusText(course.campuses)}
+                      </td>
+                    )}
                     <td className="whitespace-nowrap px-4 py-2.5 font-mono">
                       {course.recommendAverage !== null ? (
                         <span className="font-semibold text-[#C97A00]">

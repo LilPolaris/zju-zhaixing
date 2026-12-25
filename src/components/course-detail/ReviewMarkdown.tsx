@@ -8,8 +8,22 @@ interface ReviewMarkdownProps {
   compact?: boolean;
 }
 
+const SAFE_LOCAL_COURSE_IMAGE_RE = /^\/?images\/course\/[a-zA-Z0-9._-]+\.(?:png|jpe?g|webp|svg)$/i;
+
+function resolveLocalCourseImage(url: string): string | null {
+  const trimmed = url.trim();
+  if (!SAFE_LOCAL_COURSE_IMAGE_RE.test(trimmed) || trimmed.includes('..')) {
+    return null;
+  }
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
 function safeMarkdownUrl(url: string): string {
   const trimmed = url.trim();
+  const localImage = resolveLocalCourseImage(trimmed);
+  if (localImage) {
+    return localImage;
+  }
   if (/^(https?:|mailto:)/i.test(trimmed)) {
     return defaultUrlTransform(trimmed);
   }
@@ -104,6 +118,28 @@ const markdownComponents: Components = {
   ),
   hr: () => <hr className="my-3 border-[#F0F2F5]" />,
   strong: ({ children }) => <strong className="font-semibold text-[#16202C]">{children}</strong>,
+  img: ({ src, alt }) => {
+    const localSrc = typeof src === 'string' ? resolveLocalCourseImage(src) : null;
+    if (!localSrc) {
+      return alt ? (
+        <span className="text-[12.5px] text-[#647080]">［配图：{alt}］</span>
+      ) : null;
+    }
+    return (
+      <span className="my-3 block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={localSrc}
+          alt={alt ?? '课程评价配图'}
+          loading="lazy"
+          className="max-h-[480px] max-w-full rounded-lg border border-[#E8ECF1] bg-white object-contain"
+        />
+        {alt && (
+          <span className="mt-1.5 block text-[11.5px] text-[#647080]">{alt}</span>
+        )}
+      </span>
+    );
+  },
 };
 
 export function ReviewMarkdown({ content, compact = false }: ReviewMarkdownProps) {
