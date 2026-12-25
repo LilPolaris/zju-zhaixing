@@ -57,13 +57,17 @@ function getMiniScoreStyle(kind: 'value' | 'pressure', score: number): string {
   if (kind === 'value') {
     return 'border-[#F5DFB0] bg-[#FEF6E6] text-[#C97A00]';
   }
-  if (score <= 2) {
+  if (score <= 2.5) {
     return 'border-[#BDE5D4] bg-[#E8F6EF] text-[#168A5C]';
   }
-  if (score === 3) {
+  if (score <= 3.5) {
     return 'border-[#F5CFA8] bg-[#FDF1E6] text-[#D96B16]';
   }
   return 'border-[#F5C2C0] bg-[#FCECEB] text-[#D13D38]';
+}
+
+function formatMiniScore(score: number): string {
+  return Number.isInteger(score) ? String(score) : score.toFixed(1);
 }
 
 export function CourseDetailTabs({
@@ -358,9 +362,11 @@ export function CourseDetailTabs({
                         <span className="rounded bg-[#F7F9FB] px-2 py-0.5 font-mono text-[11.5px] text-[#424D5C]">
                           {rev.term}
                         </span>
-                        <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C]">
-                          {rev.teacherNamesText}（参考）
-                        </span>
+                        {rev.teacherNamesText && rev.teacherNamesText !== '未知' && (
+                          <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#424D5C]">
+                            {rev.teacherNamesText}
+                          </span>
+                        )}
                         {rev.teachingClass && (
                           <span className="rounded bg-[#F7F9FB] px-2 py-0.5 text-[11.5px] text-[#647080]">
                             {rev.teachingClass}
@@ -424,7 +430,7 @@ export function CourseDetailTabs({
                               getMiniScoreStyle(item.kind, item.score),
                             ].join(' ')}
                           >
-                            {item.label} {item.score}/5
+                            {item.label} {formatMiniScore(item.score)}/5
                           </span>
                         ))}
                       </div>

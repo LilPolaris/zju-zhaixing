@@ -13,7 +13,15 @@ import { findCourseByAnyCode } from '@/lib/queries';
 import { checkRateLimit, getClientIp, isSafeHttpUrl } from '@/lib/security';
 import { REVIEW_TEMPLATE_MARKDOWN } from '@/types/domain';
 
-const nullableScore = z.number().int().min(1).max(5).nullable().optional();
+const nullableScore = z
+  .number()
+  .min(0.5)
+  .max(5)
+  .refine((val) => Math.abs(val * 2 - Math.round(val * 2)) < 1e-9, {
+    message: '评分须为 0.5–5.0（支持 0.5 分）',
+  })
+  .nullable()
+  .optional();
 
 const createReviewSchema = z
   .object({

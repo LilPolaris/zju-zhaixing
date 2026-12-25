@@ -39,10 +39,11 @@ export function computeCourseMetrics(samples: RatingSample[]): CourseMetricsSumm
 
     for (const s of samples) {
       const val = s[meta.field];
-      if (typeof val === 'number' && val >= 1 && val <= 5) {
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0.5 && val <= 5) {
         validCount += 1;
         sum += val;
-        dist[val - 1] += 1;
+        const bucket = Math.min(4, Math.max(0, Math.round(val) - 1));
+        dist[bucket] += 1;
       }
     }
 

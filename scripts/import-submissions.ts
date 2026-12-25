@@ -335,12 +335,14 @@ type RatingChoice = number | 'skip';
 function ratingChoice(value: string, levels: readonly (readonly string[])[]): RatingChoice | undefined {
   const text = optionKey(value).replace(/^[([【〖「]+|[)\]】〗」]+$/g, '');
   if (text === '不评价' || text === 'skip') return 'skip';
-  const explicit = /^([1-5])(?:\.0+)?(?:分)?(?:[、.:-])?(.*)$/.exec(text);
+  const explicit = /^([0-5](?:\.[05])?)(?:分)?(?:[、.:-])?(.*)$/.exec(text);
   const label = explicit ? explicit[2] : text;
   const index = levels.findIndex((choices) => choices.includes(label));
   if (explicit) {
     const score = Number(explicit[1]);
-    if (!label || index === score - 1) return score;
+    if (score < 0.5 || score > 5) return undefined;
+    if (!label) return score;
+    if (Number.isInteger(score) && index === score - 1) return score;
     return undefined;
   }
   return index === -1 ? undefined : index + 1;
@@ -745,8 +747,25 @@ async function linkTeachers(tx: Prisma.TransactionClient, course: Course, data: 
     if (matches.some((teacher) => teacher.courses.length)) continue;
     const sameDepartment = matches.filter((teacher) => teacher.departmentName === course.departmentName);
     const candidates = sameDepartment.length ? sameDepartment : matches;
-    if (candidates.length !== 1) continue;
-    const link = { courseId: course.id, teacherId: candidates[0].id };
+    let teacherId: string;
+    if (candidates.length === 1) {
+      teacherId = candidates[0].id;
+    } else if (candidates.length === 0) {
+      const dept = course.departmentName || null;
+      const existing = await tx.teacher.findFirst({
+        where: { name, departmentName: dept },
+        select: { id: true },
+      });
+      const created = existing ?? await tx.teacher.create({
+        data: { name, departmentName: dept },
+        select: { id: true },
+      });
+      teacherId = created.id;
+      teachers.push({ id: teacherId, name, departmentName: dept, courses: [{ id: 'linked' }] });
+    } else {
+      continue;
+    }
+    const link = { courseId: course.id, teacherId };
     await tx.courseTeacher.upsert({
       where: { courseId_teacherId: link }, create: { ...link, recentTerm: data.term }, update: {},
     });

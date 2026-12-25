@@ -217,11 +217,11 @@ model Review {
   sourceAttributionNote String? // Q16 原作者、署名要求及转载说明
 
   // --- 五维量化评价 (Q17-Q21，各自独立；null 表示“不评价”) ---
-  ratingRecommend  Int? // 1-5 或 null
-  ratingDifficulty Int? // 1-5 或 null
-  ratingWorkload   Int? // 1-5 或 null
-  ratingExam       Int? // 1-5 或 null
-  ratingGain       Int? // 1-5 或 null
+  ratingRecommend  Float? // 0.5-5.0（支持 0.5 小数）或 null
+  ratingDifficulty Float? // 0.5-5.0（支持 0.5 小数）或 null
+  ratingWorkload   Float? // 0.5-5.0（支持 0.5 小数）或 null
+  ratingExam       Float? // 0.5-5.0（支持 0.5 小数）或 null
+  ratingGain       Float? // 0.5-5.0（支持 0.5 小数）或 null
 
   // --- 稿件提交形态与内容 (Q22-Q28) ---
   submissionMode       String  @default("INLINE_TEXT") // Q22 INLINE_TEXT | DOCUMENT_FILE | EXTERNAL_LINK
