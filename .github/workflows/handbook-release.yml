@@ -1,0 +1,66 @@
+name: Handbook Release (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: '发布版本号标签（如 handbook-2026 或 v2026.1）'
+        required: true
+        type: string
+        default: 'handbook-2026'
+      release_title:
+        description: 'GitHub Release 标题'
+        required: true
+        type: string
+        default: '《摘星手册》（2026版）'
+      release_notes:
+        description: '版本更新说明（可留默认，发布后也可在 Release 页面二次编辑）'
+        required: false
+        type: string
+        default: '由摘星统一数据中心自动校验并编译生成的正式版《摘星手册》PDF。'
+      prerelease:
+        description: '标记为预发布版（Pre-release，适合校对内测）'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: 编译并发布正式版手册 PDF
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: data/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r data/requirements.txt
+
+      - name: Run unified data linter
+        run: python data/lint.py
+
+      - name: Install Noto Serif CJK & DejaVu fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-dejavu-core
+
+      - name: Compile official handbook PDF
+        run: python data/export_typst.py --compile --strict-warnings --pdf-out handbook/dist/zhaixing-handbook.pdf
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          name: ${{ inputs.release_title }}
+          body: ${{ inputs.release_notes }}
+          prerelease: ${{ inputs.prerelease }}
+          files: handbook/dist/zhaixing-handbook.pdf

@@ -17,6 +17,8 @@
     "setup": "prisma generate && tsx prisma/prepare-sqlite.ts && prisma db push && tsx prisma/seed.ts",
     "import:curriculum": "tsx scripts/import-curriculum-prisma.ts",
     "import:submissions": "tsx scripts/import-submissions.ts",
+    "sync:from-neon": "tsx scripts/sync-from-neon.ts",
+    "sync:to-neon": "tsx scripts/push-data-to-neon.ts",
     "verify:prod": "node --import tsx -- scripts/verify-prod.ts"
   },
   "dependencies": {

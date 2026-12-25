@@ -20,6 +20,8 @@ const eslintConfig = [
       'prototype/**',
       'next-env.d.ts',
       'prisma/postgresql.generated.prisma',
+      'handbook/**',
+      'data/**',
     ],
   },
   ...compat.extends('next/core-web-vitals', 'next/typescript'),

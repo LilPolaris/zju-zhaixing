@@ -1,0 +1,6142 @@
+{
+  "$schemaVersion": "1.0",
+  "stats": {
+    "totalCourses": 210,
+    "cbeisCurriculumCourses": 125,
+    "extraGeneralCourses": 3,
+    "extraLanguageCourses": 11,
+    "extraPeCourses": 71,
+    "totalCourseCodes": 340
+  },
+  "courses": [
+    {
+      "code": "ADMN1002G",
+      "name": "形势与政策Ⅰ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "学工部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ADMN1002G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "371E0010",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "ADMN1002G（371E0010）",
+      "recommendedTerm": "一（秋冬）+一（春夏）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MARX1001G",
+      "name": "思想道德与法治",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX1001G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "551E0070",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX1001G（551E0070）",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 调研报告 + 读书报告"
+    },
+    {
+      "code": "MARX1002G",
+      "name": "中国近现代史纲要",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX1002G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "551E0020",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX1002G（551E0020）",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 小组展示 + 小测"
+    },
+    {
+      "code": "MARX2004G",
+      "name": "马克思主义基本原理",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX2004G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "MARX2001G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": false
+        },
+        {
+          "code": "551E0100",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX2004G（MARX2001G、551E0100）",
+      "recommendedTerm": "2025级：二（秋冬／春夏）／2026级：二（秋冬）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 读书报告 + 小组展示"
+    },
+    {
+      "code": "MARX1003G",
+      "name": "习近平新时代中国特色社会主义思想概论",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX1003G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "MARX3002G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": false
+        },
+        {
+          "code": "551E0110",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX1003G（MARX3002G、551E0110）",
+      "recommendedTerm": "2025级：三（秋冬／春夏）／2026级：一（春夏）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 小组展示 + 调研报告"
+    },
+    {
+      "code": "MARX3001G",
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX3001G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "551E0120",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX3001G（551E0120）",
+      "recommendedTerm": "三（秋冬）／三（春夏）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小组展示 + 调研报告"
+    },
+    {
+      "code": "ADMN2001G",
+      "name": "形势与政策Ⅱ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "学工部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ADMN2001G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "371E0020",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "ADMN2001G（371E0020）",
+      "recommendedTerm": "四（春夏）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "ECON2001G",
+      "name": "中国改革开放史",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "经济学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ECON2001G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "011E0010",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "ECON2001G（011E0010）",
+      "recommendedTerm": "二（秋）／二（冬）／二（春）／二（夏）",
+      "courseCategory": "通识课程／思政类／四选一",
+      "prerequisitesText": null,
+      "examFormat": "课程论文 + 思考题"
+    },
+    {
+      "code": "HIST2001G",
+      "name": "新中国史",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "历史学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "HIST2001G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "041E0010",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "HIST2001G（041E0010）",
+      "recommendedTerm": "二（秋）／二（冬）／二（春）／二（夏）",
+      "courseCategory": "通识课程／思政类／四选一",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MARX2002G",
+      "name": "中国共产党历史",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX2002G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "551E0080",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX2002G（551E0080）",
+      "recommendedTerm": "二（秋）／二（冬）／二（春）／二（夏）",
+      "courseCategory": "通识课程／思政类／四选一",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 读书报告"
+    },
+    {
+      "code": "MARX2003G",
+      "name": "社会主义发展史",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "思政课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX2003G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "551E0090",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MARX2003G（551E0090）",
+      "recommendedTerm": "二（秋）／二（冬）／二（春）／二（夏）",
+      "courseCategory": "通识课程／思政类／四选一",
+      "prerequisitesText": null,
+      "examFormat": "课程论文 + 小测"
+    },
+    {
+      "code": "MARX1004G",
+      "name": "大学生思想文化素养",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX1004G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "MARX1004G",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MARX1005G",
+      "name": "新时代实践教育",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX1005G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "MARX1005G",
+      "recommendedTerm": "一（短）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MARX2005G",
+      "name": "中国共产党历史与理论",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "马克思主义学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MARX2005G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "MARX2005G",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "通识课程／思政类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "ADMN1001G",
+      "name": "军训",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "人武部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ADMN1001G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "03110021",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "ADMN1001G（03110021）",
+      "recommendedTerm": "一（秋）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "481E0030",
+      "name": "体育Ⅰ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0030",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0030",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "481E0040",
+      "name": "体育Ⅱ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0040",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0040",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "EDU2001G",
+      "name": "军事理论",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "教育学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "EDU2001G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "031E0011",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "EDU2001G（031E0011）",
+      "recommendedTerm": "2025级：二（秋冬／春夏）／2026级：二（春夏）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 课程论文 + 小测"
+    },
+    {
+      "code": "481E0050",
+      "name": "体育Ⅲ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0050",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0050",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "481E0060",
+      "name": "体育Ⅳ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0060",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0060",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "481E0070",
+      "name": "体育Ⅴ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0070",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0070",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "481E0080",
+      "name": "体育Ⅵ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0080",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0080",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "481E0090",
+      "name": "体育Ⅶ--体测与锻炼",
+      "englishName": null,
+      "credits": 0.5,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "481E0090",
+          "codeSystem": "OLD",
+          "credits": 0.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "481E0090",
+      "recommendedTerm": "四（秋冬）／四（春夏）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE4001G",
+      "name": "体测与锻炼Ⅰ",
+      "englishName": null,
+      "credits": 0.5,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE4001G",
+          "codeSystem": "NEW",
+          "credits": 0.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE4001G",
+      "recommendedTerm": "四（秋冬）／四（春夏）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "ADMN1004G",
+      "name": "国家安全教育",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "人武部",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ADMN1004G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "ADMN1004G",
+      "recommendedTerm": "一（秋）",
+      "courseCategory": "通识课程／军体类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "SIS1099G",
+      "name": "英语水平测试",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "SIS1099G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "051F0600",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "SIS1099G（051F0600）",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／外语类／二选一",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "SIS1001G",
+      "name": "大学英语Ⅲ",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "SIS1001G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "051F0020",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "SIS1001G（051F0020）",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／外语类／分层修读（指导性计划列必修，按外语分层学分要求修读）",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 口试 + 小测/作文/线上任务"
+    },
+    {
+      "code": "SIS1002G",
+      "name": "大学英语Ⅳ",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "SIS1002G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "051F0030",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "SIS1002G（051F0030）",
+      "recommendedTerm": "一（秋冬）／一（春夏）",
+      "courseCategory": "通识课程／外语类／分层修读（指导性计划列必修，按外语分层学分要求修读）",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 口试 + 小测/作文/线上任务"
+    },
+    {
+      "code": "CS1002G",
+      "name": "C程序设计基础",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "计算机科学与技术学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "CS1002G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "211G0280",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "CS1002G（211G0280）",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／计算机类／二选一",
+      "prerequisitesText": null,
+      "examFormat": "期末（理论 + 上机）+ 小测"
+    },
+    {
+      "code": "211G0260",
+      "name": "程序设计专题",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "计算机科学与技术学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "211G0260",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "211G0260",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／计算机类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "CS1001G",
+      "name": "C程序设计基础及实验",
+      "englishName": null,
+      "credits": 4.0,
+      "departmentName": "计算机科学与技术学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "CS1001G",
+          "codeSystem": "NEW",
+          "credits": 4.0,
+          "isPrimary": true
+        },
+        {
+          "code": "211G0310",
+          "codeSystem": "OLD",
+          "credits": 4.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "CS1001G（211G0310）",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／计算机类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末（理论 + 上机）+ 小测"
+    },
+    {
+      "code": "CS1241G",
+      "name": "人工智能基础（A）",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "人工智能学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "CS1241G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "CS1241G",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／计算机类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末（可带计算器）"
+    },
+    {
+      "code": "CS1006G",
+      "name": "Python程序设计",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "计算机科学与技术学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "CS1006G",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "CS1006G",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／计算机类／二选一",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MATH1135G",
+      "name": "微积分（甲）Ⅰ",
+      "englishName": null,
+      "credits": 5.0,
+      "departmentName": "数学科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MATH1135G",
+          "codeSystem": "NEW",
+          "credits": 5.0,
+          "isPrimary": true
+        },
+        {
+          "code": "821T0150",
+          "codeSystem": "OLD",
+          "credits": 5.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MATH1135G（821T0150）",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 小测"
+    },
+    {
+      "code": "MATH1232G",
+      "name": "线性代数（甲）",
+      "englishName": null,
+      "credits": 3.5,
+      "departmentName": "数学科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MATH1232G",
+          "codeSystem": "NEW",
+          "credits": 3.5,
+          "isPrimary": true
+        },
+        {
+          "code": "821T0190",
+          "codeSystem": "OLD",
+          "credits": 3.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MATH1232G（821T0190）",
+      "recommendedTerm": "一（秋冬）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 平时作业"
+    },
+    {
+      "code": "071T0010",
+      "name": "大学生物学",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生命科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "071T0010",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "071T0010",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／自然科学通识类／必修或选修（视培养方案）",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小组展示 + 线上任务"
+    },
+    {
+      "code": "071T0020",
+      "name": "大学生物学实验",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "生命科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "071T0020",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "071T0020",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "实验报告"
+    },
+    {
+      "code": "PHY1001G",
+      "name": "大学物理（甲）Ⅰ",
+      "englishName": null,
+      "credits": 4.0,
+      "departmentName": "物理学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PHY1001G",
+          "codeSystem": "NEW",
+          "credits": 4.0,
+          "isPrimary": true
+        },
+        {
+          "code": "761T0010",
+          "codeSystem": "OLD",
+          "credits": 4.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PHY1001G（761T0010）",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 小测"
+    },
+    {
+      "code": "MATH1136G",
+      "name": "微积分（甲）Ⅱ",
+      "englishName": null,
+      "credits": 5.0,
+      "departmentName": "数学科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MATH1136G",
+          "codeSystem": "NEW",
+          "credits": 5.0,
+          "isPrimary": true
+        },
+        {
+          "code": "821T0160",
+          "codeSystem": "OLD",
+          "credits": 5.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MATH1136G（821T0160）",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "CHEM1003G",
+      "name": "普通化学（乙）",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "化学系",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "CHEM1003G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "771T0090",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "CHEM1003G（771T0090）",
+      "recommendedTerm": "一（夏）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测 + 平时作业"
+    },
+    {
+      "code": "PHY2001G",
+      "name": "大学物理（甲）Ⅱ",
+      "englishName": null,
+      "credits": 4.0,
+      "departmentName": "物理学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PHY2001G",
+          "codeSystem": "NEW",
+          "credits": 4.0,
+          "isPrimary": true
+        },
+        {
+          "code": "761T0020",
+          "codeSystem": "OLD",
+          "credits": 4.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PHY2001G（761T0020）",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 小测"
+    },
+    {
+      "code": "PHY2005G",
+      "name": "大学物理实验",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "物理学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PHY2005G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "761T0060",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PHY2005G（761T0060）",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "通识课程／自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告"
+    },
+    {
+      "code": "031P0010",
+      "name": "创业基础",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "教育学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "031P0010",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "031P0010",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "U71P0010",
+      "name": "创业基础",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "创新创业学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "U71P0010",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "U71P0010",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "031P0020",
+      "name": "创业启程",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "管理学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "031P0020",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "031P0020",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 大作业 + 线上任务"
+    },
+    {
+      "code": "201P0010",
+      "name": "创业实践：从0到1",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "管理学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "201P0010",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "201P0010",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "361P0010",
+      "name": "大学生KAB创业基础",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "就业指导处",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "361P0010",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "361P0010",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "361P0020",
+      "name": "职业生涯规划A",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "就业指导处",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "361P0020",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "361P0020",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "361P0030",
+      "name": "职业生涯规划B",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "就业指导处",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "361P0030",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "361P0030",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "361P0040",
+      "name": "职业生涯规划",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "就业指导处",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "361P0040",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "361P0040",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": "规划报告 + 小组展示"
+    },
+    {
+      "code": "U71P0020",
+      "name": "创新创业实践启蒙",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "创新创业学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "U71P0020",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "U71P0020",
+      "recommendedTerm": "（方案未列）",
+      "courseCategory": "通识课程／创新创业类／选修",
+      "prerequisitesText": null,
+      "examFormat": "课程论文 + 调研报告 + 小组展示"
+    },
+    {
+      "code": "MATH1138F",
+      "name": "常微分方程",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "数学科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "ode",
+      "codes": [
+        {
+          "code": "MATH1138F",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "061B0010",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MATH1138F（061B0010）",
+      "recommendedTerm": "一（春）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测 + 平时作业"
+    },
+    {
+      "code": "ME1001F",
+      "name": "工程图学",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "机械工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ME1001F",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "081C0130",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "ME1001F（081C0130）",
+      "recommendedTerm": "一（春夏）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MATH2131F",
+      "name": "复变函数与积分变换",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "数学科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "complex",
+      "codes": [
+        {
+          "code": "MATH2131F",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "061B0020",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MATH2131F（061B0020）",
+      "recommendedTerm": "二（秋）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测 + 平时作业"
+    },
+    {
+      "code": "081C0251",
+      "name": "工程训练",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "机械工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "engineering-training",
+      "codes": [
+        {
+          "code": "081C0251",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "081C0251",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实操考核 + 线上任务"
+    },
+    {
+      "code": "101C0300",
+      "name": "电路与电子技术Ⅰ",
+      "englishName": null,
+      "credits": 6.0,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "101C0300",
+          "codeSystem": "OLD",
+          "credits": 6.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "101C0300",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 平时作业"
+    },
+    {
+      "code": "101C0320",
+      "name": "电路与电子技术实验Ⅰ",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "101C0320",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "101C0320",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 实验报告"
+    },
+    {
+      "code": "MATH2432F",
+      "name": "概率论与数理统计",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "数学科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "probability",
+      "codes": [
+        {
+          "code": "MATH2432F",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "061B9090",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "MATH2432F（061B9090）",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测 + 线上任务"
+    },
+    {
+      "code": "101C0310",
+      "name": "电路与电子技术Ⅱ",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "101C0310",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "101C0310",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测 + 线上任务"
+    },
+    {
+      "code": "101C0331",
+      "name": "电路与电子技术实验Ⅱ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "101C0331",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "101C0331",
+      "recommendedTerm": "二（夏）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告 + 线上任务"
+    },
+    {
+      "code": "EE2004F",
+      "name": "电路与模拟电子技术",
+      "englishName": null,
+      "credits": 5.5,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "circuits-analog",
+      "codes": [
+        {
+          "code": "EE2004F",
+          "codeSystem": "NEW",
+          "credits": 5.5,
+          "isPrimary": true
+        },
+        {
+          "code": "101C0350",
+          "codeSystem": "OLD",
+          "credits": 5.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "EE2004F（101C0350）",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末 + 线上任务"
+    },
+    {
+      "code": "EE2005F",
+      "name": "电路与模拟电子技术实验",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "circuits-lab",
+      "codes": [
+        {
+          "code": "EE2005F",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "101C0360",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "EE2005F（101C0360）",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告 + 实操考核"
+    },
+    {
+      "code": "EE2006F",
+      "name": "数字电路分析与设计",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业基础课程",
+      "handbookSlug": "digital-circuits",
+      "codes": [
+        {
+          "code": "EE2006F",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "101C0251",
+          "codeSystem": "OLD",
+          "credits": 4.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "EE2006F（101C0251）",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "专业基础课程／专业基础必修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实操考核 + 线上任务"
+    },
+    {
+      "code": "BME2001M",
+      "name": "微机原理及应用",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业必修课程",
+      "handbookSlug": "microcomputer",
+      "codes": [
+        {
+          "code": "BME2001M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120142",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME2001M（15120142）",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告 + 平时作业"
+    },
+    {
+      "code": "15120501",
+      "name": "工程生理学",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业必修课程",
+      "handbookSlug": "engineering-physiology",
+      "codes": [
+        {
+          "code": "15120501",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15120501",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测"
+    },
+    {
+      "code": "15120131",
+      "name": "数字信号处理",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "15120131",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15120131",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "微辅修及辅修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3035M",
+      "name": "生物医学成像技术",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业必修课程",
+      "handbookSlug": "medical-imaging",
+      "codes": [
+        {
+          "code": "BME3035M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120710",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3035M（15120710）",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末（半开卷 A4）+ 平时作业"
+    },
+    {
+      "code": "BME3004M",
+      "name": "生物医学传感与检测",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3004M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192590",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3004M（15192590）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3003M",
+      "name": "生物医学图像处理",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业必修课程",
+      "handbookSlug": "medical-image-processing",
+      "codes": [
+        {
+          "code": "BME3003M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192600",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3003M（15192600）",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告 + 大作业"
+    },
+    {
+      "code": "BME3005M",
+      "name": "定量生理学",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业方向课程",
+      "handbookSlug": "quantitative-physiology",
+      "codes": [
+        {
+          "code": "BME3005M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120043",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3005M（15120043）",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 实验报告 + 线上任务"
+    },
+    {
+      "code": "15192041",
+      "name": "临床医学概论",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业方向课程",
+      "handbookSlug": "clinical-medicine",
+      "codes": [
+        {
+          "code": "15192041",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15192041",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "专业课程／专业方向课程／智能诊疗",
+      "prerequisitesText": null,
+      "examFormat": "期中（开卷）+ 期末"
+    },
+    {
+      "code": "BME3037M",
+      "name": "生物医学信息学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业方向课程",
+      "handbookSlug": "biomedical-informatics",
+      "codes": [
+        {
+          "code": "BME3037M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120520",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3037M（15120520）",
+      "recommendedTerm": "三（春）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 大作业"
+    },
+    {
+      "code": "BME3012M",
+      "name": "系统生物医学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3012M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120720",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3012M（15120720）",
+      "recommendedTerm": "三（夏）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3008M",
+      "name": "嵌入式系统",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业方向课程",
+      "handbookSlug": "embedded",
+      "codes": [
+        {
+          "code": "BME3008M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120700",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3008M（15120700）",
+      "recommendedTerm": "2025级：三（秋冬）／2026级：三（秋）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告"
+    },
+    {
+      "code": "BME3009M",
+      "name": "高级程序设计",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业方向课程",
+      "handbookSlug": "advanced-programming",
+      "codes": [
+        {
+          "code": "BME3009M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120750",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3009M（15120750）",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 大作业"
+    },
+    {
+      "code": "BME3010M",
+      "name": "硬件描述语言",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3010M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120680",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3010M（15120680）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实验报告"
+    },
+    {
+      "code": "BME3006M",
+      "name": "仪器系统设计",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3006M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120651",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3006M（15120651）",
+      "recommendedTerm": "三（夏）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME2005M",
+      "name": "医学仪器的创新设计与实践",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME2005M",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "15192560",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME2005M（15192560）",
+      "recommendedTerm": "二（夏）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3018M",
+      "name": "细胞分子生物学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3018M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120550",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3018M（15120550）",
+      "recommendedTerm": "三（秋）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3025M",
+      "name": "微机在医学中应用",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3025M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120170",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3025M（15120170）",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3022M",
+      "name": "医学超声",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3022M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120480",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3022M（15120480）",
+      "recommendedTerm": "三（冬）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3019M",
+      "name": "生物医学统计学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业选修课程",
+      "handbookSlug": "biostatistics",
+      "codes": [
+        {
+          "code": "BME3019M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120540",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3019M（15120540）",
+      "recommendedTerm": "三（冬）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 平时作业"
+    },
+    {
+      "code": "BME3017M",
+      "name": "生物医学光子学与显微成像",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3017M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192400",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3017M（15192400）",
+      "recommendedTerm": "三（冬）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3036M",
+      "name": "医学人工智能",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3036M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192460",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3036M（15192460）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3021M",
+      "name": "磁共振成像原理及应用",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3021M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120593",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3021M（15120593）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3028M",
+      "name": "智能信息处理",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3028M",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "15120781",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3028M（15120781）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3020M",
+      "name": "生物医学光学成像前沿导论",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业选修课程",
+      "handbookSlug": "optical-imaging",
+      "codes": [
+        {
+          "code": "BME3020M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120770",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3020M（15120770）",
+      "recommendedTerm": "三（秋）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末（半开卷 A4）+ 小组展示"
+    },
+    {
+      "code": "15192550",
+      "name": "生物信息学及其在临床中的应用",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "15192550",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15192550",
+      "recommendedTerm": "三（夏）",
+      "courseCategory": "专业课程／专业选修课程／智能诊疗",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME2006M",
+      "name": "数据结构与算法分析",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业选修课程",
+      "handbookSlug": "data-structures",
+      "codes": [
+        {
+          "code": "BME2006M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192580",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME2006M（15192580）",
+      "recommendedTerm": "2025级：二（春夏）／2026级：三（秋冬）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 实操考核 + 平时作业"
+    },
+    {
+      "code": "BME3024M",
+      "name": "误差理论与数据处理",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业选修课程",
+      "handbookSlug": "error-theory",
+      "codes": [
+        {
+          "code": "BME3024M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192370",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3024M（15192370）",
+      "recommendedTerm": "三（冬）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 平时作业"
+    },
+    {
+      "code": "15120290",
+      "name": "软件工程导论",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "15120290",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15120290",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业选修课程／数字仪器",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "15120310",
+      "name": "电子信息系统",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "15120310",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15120310",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业选修课程／数字仪器",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3026M",
+      "name": "DSP技术应用",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3026M",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "15120491",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3026M（15120491）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3023M",
+      "name": "网络技术",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3023M",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "15192220",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3023M（15192220）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3029M",
+      "name": "EDA技术应用",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3029M",
+          "codeSystem": "NEW",
+          "credits": 2.5,
+          "isPrimary": true
+        },
+        {
+          "code": "15192270",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3029M（15192270）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME4003M",
+      "name": "图像检测技术",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME4003M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192341",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME4003M（15192341）",
+      "recommendedTerm": "四（冬）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME4002M",
+      "name": "动力、振动和声",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME4002M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15192420",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME4002M（15192420）",
+      "recommendedTerm": "四（冬）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3001M",
+      "name": "生物医学信号处理",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "专业必修课程",
+      "handbookSlug": "biomedical-signal",
+      "codes": [
+        {
+          "code": "BME3001M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15120461",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3001M（15120461）",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": "期末（英文卷）+ 大作业 + 实验报告"
+    },
+    {
+      "code": "BME3038M",
+      "name": "模式识别与机器学习基础",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3038M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "BME3038M",
+      "recommendedTerm": "三（春）",
+      "courseCategory": "个性修读与其他必修环节／本专业进阶模块／选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3039M",
+      "name": "生物材料学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3039M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "BME3039M",
+      "recommendedTerm": "三（夏）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME3034M",
+      "name": "神经工程学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3034M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "BME3034M",
+      "recommendedTerm": "三（春）",
+      "courseCategory": "专业课程／专业选修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PSY2017M",
+      "name": "人工智能心理学",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "心理与行为科学系",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PSY2017M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PSY2017M",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME0403G",
+      "name": "人脑认知与机器智能",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME0403G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "BME0403G",
+      "recommendedTerm": "二（春）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PSY2016M",
+      "name": "行为与认知建模",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "心理与行为科学系",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PSY2016M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PSY2016M",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MED5075M",
+      "name": "神经建模与数据分析",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "脑科学与脑医学系",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MED5075M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "MED5075M",
+      "recommendedTerm": "三（冬）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "MED2303M",
+      "name": "神经科学",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "脑科学与脑医学系",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "MED2303M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "MED2303M",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PSY3005M",
+      "name": "认知神经科学导论",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "心理与行为科学系",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PSY3005M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PSY3005M",
+      "recommendedTerm": "三（夏）",
+      "courseCategory": "专业课程／专业必修课程",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME1001M",
+      "name": "认知实习",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME1001M",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15188070",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME1001M（15188070）",
+      "recommendedTerm": "一（短）",
+      "courseCategory": "专业课程／实践教学环节／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME2008M",
+      "name": "智能医学创新实践",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "实践教学环节",
+      "handbookSlug": "intelligent-medicine",
+      "codes": [
+        {
+          "code": "BME2008M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "BME2003M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": false
+        },
+        {
+          "code": "15188090",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME2008M（BME2003M、15188090）",
+      "recommendedTerm": "二（短）",
+      "courseCategory": "专业课程／实践教学环节／必修",
+      "prerequisitesText": null,
+      "examFormat": "作品验收 + 小组展示"
+    },
+    {
+      "code": "BME3042M",
+      "name": "临床实习",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "实践教学环节",
+      "handbookSlug": "clinical-internship",
+      "codes": [
+        {
+          "code": "BME3042M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "BME3013M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": false
+        },
+        {
+          "code": "15188010",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3042M（BME3013M、15188010）",
+      "recommendedTerm": "三（短）",
+      "courseCategory": "专业课程／实践教学环节／必修",
+      "prerequisitesText": null,
+      "examFormat": "实习报告 + 小组展示"
+    },
+    {
+      "code": "BME3015M2",
+      "name": "电子系统设计与实践",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3015M2",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "BME3015M1",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": false
+        },
+        {
+          "code": "15192570",
+          "codeSystem": "OLD",
+          "credits": 4.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3015M2（BME3015M1、15192570）",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "专业课程／实践教学环节／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME2007M",
+      "name": "电路综合创新实践",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "cat.course.name",
+      "handbookGroup": "实践教学环节",
+      "handbookSlug": "circuit-innovation",
+      "codes": [
+        {
+          "code": "BME2007M",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        },
+        {
+          "code": "BME2004M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": false
+        },
+        {
+          "code": "15188080",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME2007M（BME2004M、15188080）",
+      "recommendedTerm": "二（短）",
+      "courseCategory": "专业课程／实践教学环节／必修",
+      "prerequisitesText": null,
+      "examFormat": "作品验收 + 实验报告"
+    },
+    {
+      "code": "BME3014M",
+      "name": "生产实习",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME3014M",
+          "codeSystem": "NEW",
+          "credits": 3.0,
+          "isPrimary": true
+        },
+        {
+          "code": "15188020",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME3014M（15188020）",
+      "recommendedTerm": "三（短）",
+      "courseCategory": "专业课程／实践教学环节／必修／数字仪器",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "BME4004M",
+      "name": "毕业设计（论文）",
+      "englishName": null,
+      "credits": 6.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "BME4004M",
+          "codeSystem": "NEW",
+          "credits": 6.0,
+          "isPrimary": true
+        },
+        {
+          "code": "BME4001M",
+          "codeSystem": "NEW",
+          "credits": 8.0,
+          "isPrimary": false
+        },
+        {
+          "code": "15189030",
+          "codeSystem": "OLD",
+          "credits": 8.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "BME4004M（BME4001M、15189030）",
+      "recommendedTerm": "四（春夏）",
+      "courseCategory": "专业课程／毕业论文（设计）／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "85120030",
+      "name": "信息与电子工程导论",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "信息与电子工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "85120030",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "85120030",
+      "recommendedTerm": "一（冬）／一（春）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": "期末（开卷）+ 大作业 + 小测"
+    },
+    {
+      "code": "211C0020",
+      "name": "数据结构基础",
+      "englishName": null,
+      "credits": 2.5,
+      "departmentName": "计算机科学与技术学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "211C0020",
+          "codeSystem": "OLD",
+          "credits": 2.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "211C0020",
+      "recommendedTerm": "二（秋冬）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "86120071",
+      "name": "机器人导论",
+      "englishName": null,
+      "credits": 2.0,
+      "departmentName": "控制科学与工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "86120071",
+          "codeSystem": "OLD",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "86120071",
+      "recommendedTerm": "二（春）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "86120170",
+      "name": "自动控制理论（乙）",
+      "englishName": null,
+      "credits": 3.5,
+      "departmentName": "控制科学与工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "86120170",
+          "codeSystem": "OLD",
+          "credits": 3.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "86120170",
+      "recommendedTerm": "二（春夏）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "66120060",
+      "name": "光电子学",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "光电科学与工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "66120060",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "66120060",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": "期中 + 期末"
+    },
+    {
+      "code": "67120170",
+      "name": "信息、控制与计算",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "信息与电子工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "67120170",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "67120170",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 大作业"
+    },
+    {
+      "code": "84120010",
+      "name": "应用光学",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "光电科学与工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "84120010",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "84120010",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": "期末"
+    },
+    {
+      "code": "85120210",
+      "name": "无线通信原理与应用",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "信息与电子工程学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "85120210",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "85120210",
+      "recommendedTerm": "三（秋冬）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "21191890",
+      "name": "人工智能",
+      "englishName": null,
+      "credits": 3.5,
+      "departmentName": "人工智能学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "21191890",
+          "codeSystem": "OLD",
+          "credits": 3.5,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "21191890",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "个性修读与其他必修环节／跨专业模块／推荐选修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "15120740",
+      "name": "传感技术与应用",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "15120740",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15120740",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "微辅修及辅修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "15120760",
+      "name": "数字图像处理",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "生物医学工程与仪器科学学院",
+      "campuses": [],
+      "sourceOrigin": "CBEIS_CURRICULUM_2021_2026",
+      "handbookPart": null,
+      "handbookGroup": null,
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "15120760",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "15120760",
+      "recommendedTerm": "三（春夏）",
+      "courseCategory": "微辅修及辅修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "CHEM1006G",
+      "name": "普通化学实验（乙）",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "化学系",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_GENERAL",
+      "handbookPart": "公共课程",
+      "handbookGroup": "通识与基础课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "CHEM1006G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "771T0100",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "CHEM1006G（771T0100）",
+      "recommendedTerm": "大一春夏",
+      "courseCategory": "自然科学通识类／必修",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "051F0040",
+      "name": "大学英语Ⅴ",
+      "englishName": null,
+      "credits": 3.0,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0040",
+          "codeSystem": "OLD",
+          "credits": 3.0,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0040",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 口试 + 小测/作文"
+    },
+    {
+      "code": "051F0220",
+      "name": "英语视听说",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0220",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0220",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小组展示"
+    },
+    {
+      "code": "051F0310",
+      "name": "英美当代畅销小说评析",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0310",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0310",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 平时作业"
+    },
+    {
+      "code": "051F0460",
+      "name": "英语词汇学",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0460",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0460",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "课程论文 + 小组展示 + 推文"
+    },
+    {
+      "code": "051F0490",
+      "name": "英语演讲艺术",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0490",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0490",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "脱稿演讲 + 小测"
+    },
+    {
+      "code": "051F0520",
+      "name": "当代英语小说选读",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0520",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0520",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 平时作业"
+    },
+    {
+      "code": "051F0660",
+      "name": "托福听力",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0660",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0660",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 小测 + 默写/听抄"
+    },
+    {
+      "code": "051F0670",
+      "name": "托福写作",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0670",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0670",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 机考小测 + 平时作业"
+    },
+    {
+      "code": "051F0680",
+      "name": "托福口语",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0680",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0680",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "口试 + 小测"
+    },
+    {
+      "code": "051F0690",
+      "name": "托福阅读",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "051F0690",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": true
+        }
+      ],
+      "note": "已有真实老课号，后续若查得现行新课号可设为主码并保留老码映射",
+      "displayCode": "051F0690",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末 + 默写 + 平时作业"
+    },
+    {
+      "code": "PPAE0018G",
+      "name": "篮球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0018G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100100",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0018G（40100100）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0019G",
+      "name": "篮球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0019G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100101",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0019G（40100101）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0020G",
+      "name": "篮球（高级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0020G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100102",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0020G（40100102）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0024G",
+      "name": "排球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0024G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100200",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0024G（40100200）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0025G",
+      "name": "排球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0025G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100201",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0025G（40100201）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0035G",
+      "name": "桥牌（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0035G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100222",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0035G（40100222）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项团队赛 + 体能/体测"
+    },
+    {
+      "code": "PPAE0036G",
+      "name": "桥牌（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0036G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100223",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0036G（40100223）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0067G",
+      "name": "足球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0067G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100300",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0067G（40100300）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0068G",
+      "name": "足球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0068G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100301",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0068G（40100301）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0053G",
+      "name": "五人制足球",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0053G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100304",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0053G（40100304）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0059G",
+      "name": "英式橄榄球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0059G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100305",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0059G（40100305）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0048G",
+      "name": "网球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0048G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100400",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0048G（40100400）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0049G",
+      "name": "网球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0049G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100401",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0049G（40100401）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0065G",
+      "name": "羽毛球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0065G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100500",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0065G（40100500）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0066G",
+      "name": "羽毛球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0066G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100501",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0066G（40100501）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0031G",
+      "name": "乒乓球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0031G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100600",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0031G（40100600）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0032G",
+      "name": "乒乓球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0032G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100601",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0032G（40100601）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0033G",
+      "name": "乒乓球（高级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0033G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100602",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0033G（40100602）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0061G",
+      "name": "游泳（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0061G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100800",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0061G（40100800）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0062G",
+      "name": "游泳（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0062G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100801",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0062G（40100801）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0029G",
+      "name": "皮划艇（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0029G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100802",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0029G（40100802）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0030G",
+      "name": "皮划艇（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0030G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100803",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0030G（40100803）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0021G",
+      "name": "龙舟（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0021G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100810",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0021G（40100810）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0013G",
+      "name": "桨板（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0013G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100811",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0013G（40100811）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0063G",
+      "name": "游泳（高级：深水）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0063G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100813",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0063G（40100813）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0064G",
+      "name": "游泳（高级：游泳救生）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0064G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100819",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0064G（40100819）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0004G",
+      "name": "公开水域安全与救援（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0004G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100820",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0004G（40100820）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0002G",
+      "name": "定向越野（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0002G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100900",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0002G（40100900）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 体能/体测 + 线上任务"
+    },
+    {
+      "code": "PPAE0046G",
+      "name": "体适能",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0046G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100903",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0046G（40100903）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0006G",
+      "name": "极限飞盘（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0006G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40100904",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0006G（40100904）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0010G",
+      "name": "健美（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0010G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40101300",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0010G（40101300）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0011G",
+      "name": "健美操（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0011G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40101402",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0011G（40101402）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0012G",
+      "name": "健美操（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0012G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40101403",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0012G（40101403）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0016G",
+      "name": "啦啦操（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0016G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40101404",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0016G（40101404）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0017G",
+      "name": "啦啦操（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0017G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40101406",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0017G（40101406）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0047G",
+      "name": "体育舞蹈",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0047G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40101703",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0047G（40101703）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0054G",
+      "name": "武术（初级：以拳术为主）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0054G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102100",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0054G（40102100）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0041G",
+      "name": "太极拳（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0041G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102101",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0041G（40102101）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0039G",
+      "name": "跆拳道（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0039G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102103",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0039G（40102103）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0042G",
+      "name": "太极拳（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0042G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102104",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0042G（40102104）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0040G",
+      "name": "跆拳道（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0040G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102105",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0040G（40102105）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0043G",
+      "name": "太极拳（高级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0043G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102106",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0043G（40102106）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0056G",
+      "name": "舞龙舞狮（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0056G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102113",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0056G（40102113）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0007G",
+      "name": "剑术（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0007G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102115",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0007G（40102115）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0044G",
+      "name": "太极柔力球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0044G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102117",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0044G（40102117）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0034G",
+      "name": "普通体育课",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0034G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102400",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0034G（40102400）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0058G",
+      "name": "艺术体操（女：初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0058G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102700",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0058G（40102700）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0037G",
+      "name": "拳击与散打（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0037G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40102800",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0037G（40102800）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0027G",
+      "name": "排舞",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0027G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40103100",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0027G（40103100）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0051G",
+      "name": "无线电测向（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0051G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40103200",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0051G（40103200）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0003G",
+      "name": "高尔夫球",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0003G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40103300",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0003G（40103300）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0005G",
+      "name": "户外拓展",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0005G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40103400",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0005G（40103400）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0028G",
+      "name": "攀岩",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0028G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "40103401",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0028G（40103401）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0060G",
+      "name": "英式橄榄球（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0060G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        },
+        {
+          "code": "401R0306",
+          "codeSystem": "OLD",
+          "credits": 1.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE0060G（401R0306）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE1100G",
+      "name": "身体素质课",
+      "englishName": null,
+      "credits": 0.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE1100G",
+          "codeSystem": "NEW",
+          "credits": 0.0,
+          "isPrimary": true
+        },
+        {
+          "code": "41100001",
+          "codeSystem": "OLD",
+          "credits": 0.0,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "PPAE1100G（41100001）",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0070G",
+      "name": "匹克球",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0070G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0070G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE0071G",
+      "name": "瑜伽",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0071G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0071G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0072G",
+      "name": "武术（中级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0072G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0072G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0074G",
+      "name": "智能化网球技战术分析应用与实践",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0074G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0074G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0076G",
+      "name": "普拉提",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0076G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0076G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0078G",
+      "name": "棒球（初级）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0078G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0078G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0079G",
+      "name": "击剑（初级：重剑）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0079G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0079G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0080G",
+      "name": "综合体能",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0080G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0080G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0304G",
+      "name": "太极拳（国际生）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0304G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0304G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE0305G",
+      "name": "舞龙舞狮（国际生）",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE0305G",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE0305G",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE1002GZ",
+      "name": "水上运动Ⅱ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE1002GZ",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE1002GZ",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE1004GZ",
+      "name": "素质拓展Ⅱ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE1004GZ",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE1004GZ",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE1005GZ",
+      "name": "形体舞蹈Ⅰ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE1005GZ",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE1005GZ",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE2002GZ",
+      "name": "水上运动Ⅳ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE2002GZ",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE2002GZ",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": "专项考核 + 技评 + 体能/体测"
+    },
+    {
+      "code": "PPAE2004GZ",
+      "name": "素质拓展Ⅳ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE2004GZ",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE2004GZ",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "PPAE2005GZ",
+      "name": "形体舞蹈Ⅲ",
+      "englishName": null,
+      "credits": 1.0,
+      "departmentName": "公共体育与艺术部",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_PE",
+      "categoryTag": "通识／美育类",
+      "handbookPart": "公共课程",
+      "handbookGroup": "体育课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "PPAE2005GZ",
+          "codeSystem": "NEW",
+          "credits": 1.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "PPAE2005GZ",
+      "recommendedTerm": "大一至大二（秋冬／春夏）",
+      "courseCategory": "通识课程／军体类／体育专项（美育类）",
+      "prerequisitesText": null,
+      "examFormat": null
+    },
+    {
+      "code": "ISEE0700G",
+      "name": "无线网络应用",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "信息与电子工程学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_GENERAL",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "ISEE0700G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "8517N001",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "ISEE0700G（8517N001）",
+      "recommendedTerm": "通识选修",
+      "courseCategory": "通识选修",
+      "prerequisitesText": null,
+      "examFormat": "线上考试 + 实验报告"
+    },
+    {
+      "code": "EE0700G",
+      "name": "电工电子工程训练",
+      "englishName": null,
+      "credits": 1.5,
+      "departmentName": "电气工程学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_GENERAL",
+      "handbookPart": "公共课程",
+      "handbookGroup": "其他通识与交叉选修",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "EE0700G",
+          "codeSystem": "NEW",
+          "credits": 1.5,
+          "isPrimary": true
+        },
+        {
+          "code": "1017N001",
+          "codeSystem": "OLD",
+          "credits": 1.5,
+          "isPrimary": false
+        }
+      ],
+      "displayCode": "EE0700G（1017N001）",
+      "recommendedTerm": "通识选修",
+      "courseCategory": "通识选修",
+      "prerequisitesText": null,
+      "examFormat": "作品验收 + 实验报告"
+    },
+    {
+      "code": "SIS1025G",
+      "name": "英语文体学",
+      "englishName": "Style in Texts",
+      "credits": 2.0,
+      "departmentName": "外国语学院",
+      "campuses": [],
+      "sourceOrigin": "EXTRA_PUBLIC_LANGUAGE",
+      "handbookPart": "公共课程",
+      "handbookGroup": "外语课程",
+      "handbookSlug": null,
+      "codes": [
+        {
+          "code": "SIS1025G",
+          "codeSystem": "NEW",
+          "credits": 2.0,
+          "isPrimary": true
+        }
+      ],
+      "displayCode": "SIS1025G",
+      "recommendedTerm": "通识外语选修",
+      "courseCategory": "通识／外语",
+      "prerequisitesText": null,
+      "examFormat": "期末（作文）+ 小测 + 平时作业"
+    }
+  ]
+}

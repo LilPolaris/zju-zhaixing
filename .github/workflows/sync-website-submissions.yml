@@ -1,0 +1,93 @@
+name: Sync Website Submissions to PR (Zero-PII)
+
+on:
+  workflow_dispatch:
+    inputs:
+      update_existing:
+        description: '是否同时覆盖更新 data/ 中已有同稿号条目（默认 false，仅拉取新增投稿）'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-to-pr:
+    name: 从线上库零 PII 拉取新投稿并提审 PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check DATABASE_URL secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::未配置仓库 Secret DATABASE_URL。请在 Settings -> Secrets and variables -> Actions 中添加生产 Neon PostgreSQL 连接串。"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: data/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          pip install -r data/requirements.txt
+
+      - name: Generate PostgreSQL Prisma Client
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx prisma generate
+
+      - name: Pull PUBLISHED website submissions (zero-PII)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INPUT_UPDATE_EXISTING: ${{ inputs.update_existing }}
+        run: |
+          ARGS=(--report /tmp/sync-report.md)
+          if [ "$INPUT_UPDATE_EXISTING" = "true" ]; then
+            ARGS+=(--update-existing)
+          fi
+          npx tsx scripts/sync-from-neon.ts "${ARGS[@]}"
+
+      - name: Run data linter and append result to PR report
+        id: lint
+        continue-on-error: true
+        run: |
+          set +e
+          echo "### 自动体检结果 (\`python data/lint.py\`)" >> /tmp/sync-report.md
+          echo '```text' >> /tmp/sync-report.md
+          python data/lint.py >> /tmp/sync-report.md 2>&1
+          LINT_EXIT=$?
+          echo '```' >> /tmp/sync-report.md
+          if [ "$LINT_EXIT" -ne 0 ]; then
+            echo "" >> /tmp/sync-report.md
+            echo "⚠️ 检测到部分新投稿存在格式/规范待修正项，请在 PR 分支中人工修正后再合并。" >> /tmp/sync-report.md
+          fi
+          exit "$LINT_EXIT"
+
+      - name: Create Pull Request for editorial review
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: 'chore(data): sync published website submissions'
+          branch: chore/sync-website-submissions
+          delete-branch: true
+          title: 'chore(data): 同步网站新发布投稿（请编委会人工核查后合并）'
+          body-path: /tmp/sync-report.md
+          labels: |
+            data-sync
+            editorial-review

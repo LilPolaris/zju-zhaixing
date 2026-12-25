@@ -1,6 +1,6 @@
 # 数据导入与字段对照参考
 
-本文档说明培养方案数据与批量评价/资料稿件的导入口径、清洗规则和数据库字段映射，配套 Schema 见 [`prisma/schema.prisma`](../prisma/schema.prisma)。
+本文档说明培养方案数据与批量评价/资料稿件的导入口径、清洗规则和数据库字段映射，配套 Schema 见 [`prisma/schema.prisma`](../prisma/schema.prisma)；统一数据源目录规范与手册双向同步指南见 [`data/SCHEMA.md`](../data/SCHEMA.md) 与 [`handbook/README.md`](../handbook/README.md)。
 
 ---
 
@@ -19,7 +19,7 @@
    - 若存在同名不同课需要强制拆分，可将课程号写入 [`src/data/course-code-splits.json`](../src/data/course-code-splits.json) 的 `forceSplitCodes` 数组。
    - 批量导入评价或资料时，支持按任意新/旧课程号（查 `CourseCode` 表）或课程名称自动绑定主课程，同时在 `courseCodeSnapshot` 中保留原提交课号快照。
 4. **五维量化评分清洗**
-   - 仅当有效分值为 `1..5` 时映射为整数；选择「不评价」或留空存为 `null`；多选冲突标红进入人工复核。
+   - 仅当有效分值为 `0.5..5.0`（支持 `0.5` 半星步长）时保留为数值；选择「不评价」或留空存为 `null`；多选冲突标红进入人工复核。
    - 前台展示时逐维度独立统计 `status = PUBLISHED` 且非空样本数，单维度 `< 4` 份时仅隐藏该维度均值与分布。
 5. **唯一稿件编号与原号返修**
    - 课程评价：`ZX-YYYY-XXXX`
@@ -62,7 +62,7 @@
 | 内部姓名 / 学号 / 联系方式 | 否 | `internalName` / `internalStudentId` / `internalContact` | 仅后台核奖与返修联络用；报告与日志均不输出明文 | **严禁公开** |
 | 所在学院 | 是 | `authorCollege` | 合并「其他学院」填写值 | 背景/后台统计 |
 | 稿件来源与转载说明 | 是 | `sourceType`、`sourceUrlOrCitation`、`sourceAttributionNote` | `ORIGINAL` / `CC98_REPOST` / `AUTHORIZED_REPOST`；转载须附出处或链接 | 是 |
-| 五维评分（推荐/难度/工作量/考核/收获） | 是（可不评价） | `ratingRecommend` / `ratingDifficulty` / `ratingWorkload` / `ratingExam` / `ratingGain` | `1..5` 整数或 `null`；多选冲突标红复核 | 是（单维度 `<4` 隐藏） |
+| 五维评分（推荐/难度/工作量/考核/收获） | 是（可不评价） | `ratingRecommend` / `ratingDifficulty` / `ratingWorkload` / `ratingExam` / `ratingGain` | `0.5..5.0`（支持 `0.5` 小数）或 `null`；多选冲突标红复核 | 是（单维度 `<4` 隐藏） |
 | 课程特征标签 | 否 | `tagsJson` | 按 `COURSE_FEATURE_TAGS` 白名单过滤存 JSON 数组 | 是 |
 | 提交方式 | 是 | `submissionMode` | `INLINE_TEXT` / `EXTERNAL_LINK` / `DOCUMENT_FILE` | 是 |
 | 评价正文 | 条件必填 | `contentMarkdown` | Markdown 正文，规范换行 | 是 |
@@ -76,7 +76,7 @@
 ## 四、独立资料外链与预留经验文章
 
 ### 1. 独立课程资料（`CourseResource` 表，`--kind resource`）
-- 必填字段：关联课程（课号或名称）、资料标题（`title`）、资料分类（`category`：`SLIDES_SYLLABUS` / `STUDY_NOTES` / `PAST_EXAMS` / `LAB_GUIDE` / `CC98_THREAD` / `OTHER`）、外链地址（`externalUrl`，仅允许 `http://` / `https://`）、授权确认。
+- 必填字段：关联课程（课号或名称）、资料标题（`title`）、资料分类（`category`：`SLIDES_SYLLABUS` / `STUDY_NOTES` / `PAST_EXAMS` / `LAB_GUIDE` / `CC98_LINK` / `OTHER`）、外链地址（`externalUrl`，仅允许 `http://` / `https://`）、授权确认。
 - 选填字段：提取码（`accessCode`）、访问说明（`accessNote`）、来源与署名信息、内部核对字段（严禁公开）。
 
 ### 2. 预留经验专栏（`Article` 表）

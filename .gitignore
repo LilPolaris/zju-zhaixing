@@ -7,7 +7,11 @@
 
 # 内部原始资料与本地草稿（不上传公开仓库）
 internal/
+data/internal/
 docs/*.docx
+*分工*.xlsx
+第二份.xlsx
+第三份.xlsx
 
 # 依赖与构建产物
 node_modules/
@@ -18,6 +22,16 @@ out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+**/__pycache__/
+*.pyc
+
+# 手册生成产物、网站临时导出与大字体文件（由 CI / 本地按需生成或下载，不进 Git）
+handbook/dist/
+handbook/fonts/*.ttf
+handbook/fonts/*.otf
+handbook/template/configuration/*.ttf
+handbook/template/configuration/*.otf
+data/exports/
 
 # 本地数据库与临时文件
 *.db

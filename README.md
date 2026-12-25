@@ -7,7 +7,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](./LICENSE)
 
-**ZJU 摘星课程导航** 面向同学提供查课、按培养方案浏览修读路线、查看多维课程评价与检索学习资料外链的一站式入口。当前线上站点已部署于 **[zjuzhaixing.com](https://zjuzhaixing.com)**，首发收录浙江大学生物医学工程 `2021–2026 级`（含 `2026 级普通班` 与 `2026 级脑机智能创新班`）培养方案课程、历史新旧课号映射及任课教师开课记录，底层数据模型支持无改造扩展至任意院系或高校。
+**ZJU 摘星课程导航** 面向同学提供查课、按培养方案浏览修读路线、查看多维课程评价与检索学习资料外链的一站式入口，并**同仓托管《摘星手册》统一数据源（`data/`）与 Typst 排版工程（`handbook/`）**，实现网站端与手册 PDF 单源维护与双向同步。当前线上站点已部署于 **[zjuzhaixing.com](https://zjuzhaixing.com)**，首发收录浙江大学生物医学工程 `2021–2026 级`（含 `2026 级普通班` 与 `2026 级脑机智能创新班`）培养方案课程、历史新旧课号映射及任课教师开课记录，底层数据模型支持无改造扩展至任意院系或高校。
 
 ![首页总览](./docs/assets/home.png)
 
@@ -38,8 +38,11 @@
 
 ```text
 .
+├── data/               # 统一数据源（课程字典、评价 Markdown、经验专栏、公开外链与导出/校验脚本）
+├── handbook/           # 《摘星手册》Typst 独立模板与协作发版说明（详见 handbook/README.md）
+├── .github/workflows/  # PR 手册体检试编译、手动发版 Release、网站 ↔ GitHub 双向同步工作流
 ├── prisma/             # Prisma Schema、SQLite 初始化脚本与演示 Seed
-├── scripts/            # 培养方案导入、评价/资料批量导入、线上健康自检脚本
+├── scripts/            # 培养方案导入、评价/资料批量导入、Neon 双向同步与线上健康自检脚本
 ├── docs/               # 架构说明 (architecture.md) 与数据导入口径 (data-import.md)
 └── src/
     ├── app/            # App Router 页面与 API Route Handlers
@@ -49,9 +52,11 @@
     └── types/          # 领域模型与接口类型定义
 ```
 
-更完整的架构说明与数据字段映射可查阅：
+更完整的架构说明、数据字段映射与手册协作发版流程可查阅：
 - [架构与产品设计说明](./docs/architecture.md)
 - [数据导入与字段对照参考](./docs/data-import.md)
+- [统一数据规范（`data/SCHEMA.md`）](./data/SCHEMA.md)
+- [《摘星手册》协作编辑、编译与发版指南（`handbook/README.md`）](./handbook/README.md)
 
 ---
 
@@ -99,6 +104,8 @@ npm run dev
 | `npm run typecheck` | TypeScript 类型检查 |
 | `npm run lint` | ESLint 代码检查 |
 | `npm run db:studio` | 打开 Prisma Studio 可视化查看本地库 |
+| `npm run sync:from-neon` | 从线上库零 PII 拉取新发布投稿写入 `data/`（支持 `--dry-run`） |
+| `npm run sync:to-neon` | 将 `data/exports/site/` 分块幂等回推线上 PostgreSQL（支持 `--dry-run` / `--allow-overwrite`） |
 | `npm run verify:prod` | 校验生产环境变量或线上站点健康与隐私边界 |
 
 ---
@@ -167,6 +174,36 @@ npm run verify:prod -- --url https://zjuzhaixing.com --expect-real-data
 
 ---
 
-## 六、开源协议（License）
+## 六、《摘星手册》PDF 协作、编译与双向同步
+
+本仓库通过 `data/`（统一数据源）与 `handbook/template/`（独立 Typst 模板）同源生成《摘星手册》PDF，详细操作见 [`handbook/README.md`](./handbook/README.md) 与 [`data/SCHEMA.md`](./data/SCHEMA.md)。
+
+### 本地一键体检与编译 PDF
+
+```bash
+# 安装 Python 依赖（内含 Typst 编译器，无需另装 CLI）
+pip install -r data/requirements.txt
+
+# 统一数据规范体检（YAML 字段、五分制绩点、外链、图片与隐私提醒）
+python data/lint.py
+
+# 生成 Typst 工程并严格零告警编译 PDF（输出至 handbook/dist/main.pdf）
+python data/export_typst.py --compile --strict-warnings
+```
+
+> 仓库不提交 28 MB 字体文件与编译产物 PDF：本地可将 `NotoSerifSC-Regular.ttf` / `NotoSerifSC-Bold.ttf` 放入 gitignore 的 `handbook/fonts/`，或使用系统已安装的 `Noto Serif SC` / `Noto Serif CJK SC` 字体（GitHub Actions 会自动安装 `fonts-noto-cjk`）。
+
+### GitHub Actions 自动化工作流
+
+| 工作流 | 触发方式 | 作用 |
+| :--- | :--- | :--- |
+| `Handbook Lint & Preview` | 修改 `data/` 或 `handbook/` 的 PR / `main` push 自动触发 | 运行 `lint.py` + 严格零告警试编译，生成保留 7 天的预览版 PDF Artifact |
+| `Handbook Release (Manual)` | 仅手动触发（按学期 / 学年定稿发版） | 编译正式版 `zhaixing-handbook.pdf` 并发布至 GitHub Releases |
+| `Sync Website Submissions to PR (Zero-PII)` | 手动触发（需配置 Secret `DATABASE_URL`） | 仅拉取线上 `PUBLISHED` 新投稿（物理隔离所有 `internal*` 隐私字段），自动提 PR 交编委会人工审核 |
+| `Push GitHub Data to Website DB (Manual)` | 手动触发（默认 `dry_run: true`） | 将 GitHub 侧的 `data/` 勘误导出并分批写回线上 PostgreSQL |
+
+---
+
+## 七、开源协议（License）
 
 本项目基于 **[MIT License](./LICENSE)** 开源，版权归属 **浙江大学生物医学工程与仪器科学学院学生会（Zhejiang University CBEIS Student Union）**。
