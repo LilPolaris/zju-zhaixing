@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -415,21 +414,27 @@ function formatReviewMarkdown(input: {
   return lines.join('\n');
 }
 
-function loadPostgresDatabaseUrl(): string {
-  let url = process.env.DATABASE_URL?.trim() ?? '';
-  if (!/^postgres(?:ql)?:\/\//i.test(url)) {
-    const prodEnv = join(REPO_DIR, '.env.production');
-    if (existsSync(prodEnv)) {
-      for (const rawLine of readFileSync(prodEnv, 'utf8').split(/\r?\n/)) {
-        const match = /^DATABASE_URL\s*=\s*(.+)$/.exec(rawLine.trim());
-        if (match) {
-          url = match[1].trim().replace(/^['"]|['"]$/g, '');
-          break;
-        }
-      }
+function readDatabaseUrlFromFile(filePath: string): string {
+  if (!existsSync(filePath)) return '';
+  for (const rawLine of readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const match = /^DATABASE_URL\s*=\s*(.+)$/.exec(trimmed);
+    if (match) {
+      return match[1].trim().replace(/^['"]|['"]$/g, '');
     }
   }
-  if (!/^postgres(?:ql)?:\/\//i.test(url)) {
+  return '';
+}
+
+function loadPostgresDatabaseUrl(): string {
+  const candidates = [
+    process.env.DATABASE_URL?.trim() ?? '',
+    readDatabaseUrlFromFile(join(REPO_DIR, '.env.production')),
+    readDatabaseUrlFromFile(join(REPO_DIR, '.env')),
+  ];
+  const url = candidates.find((candidate) => /^postgres(?:ql)?:\/\//i.test(candidate)) ?? '';
+  if (!url) {
     throw new Error('未检测到有效的 postgresql:// DATABASE_URL。请通过环境变量或 .env.production 指定线上 PostgreSQL 连接串。');
   }
   return url;
