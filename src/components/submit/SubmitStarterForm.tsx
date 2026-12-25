@@ -259,6 +259,20 @@ export function SubmitStarterForm({
     if (submitting) return;
     setActiveTab(tab);
     setError(null);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (tab === 'files') {
+        params.set('mode', 'files');
+      } else {
+        params.delete('mode');
+      }
+      const qs = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${qs ? `?${qs}` : ''}`,
+      );
+    }
   };
 
   const handleSignatureModeChange = (nextMode: SignatureMode) => {

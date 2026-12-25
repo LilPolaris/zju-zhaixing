@@ -39,13 +39,12 @@ export function HomeOverview({ data }: { data: HomeData }) {
         </div>
       </div>
 
-      {/* 四栏收录台账 */}
-      <section className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+      {/* 三栏公开收录统计 */}
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         {[
           { label: '已建档课程', value: data.stats.totalCourses, unit: '门' },
           { label: '已发布评价', value: data.stats.totalReviews, unit: '篇' },
           { label: '共享学习资料', value: data.stats.totalResources, unit: '份' },
-          { label: '待审/待发队列', value: data.stats.pendingReviews, unit: '件' },
         ].map((stat) => (
           <div
             key={stat.label}
@@ -106,7 +105,7 @@ export function HomeOverview({ data }: { data: HomeData }) {
                     >
                       <span className="truncate">{c.name}</span>
                       <span className="shrink-0 font-mono text-[11px] text-[#C97A00]">
-                        {c.recommendAverage !== null ? `${c.recommendAverage}` : '样本<4'}
+                        {c.recommendAverage !== null ? c.recommendAverage.toFixed(1) : '样本<4'}
                       </span>
                     </Link>
                   </li>

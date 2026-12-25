@@ -306,7 +306,7 @@ export async function POST(request: Request) {
   }
 
   const created = await manuscriptTransaction(async (tx) => {
-    const manuscriptCode = await allocateManuscriptCode(tx, 'REVIEW', 2026);
+    const manuscriptCode = await allocateManuscriptCode(tx, 'REVIEW');
     return tx.review.create({
       data: {
         ...commonFields,

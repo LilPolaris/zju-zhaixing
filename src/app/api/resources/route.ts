@@ -123,7 +123,7 @@ export async function POST(request: Request) {
   const publishedAt = moderation.status === 'PUBLISHED' ? new Date() : null;
 
   const created = await manuscriptTransaction(async (tx) => {
-    const manuscriptCode = await allocateManuscriptCode(tx, 'RESOURCE', 2026);
+    const manuscriptCode = await allocateManuscriptCode(tx, 'RESOURCE');
     return tx.courseResource.create({
       data: {
         manuscriptCode,

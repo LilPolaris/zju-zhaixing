@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { IconArrowLeft } from '@tabler/icons-react';
 import { getTeacherCourses } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,16 @@ export default async function TeacherCoursesPage({
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+        <Link
+          href="/courses"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-[#424D5C] transition-colors hover:bg-[#F7F9FB] hover:text-[#003F88]"
+        >
+          <IconArrowLeft size={14} />
+          <span>返回全部课程</span>
+        </Link>
+      </div>
+
       <div className="border-b border-[#E8ECF1] pb-4">
         <h1 className="font-serif text-[22px] font-bold text-[#16202C]">
           {data.teacher.name} · 开设课程汇总

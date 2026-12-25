@@ -28,6 +28,20 @@ const moderateSchema = z
     ackReportIds: z.array(z.string().min(1)).max(200).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.kind === 'FEEDBACK' && data.action !== 'RESOLVE') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['action'],
+        message: '网站反馈仅支持标记已处理（RESOLVE）',
+      });
+    }
+    if (data.kind !== 'FEEDBACK' && data.action === 'RESOLVE') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['action'],
+        message: '评价或资料不支持 RESOLVE 操作',
+      });
+    }
     if (data.kind !== 'FEEDBACK' && data.revisionCount === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

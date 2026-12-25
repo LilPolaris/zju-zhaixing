@@ -83,7 +83,9 @@ export default async function SubmitPage({
         </h1>
         <p className="mt-1 text-[13px] leading-relaxed text-[#647080]">
           {moderationSummary}
-          {rewardCollectionEnabled ? ' 姓名、学号与联系方式仅后台可见，不会公开。' : ''}
+          {rewardCollectionEnabled
+            ? ' 内部核对用的姓名、学号与联系方式仅后台可见，不会公开（与下方自选的前台署名分开处理）。'
+            : ''}
         </p>
       </div>
 

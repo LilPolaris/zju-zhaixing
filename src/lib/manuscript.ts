@@ -24,15 +24,24 @@ export async function manuscriptTransaction<T>(
   }
 }
 
+export function currentManuscriptYear(): number {
+  const formatted = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+  }).format(new Date());
+  const parsed = Number(formatted);
+  return Number.isInteger(parsed) && parsed >= 2026 ? parsed : new Date().getFullYear();
+}
+
 /**
  * 事务内原子分配唯一稿件编号（移植自 PR #5，彻底杜绝并发投稿撞稿号）：
- * - 课程评价：ZX-2026-0001
- * - 独立资料：ZX-FILE-2026-0001
+ * - 课程评价：ZX-YYYY-0001
+ * - 独立资料：ZX-FILE-YYYY-0001
  */
 export async function allocateManuscriptCode(
   tx: Prisma.TransactionClient,
   kind: ManuscriptKind,
-  year = 2026,
+  year = currentManuscriptYear(),
 ): Promise<string> {
   const prefix = kind === 'REVIEW' ? `ZX-${year}-` : `ZX-FILE-${year}-`;
 
@@ -81,10 +90,14 @@ export async function allocateManuscriptCode(
   return `${prefix}${Date.now().toString().slice(-6)}`;
 }
 
-export async function generateReviewManuscriptCode(year = 2026): Promise<string> {
+export async function generateReviewManuscriptCode(
+  year = currentManuscriptYear(),
+): Promise<string> {
   return manuscriptTransaction((tx) => allocateManuscriptCode(tx, 'REVIEW', year));
 }
 
-export async function generateResourceManuscriptCode(year = 2026): Promise<string> {
+export async function generateResourceManuscriptCode(
+  year = currentManuscriptYear(),
+): Promise<string> {
   return manuscriptTransaction((tx) => allocateManuscriptCode(tx, 'RESOURCE', year));
 }
