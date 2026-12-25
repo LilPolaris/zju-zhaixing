@@ -106,12 +106,25 @@
       "aliases": ["DSP", "DSP应用"]
     },
     {
+      "code": "CS1001G",
       "nameContains": "C程序设计基础及实验",
-      "aliases": ["C尖", "C小", "C程实验", "C大程"]
+      "aliases": ["C尖", "C程实验"]
+    },
+    {
+      "code": "CS1002G",
+      "aliases": ["C小", "C小程"]
+    },
+    {
+      "code": "211G0280",
+      "aliases": ["C小", "C小程"]
+    },
+    {
+      "nameContains": "程序设计专题",
+      "aliases": ["C大程", "大程"]
     },
     {
       "nameContains": "C程序设计",
-      "aliases": ["C程", "C语言", "程设", "C小"]
+      "aliases": ["C程", "C语言", "程设"]
     },
     {
       "nameContains": "C语言",
