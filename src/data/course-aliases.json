@@ -30,6 +30,10 @@
       "aliases": ["大物", "大物甲", "大物乙", "普物"]
     },
     {
+      "nameContains": "普通化学实验",
+      "aliases": ["普化实验", "普化实验乙", "化实"]
+    },
+    {
       "nameContains": "普通化学",
       "aliases": ["普化", "普化乙", "大化"]
     },
@@ -39,7 +43,7 @@
     },
     {
       "nameContains": "大学英语",
-      "aliases": ["大英", "大英3", "大英4"]
+      "aliases": ["大英", "大英3", "大英4", "大英5"]
     },
     {
       "nameContains": "工程图学",
@@ -91,7 +95,7 @@
     },
     {
       "nameContains": "生物医学信号处理",
-      "aliases": ["生医信号", "信号", "信号处理"]
+      "aliases": ["生医信号", "信号", "信号处理", "BSP"]
     },
     {
       "nameContains": "数字信号处理",
@@ -102,8 +106,12 @@
       "aliases": ["DSP", "DSP应用"]
     },
     {
+      "nameContains": "C程序设计基础及实验",
+      "aliases": ["C尖", "C小", "C程实验", "C大程"]
+    },
+    {
       "nameContains": "C程序设计",
-      "aliases": ["C程", "C语言", "程设"]
+      "aliases": ["C程", "C语言", "程设", "C小"]
     },
     {
       "nameContains": "C语言",
@@ -179,7 +187,7 @@
     },
     {
       "nameContains": "生物医学信息学",
-      "aliases": ["生信", "生医信息"]
+      "aliases": ["生信", "生医信息", "生医信"]
     },
     {
       "nameContains": "生物信息学",
@@ -187,11 +195,11 @@
     },
     {
       "nameContains": "生物医学统计学",
-      "aliases": ["生统", "医统"]
+      "aliases": ["生统", "医统", "生医统"]
     },
     {
       "nameContains": "自动控制理论",
-      "aliases": ["自控", "自控原理", "控原"]
+      "aliases": ["自控", "自控原理", "控原", "自控乙"]
     },
     {
       "nameContains": "误差理论与数据处理",
@@ -203,7 +211,11 @@
     },
     {
       "nameContains": "临床医学概论",
-      "aliases": ["临床", "临概"]
+      "aliases": ["临床", "临概", "临医概"]
+    },
+    {
+      "nameContains": "人工智能基础",
+      "aliases": ["人基", "人基A", "AI基础"]
     },
     {
       "nameContains": "人工智能",
@@ -236,6 +248,70 @@
     {
       "nameContains": "习近平新时代中国特色社会主义思想",
       "aliases": ["习概", "新思想"]
+    },
+    {
+      "nameContains": "中国改革开放史",
+      "aliases": ["改开史", "四史"]
+    },
+    {
+      "nameContains": "中国共产党历史",
+      "aliases": ["党史", "四史"]
+    },
+    {
+      "nameContains": "社会主义发展史",
+      "aliases": ["社发史", "四史"]
+    },
+    {
+      "nameContains": "信息与电子工程导论",
+      "aliases": ["信电导", "信电导论"]
+    },
+    {
+      "nameContains": "职业生涯规划",
+      "aliases": ["职规"]
+    },
+    {
+      "nameContains": "创新创业实践启蒙",
+      "aliases": ["双创", "双创启蒙"]
+    },
+    {
+      "nameContains": "创业启程",
+      "aliases": ["双创", "创启"]
+    },
+    {
+      "nameContains": "创业基础",
+      "aliases": ["创基", "双创"]
+    },
+    {
+      "nameContains": "电子系统设计与实践",
+      "aliases": ["电设", "电子系统设计"]
+    },
+    {
+      "nameContains": "生物医学光学成像前沿导论",
+      "aliases": ["光学成像", "光成", "生医光学"]
+    },
+    {
+      "nameContains": "系统生物医学",
+      "aliases": ["系生医", "系生"]
+    },
+    {
+      "nameContains": "医学超声",
+      "aliases": ["医超", "超声"]
+    },
+    {
+      "nameContains": "网络技术",
+      "aliases": ["网技", "计网"]
+    },
+    {
+      "nameContains": "EDA技术应用",
+      "aliases": ["EDA"]
+    },
+    {
+      "nameContains": "智能医学创新实践",
+      "aliases": ["智医", "智能医学实践"]
+    },
+    {
+      "nameContains": "电路综合创新实践",
+      "aliases": ["电综", "电路创新实践"]
     }
   ]
 }
