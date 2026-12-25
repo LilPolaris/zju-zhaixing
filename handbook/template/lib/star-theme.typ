@@ -493,10 +493,19 @@
   }
 
   let back = if closing.len() > 0 { chapters.filter(c => before(closing.first(), c)) } else { () }
-  if back.len() > 0 {
+  let appendices = back.filter(c => c.numbering != none)
+  let tail = back.filter(c => c.numbering == none)
+  if appendices.len() > 0 {
     group-title[附 录]
-    for c in back {
+    for c in appendices {
       entry(c.location(), numbering(c.numbering, ..counter(heading).at(c.location())), c.body, primary)
+    }
+  }
+  if tail.len() > 0 {
+    if appendices.len() > 0 { gap }
+    group-title[卷 尾]
+    for c in tail {
+      entry(c.location(), none, c.body, ink-soft)
     }
   }
 }

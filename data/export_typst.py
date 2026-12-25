@@ -45,7 +45,6 @@ PART1_GROUPS: list[tuple[str, list[str]]] = [
         [
             "EE2004F", "EE2005F", "EE2006F",
             "101C0300", "101C0320", "101C0310", "101C0331",
-            "MATH1138F", "MATH2432F", "MATH2131F", "ME1001F", "081C0251",
         ],
     ),
     (
@@ -80,10 +79,12 @@ PART2_GROUPS: list[tuple[str, list[str]]] = [
         "通识与基础课程",
         [
             "PHY2005G", "MATH1135G", "MATH1136G", "MATH1232G",
+            "MATH1138F", "MATH2432F", "MATH2131F",
             "PHY1001G", "PHY2001G",
             "CS1001G", "CS1002G", "211G0260", "CS1006G", "CS1241G",
             "CHEM1003G", "CHEM1006G",
-            "071T0010", "071T0020", "EDU2001G",
+            "071T0010", "071T0020",
+            "081C0251", "ME1001F",
         ],
     ),
     (
@@ -91,6 +92,7 @@ PART2_GROUPS: list[tuple[str, list[str]]] = [
         [
             "MARX2004G", "MARX1003G", "MARX3001G", "MARX1001G",
             "MARX2002G", "MARX1002G", "ECON2001G", "MARX2003G",
+            "EDU2001G",
             "ADMN1002G", "MARX1004G",
         ],
     ),
@@ -1063,6 +1065,8 @@ def generate_handbook(out_dir: pathlib.Path, body_font: str = "Noto Serif SC") -
     for sub in ("lib", "book_local", "configuration", "images", "vendor"):
         shutil.copytree(TEMPLATE_DIR / sub, out_dir / sub)
     shutil.copytree(TEMPLATE_DIR / "body" / "front", out_dir / "body" / "front")
+    if (TEMPLATE_DIR / "body" / "back").exists():
+        shutil.copytree(TEMPLATE_DIR / "body" / "back", out_dir / "body" / "back")
 
     # Overlay unified data/assets/images (course, study, exchange photos)
     unified_assets_img = ROOT_DIR / "assets" / "images"
@@ -1777,6 +1781,13 @@ def generate_handbook(out_dir: pathlib.Path, body_font: str = "Noto Serif SC") -
     main_lines.append('include "body/appendix/b-sources.typ"')
     main_lines.append("}")
     main_lines.append("")
+    if (out_dir / "body" / "back" / "postscript.typ").exists():
+        main_lines.append("#{")
+        main_lines.append("set heading(numbering: none)")
+        main_lines.append("states.isappendix.update(false)")
+        main_lines.append('include "body/back/postscript.typ"')
+        main_lines.append("}")
+        main_lines.append("")
     main_lines.append("#back-cover(")
     main_lines.append("  resume: none, abstract: none,")
     main_lines.append('  logo: (block(width: 100%, align(center, image("images/college-logo.png", width: 68%))),),')
